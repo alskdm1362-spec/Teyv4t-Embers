@@ -3,6 +3,7 @@ import {HEROES,cardInfo,PART_NAMES,BODY_STAGES} from './engine.js';
 import {bodySilhouette} from './condition-ui.js';
 import {CAST_SPRITES,spriteFrame,castPose} from './cast-art.js';
 import {isMeleeCard} from './cast-vfx.js';
+import {choreoFor,poseOr} from './choreo.js';
 import {presentationPlan} from './motion-plan.js';
 import {SuppliedVFX,blindnessTransitions,cardTexture} from './supplied-vfx.js';
 import {CameraFeedback} from './feedback.js';
@@ -17,14 +18,20 @@ export class BattleMotion{
  effect(kind,anchor,options={}){const p=this.vfx.play(kind,anchor,options);this.pending.add(p);p.finally(()=>this.pending.delete(p));return p;}
  unit(el){return el?.querySelector('.sprite')||el;}
  // Swap the acting hero to the pose that matches the card, then back to idle.
- pose(owner,action,before,effects,source){const sp=CAST_SPRITES[owner];if(!sp||!source?.classList?.contains('sprite')||this.getState().heroes?.[owner]?.breakdown)return null;
-  const played=before.battle?.hand.find(c=>c.uid===action.uid),info=played?cardInfo(before,played):{},P=sp.poses;let pose;
-  if(effects.some(e=>e.type==='damage'))pose=P.attack2&&(this.swing=(this.swing||0)+1)%2===0?'attack2':'attack1';
-  else if((info.type==='draw'||effects.some(e=>e.type==='draw'))&&P.draw)pose='draw';
-  else if(effects.some(e=>e.type==='shield'||e.type==='cover')||info.type==='guard')pose='guard';
-  else pose=P.buff?'buff':'guard';
-  const old=source.getAttribute('src'),t0=performance.now();source.src=castPose(owner,pose);{const f=spriteFrame(owner,pose);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);}source.classList.add('posed');source.dataset.pose=pose;
-  return async()=>{const left=this.ms(420)-(performance.now()-t0);if(left>0)await wait(left);if(source.isConnected){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.classList.remove('posed');delete source.dataset.pose;}};}
+ // v0.40 전투원 움직임 조종: 포즈를 바꾸고(set), 움직이고(move: recoil·lift·liftHigh·home·homeSlow), 끝나면 대기 그림·제자리로(done).
+ // 돌려주는 값은 함수(=done)이고, set·move를 덧붙여 쓴다. 정신 붕괴 중이거나 포즈 그림이 없으면 null.
+ pose(owner,source,start='idle'){const sp=CAST_SPRITES[owner];if(!sp||!source?.classList?.contains('sprite')||this.getState().heroes?.[owner]?.breakdown)return null;
+  const old=source.getAttribute('src'),t0=performance.now(),P=sp.poses;let moved=null,offset=[0,0];
+  const set=pose=>{if(!source.isConnected)return;const p=poseOr(P,pose);if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.classList.remove('posed');delete source.dataset.pose;return;}
+   source.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.classList.add('posed');source.dataset.pose=p;};
+  const go=(to,ms,easing)=>{const from=offset;offset=to;const a=source.animate([{translate:`${from[0]}px ${from[1]}px`},{translate:`${to[0]}px ${to[1]}px`}],{duration:this.ms(ms),easing,fill:'both'});moved?.cancel?.();moved=a;return a.finished.catch(()=>{});};
+  const move=kind=>{if(!kind||!source.isConnected)return;if(kind==='recoil'){const a=source.animate([{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:this.ms(240),easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});return a.finished.catch(()=>{});}
+   if(kind==='lift')return go([-20,-14],220,'cubic-bezier(.2,.8,.3,1)');if(kind==='liftHigh')return go([-30,-26],320,'cubic-bezier(.2,.8,.3,1)');if(kind==='home')return go([0,0],200,'cubic-bezier(.4,0,.3,1)');if(kind==='homeSlow')return go([0,0],520,'ease-in-out');};
+  set(start);
+  const done=async()=>{const left=this.ms(420)-(performance.now()-t0);if(left>0)await wait(left);if(offset[0]||offset[1])await move('home');moved?.cancel?.();set('idle');};
+  return Object.assign(done,{set,move});}
+ /** 맞았을 때 잠깐 막는 포즈 */
+ flinch(hero){const el=$(`[data-ally="${hero}"]`),src=this.unit(el);if(!src||src.dataset.pose)return;const c=this.pose(hero,src,'guard');if(c)setTimeout(()=>void c(),this.ms(460));}
  ms(n){return this.short()?Math.min(65,n*.2):n;}
  async animate(el,frames,duration=300,options={}){if(!el?.isConnected)return;const {retain=false,...timing}=options,a=el.animate(frames,{duration:this.ms(duration),easing:'cubic-bezier(.2,.7,.25,1)',fill:'both',...timing});try{await a.finished;}catch{}if(!retain)a.cancel();return a;}
  callout(text,enemy=false){const el=$('.battle-callout');if(!el)return;el.textContent=text;el.classList.add('visible');el.classList.toggle('enemy-call',enemy);}
@@ -63,9 +70,11 @@ export class BattleMotion{
   else{const ward=this.getState().battle?.enemies.find(e=>e.id===group.enemy);visual=ward&&(ward.ward||ward.hitWard)?this.effect('guard',sprite,{enemy:true,celestial,shield:true}):this.effect(celestial?'celestial-charge':'abyss-charge',sprite);void this.float(actor,group.name,'label');}
   const hit=group.effects.find(e=>e.type==='enemyAttack');
   if(hit&&target){visual=this.effect(hit.blocked?'guard-hit':celestial?'celestial-hit':'abyss-hit',this.unit(target),{from:sprite,scale:1,hero:group.hero,shield:!!hit.blocked});await wait(this.ms(95));
-   live.hp=Math.max(0,live.hp-hit.amount);live.shield=Math.max(0,live.shield-hit.blocked);this.hudDamage(live.hp,live.shield);target.classList.add(hit.amount?'ally-hit':'shielded');
+   live.hp=Math.max(0,live.hp-hit.amount);live.shield=Math.max(0,live.shield-hit.blocked);this.hudDamage(live.hp,live.shield);target.classList.add(hit.amount?'ally-hit':'shielded');this.flinch(group.hero);
    if(hit.blocked)void this.float(target,'◇ '+hit.blocked,'shield');if(hit.amount){this.scar(group.hero,hit.amount);void this.float(target,'−'+hit.amount);if(hit.blocked)void this.effect(celestial?'celestial-hit':'abyss-hit',this.unit(target),{scale:.7});}else if(hit.blocked)void this.float($('[data-shield-number]'),'방어','shield');void this.sound(hit.blocked?'shield_hit':hit.amount&&(actor.dataset?.rank||'normal')!=='normal'?'hero_hit_heavy':'hero_hit',{gain:hit.blocked ? .8 : .9});this.camera.hit(hit.amount?Math.min(2,hit.amount/12):.3);
   }else if(target)visual=this.effect(celestial?'celestial-charge':'abyss-charge',this.unit(target),{from:sprite,scale:.85});
+  // v0.40 일루가 필살기 「되비춤」: 일루가는 그대로, 되받아친 적에게만 필살기 공격 이펙트
+  {let refl=false;for(const e of group.effects){if(e.type==='reflect')refl=true;else if(refl&&e.type==='damage'){const en=$(`[data-enemy="${e.enemy}"]`);if(en){void this.effect('spear',this.unit(en),{hero:'illuga',ultimate:true,reflect:true});void this.float(en,e.amount);}}}}
   for(const e of group.effects){
    if(e.type==='stress'){const hud=$(`[data-hud="${e.hero}"]`);void this.float(hud,'정신 +'+e.amount,'stress');const bar=hud?.querySelector('.hud-stress i');live.stress[e.hero]=Math.min(100,(live.stress[e.hero]||0)+e.amount);if(bar)bar.style.width=live.stress[e.hero]+'%';}
    if(e.type==='injury'){const who=$(`[data-ally="${e.hero}"]`);if(e.roulette){this.scar(e.hero,-(+$(`[data-scar="${e.hero}"]`)?.dataset.limit||0));void this.roulette(who,e);}else void this.float(who,`${PART_NAMES[e.part]} ${BODY_STAGES[e.stage]}`,'stress');}if(e.type==='retire')void this.float($(`[data-ally="${e.hero}"]`),'회복 전까지 이탈','label');
@@ -77,14 +86,27 @@ export class BattleMotion{
   // v0.37: 죄·명계가 저절로 발동해 낸 피해는 카드의 타격과 따로, 작은 번개로 보여 준다.
   const procHits=[];{let part=null;for(const e of effects){if(e.type==='verdictProc')part=e.part;else if(e.type==='damage'&&part){procHits.push({...e,part});e._proc=true;part=null;}}}
   const hits=effects.filter(e=>e.type==='damage'&&!e._proc);
-  actor?.classList?.add('acting');const playedKey=before.battle?.hand?.find(c=>c.uid===action.uid)?.key,supportEv=effects.find(e=>e.type==='support'),isMelee=['lohen','illuga','jahoda','cyno'].includes(owner)&&action.type==='play'&&hits.length>0&&isMeleeCard(owner,playedKey),unpose=['play','ultimate'].includes(action.type)?this.pose(owner,action,before,effects,source):null;
+  actor?.classList?.add('acting');const playedKey=before.battle?.hand?.find(c=>c.uid===action.uid)?.key,supportEv=effects.find(e=>e.type==='support'),posing=['play','ultimate'].includes(action.type),played0=before.battle?.hand?.find(c=>c.uid===action.uid),info=played0?cardInfo(before,played0):{},
+   spec=choreoFor(owner,action.type==='ultimate'?'ult':playedKey,{damage:hits.length>0,draw:info.type==='draw'||effects.some(e=>e.type==='draw'),shield:effects.some(e=>e.type==='shield'||e.type==='cover')||info.type==='guard'}),
+   isMelee=posing&&hits.length>0&&(spec.fallback?['lohen','illuga','jahoda','cyno'].includes(owner)&&action.type==='play'&&isMeleeCard(owner,playedKey):spec.melee===true),
+   unpose=posing?this.pose(owner,source,spec.start):null,
+   // v0.40 표의 시간 단계: 숫자(ms)는 이펙트가 시작될 때부터, 'hit'은 타격이 끝난 뒤
+   runSteps=(filter)=>{for(const [at,p,mv] of spec.steps||[]){if(!filter(at))continue;const go=()=>{if(p)unpose?.set(p);if(mv)void unpose?.move(mv);};if(typeof at==='number')setTimeout(go,this.ms(at));else go();}};
+  // 다가가기 전에 제자리에서 먼저 (빛의 응수: 되비추는 빛을 거꾸로 감고 나서 달려든다)
+  if(spec.prelude&&source){unpose?.set(spec.prelude.pose);void this.effect(spec.prelude.fx,source,{hero:owner});await wait(this.ms(spec.prelude.ms));unpose?.set(spec.start);}
+  if(spec.wing&&source)void this.effect('durin-wing',source,{hero:'durin'});
+  // 리니 필살기: 어둠 → 스포트라이트 → 0.2초 뒤 카드 뽑는 포즈 → 어둠이 걷히며 타격
+  if(spec.spotlight&&source){const spot=this.effect('lyney-spot',source,{hero:owner});setTimeout(()=>unpose?.set('draw'),this.ms(450));await wait(this.ms(720));void spot;}
+  // 고리 선회: 먼저 멀리서 쏘고(attack1) → 다가가며 막는 자세(guard) → attack2로 두 번 터뜨린다
+  if(spec.melee==='late'&&hits.length&&source){const first=$(`[data-enemy="${hits[0].enemy}"]`);if(first)await this.effect('spear',this.unit(first),{from:source,hero:owner,card:playedKey,stage:'far'});}
   let dashDist=null,dashHold=null;
   // v0.37 칠흑의 심판: 문양이 써지고 세상이 어두워진 뒤, 번개가 닿는 순간에 맞춰 사이노가 뛰어든다.
   const judging=action.type==='play'&&owner==='cyno'&&hits.length>0&&before.battle?.hand?.find(c=>c.uid===action.uid)?.key==='c_judgment';let scene=null;
   if(judging){const first=$(`[data-enemy="${hits[0].enemy}"]`);scene=judgmentScene({target:first&&this.unit(first),short:this.short(),calm:matchMedia('(prefers-reduced-motion: reduce)').matches,sound:(k,o)=>void this.sound(k,o)});
-   await wait(Math.max(0,JUDGE_BEATS.strike*1000/(this.short()?1.8:1)-200));}
+   await wait(Math.max(0,JUDGE_BEATS.strike*1000/(this.short()?1.8:1)-340));}
+  const late=spec.melee==='late'&&hits.length>0;
   if(hits.length){
-   if(isMelee&&actor&&source){
+   if((isMelee||late)&&actor&&source){if(late)runSteps(a=>a==='dash');
     const firstEnemy=$(`[data-enemy="${hits[0].enemy}"]`),sc=parseFloat($('#game')?.style.getPropertyValue('--scale'))||1;
     if(firstEnemy){
      // feet to feet: stop just short of the target's near edge, standing on the same ground line
@@ -93,32 +115,42 @@ export class BattleMotion{
      const k=(()=>{try{return parseFloat(getComputedStyle(source).scale)||1;}catch{return 1;}})(),dx=Math.max(36,(b.x-a.x)/sc-46)/k,dy=Math.max(-40,Math.min(40,(b.y-a.y)/sc))/k;
      dashDist={dx,dy};
      actor.classList.add('melee-dashing');
-     dashHold=await this.animate(source,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.06)`}],165,{easing:'cubic-bezier(.15,.85,.25,1)',retain:true});sortSceneDepth();
+     dashHold=await this.animate(source,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.06)`}],165,{easing:'cubic-bezier(.15,.85,.25,1)',retain:true});sortSceneDepth();if(late)runSteps(a=>a==='strike');if(judging){runSteps(a=>a==='pre');setTimeout(()=>runSteps(a=>a==='pre+120'),this.ms(120));}
     }else void this.animate(source,[{transform:'translateX(0)'},{transform:'translateX(26px)',offset:.5},{transform:'translateX(0)'}],260);
-   }else void this.animate(source,[{transform:'translateX(0)'},{transform:'translateX(20px)',offset:.5},{transform:'translateX(0)'}],260);
+   }else if(spec.fallback)void this.animate(source,[{transform:'translateX(0)'},{transform:'translateX(20px)',offset:.5},{transform:'translateX(0)'}],260);
+   runSteps(a=>typeof a==='number');
    await Promise.all(hits.map(async(e,index)=>{
     const enemy=$(`[data-enemy="${e.enemy}"]`);if(!enemy)return;
     const repeat=hits.slice(0,index).some(hit=>hit.enemy===e.enemy),partner=action.type==='support'?(supportEv?.partner||{lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari'}[owner]):null,kind=action.type==='support'&&['flins','nefer','mualani','kachina','lynette','tighnari'].includes(partner)?'partner':repeat?'counter':action.type==='support'?({lohen:'wind-cleave',durin:'veil',illuga:'night-thrust',jahoda:'venom-mark',kinich:'wind-cleave',lyney:'veil',cyno:'venom-mark'})[owner]:action.type==='ultimate'?({lohen:'frost-finisher',durin:'arcane-wave',illuga:'counter',jahoda:'feint',kinich:'spear',lyney:'arcane-wave',cyno:'frost-finisher'})[owner]:({lohen:'spear',durin:'arcane-wave',illuga:'counter',jahoda:'feint'})[owner]||'spear';
-    if(repeat)await wait(this.ms(100));const cue=(!repeat&&OWNER_SOUNDS[owner+':'+action.type])||(action.type==='ultimate'&&ATTACK_SOUNDS[kind+':ult'])||ATTACK_SOUNDS[kind]||ATTACK_SOUNDS.spear;if(index===0)void this.sound(cue[0],{gain:.7});const visual=scene&&index===0?scene.done:this.effect(kind,this.unit(enemy),{from:source,hero:owner,card:action.type==='play'?playedKey:null,partner,index,repeat,ultimate:action.type==='ultimate',scale:action.type==='ultimate'?1.3:1,strength:action.type==='ultimate'?2:1});if(scene&&index===0){await scene.strike;void this.sound('heavy_hit',{gain:1});void this.sound('thunder',{gain:.9});setTimeout(()=>void this.sound('arcane_hit',{gain:.55}),this.ms(140));}else await wait(this.ms(90));if(!(scene&&index===0)&&(index===0||repeat)){void this.sound(cue[1],{gain:repeat ? .6 : 1});if(cue[2])void this.sound(cue[2],{gain:.8});if(enemy.dataset?.realm==='celestial')void this.sound('celestial_hit',{gain:.7});}this.camera.hit(action.type==='ultimate'||(scene&&index===0)?2.2:repeat ? .5 : .8);enemy.classList.add('enemy-hit');const damageText=this.float(enemy,e.amount);
+    if(repeat)await wait(this.ms(100));const cue=(!repeat&&OWNER_SOUNDS[owner+':'+action.type])||(action.type==='ultimate'&&ATTACK_SOUNDS[kind+':ult'])||ATTACK_SOUNDS[kind]||ATTACK_SOUNDS.spear;if(index===0)void this.sound(cue[0],{gain:.7});const fromEl=owner==='kinich'&&['k_cannon','k_fist'].includes(playedKey)&&actor?.querySelector('.ajaw-crush')||source,visual=scene&&index===0?scene.done:this.effect(kind,this.unit(enemy),{from:fromEl,hero:owner,card:action.type==='play'?playedKey:null,stage:late?'close':null,partner,index,repeat,ultimate:action.type==='ultimate',scale:action.type==='ultimate'?1.3:1,strength:action.type==='ultimate'?2:1});if(scene&&index===0){await scene.strike;void this.sound('heavy_hit',{gain:1});void this.sound('thunder',{gain:.9});setTimeout(()=>void this.sound('arcane_hit',{gain:.55}),this.ms(140));}else await wait(this.ms(90));if(!(scene&&index===0)&&(index===0||repeat)){void this.sound(cue[1],{gain:repeat ? .6 : 1});if(cue[2])void this.sound(cue[2],{gain:.8});if(enemy.dataset?.realm==='celestial')void this.sound('celestial_hit',{gain:.7});}this.camera.hit(action.type==='ultimate'||(scene&&index===0)?2.2:repeat ? .5 : .8);enemy.classList.add('enemy-hit');const damageText=this.float(enemy,e.amount);
     const next=state.battle?.enemies.find(n=>n.id===e.enemy);if(next){const bar=enemy.querySelector('.hpbar i');if(bar)bar.style.width=(next.hp/next.maxHp*100)+'%';const label=enemy.querySelector('.enemy-name>b');if(label)label.innerHTML=`${next.hp}<small> / ${next.maxHp}</small>`;}
     await wait(this.ms(120));enemy.classList.remove('enemy-hit');await Promise.all([visual,damageText]);
     if(effects.some(x=>x.type==='kill'&&x.enemy===e.enemy)){void this.sound(enemy.dataset?.rank==='normal'?'enemy_kill':'enemy_kill_heavy',{gain:.9});await this.effect('dissolve',this.unit(enemy),{scale:.8});await this.animate(enemy,[{opacity:1},{opacity:0,transform:'translateY(7px)'}],200);enemy.style.opacity='0';}
    }));
+   runSteps(a=>a==='hit');
    if(dashDist&&actor&&source){
     const back=await this.animate(source,[{transform:`translate(${dashDist.dx}px,${dashDist.dy}px) scale(1.06)`},{transform:'translate(0,0) scale(1)'}],210,{easing:'cubic-bezier(.35,0,.2,1)',retain:true});dashHold?.cancel();back?.cancel();
     actor.classList.remove('melee-dashing');sortSceneDepth();
    }
   }
-  for(const e of procHits){const enemy=$(`[data-enemy="${e.enemy}"]`);if(!enemy)continue;const spark=verdictSpark(this.unit(enemy),{part:e.part,short:this.short()});await wait(this.ms(70));void this.sound('arcane_hit',{gain:.6});this.camera.hit(.6);enemy.classList.add('enemy-hit');const text=this.float(enemy,e.amount);
+  if(action.type==='support'&&!hits.length&&supportEv?.partner==='lynette'&&source)await this.effect('partner-self',source,{hero:owner,partner:'lynette'});
+  for(const e of procHits){const enemy=$(`[data-enemy="${e.enemy}"]`);if(!enemy)continue;
+   // v0.40: 죄가 발동하면 사이노 attack1, 명계는 guard
+   {const cp=e.part==='sin'?'attack1':'guard';if(owner==='cyno'&&unpose)unpose.set(cp);else{const cs=this.unit($('[data-ally="cyno"]')),c=this.pose('cyno',cs,cp);if(c)setTimeout(()=>void c(),this.ms(420));}}
+   const spark=verdictSpark(this.unit(enemy),{part:e.part,short:this.short()});await wait(this.ms(70));void this.sound('arcane_hit',{gain:.6});this.camera.hit(.6);enemy.classList.add('enemy-hit');const text=this.float(enemy,e.amount);
    const next=state.battle?.enemies.find(n=>n.id===e.enemy);if(next){const bar=enemy.querySelector('.hpbar i');if(bar)bar.style.width=(next.hp/next.maxHp*100)+'%';const label=enemy.querySelector('.enemy-name>b');if(label)label.innerHTML=`${next.hp}<small> / ${next.maxHp}</small>`;}
    await wait(this.ms(110));enemy.classList.remove('enemy-hit');await Promise.all([spark,text]);
    if(effects.some(x=>x.type==='kill'&&x.enemy===e.enemy)&&enemy.style.opacity!=='0'){await this.effect('dissolve',this.unit(enemy),{scale:.8});await this.animate(enemy,[{opacity:1},{opacity:0,transform:'translateY(7px)'}],200);enemy.style.opacity='0';}}
   for(const e of effects){
    if(e.type==='shield'){void this.sound('shield_cast',{gain:.75});void this.float($('[data-shield-number]'),'◇ +'+e.amount,'shield');const team=state.party.filter(id=>!state.heroes[id].retired&&(!e.targets||e.targets.includes(id))),illuga=owner==='illuga'&&action.type!=='support';
     // v0.39 일루가: 빛은 일루가 몸에서만 → 이어서 금빛 보호막이 각자에게 둘러지고, 금빛 새가 파티 위를 난다
-    if(illuga&&!this._lit){this._lit=true;void this.sound('illuga_light',{gain:.6});void this.effect('illuga-light',source,{hero:owner});const last=$(`[data-ally="${team[team.length-1]}"]`);if(team.length>1||action.type==='ultimate'||playedKey==='i_watch')void this.effect('illuga-bird',this.unit(last),{from:source,hero:owner});await wait(this.ms(240));}
+    // v0.40: 필살기 = 어둠 → 새가 하늘로 → 밝아짐, 꺼지지 않는 등대 = 새가 아군 구역을 두 바퀴, 그 밖의 보호막 카드는 빛 + 보호막만 (새 없음)
+    if(illuga&&!this._lit){this._lit=true;void this.sound('illuga_light',{gain:.6});
+     if(action.type==='ultimate'){void this.effect('illuga-ult',source,{hero:owner});await wait(this.ms(1050));}
+     else if(playedKey==='i_watch'){const nodes=team.map(id=>this.unit($(`[data-ally="${id}"]`))).filter(Boolean),rs=nodes.map(n=>n.getBoundingClientRect()),span=rs.length?Math.max(...rs.map(r=>r.right))-Math.min(...rs.map(r=>r.left)):300,mid=nodes[Math.floor(nodes.length/2)]||source;void this.effect('illuga-light',source,{hero:owner});void this.effect('illuga-bird-orbit',mid,{hero:owner,span:span*.75});await wait(this.ms(1250));}
+     else{void this.effect('illuga-light',source,{hero:owner});await wait(this.ms(240));}}
     for(const id of team){const node=this.unit($(`[data-ally="${id}"]`));void this.effect(action.type==='support'&&owner==='durin'?'veil':'guard',node,{hero:owner,card:playedKey,shield:true,scale:1,strength:action.type==='ultimate'?2:1});}}
-   if(e.type==='cover'){const to=this.unit($(`[data-ally="${e.hero}"]`));if((owner||'illuga')==='illuga'&&to!==source)void this.effect('illuga-bird',to,{from:source,hero:'illuga'});void this.effect('guard',to,{hero:owner||'illuga',card:playedKey,shield:true,scale:.85});}
+   if(e.type==='cover'){const to=this.unit($(`[data-ally="${e.hero}"]`));void this.effect('guard',to,{hero:owner||'illuga',card:playedKey,shield:true,scale:.85});}
    if(e.type==='friendlyFire'){this.callout('불신이 아군을 겨눕니다',true);void this.float($('[data-hp-number]'),'아군 피해 −'+e.amount,'stress');}
    if(e.type==='injury'&&e.roulette)void this.roulette($(`[data-ally="${e.hero}"]`),e);
    if(e.type==='collapseFail')void this.float(actor,'극복 실패','stress');

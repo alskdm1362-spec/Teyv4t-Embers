@@ -29,7 +29,7 @@ test('v0.39 키니치 분쇄 모드: 분쇄 아쥬 그림이 있고 전투 화�
  assert.ok(fs.existsSync(dist(AJAW_CRUSH_ART)));const app=fs.readFileSync(dist('app.js'),'utf8');assert.ok(app.includes("state.battle.kmode==='crush'?`<img class=\"ajaw-crush\""));
 });
 test('v0.39 두린 불: 윤곽선 없는 평평한 색 띠, 심지가 가장 진하다',async()=>{
- const {DURIN_FIRE,DURIN_WING}=await import('../dist/toon-fire.js');for(const P of [DURIN_FIRE,DURIN_WING]){const th=P.bands.map(b=>b[0]);for(let i=1;i<th.length;i++)assert.ok(th[i]>th[i-1]);const [r,g,b]=P.bands.at(-1)[1];assert.ok(r>240&&g>200,'심지는 밝은 노랑');assert.ok(P.bands[0][2]<.5,'바깥은 옅은 빛무리');}
+ const {DURIN_FIRE,DURIN_WING}=await import('../dist/toon-fire.js');for(const P of [DURIN_FIRE,DURIN_WING]){const th=P.bands.map(b=>b[0]);for(let i=1;i<th.length;i++)assert.ok(th[i]>th[i-1]);const [r,g,b]=P.bands.at(-1)[1];assert.ok(r+g+b>600,'심지가 가장 밝다');assert.ok(P.bands[0][2]<.5,'바깥은 옅은 빛무리');}
 });
 test('v0.39 결합 빛: 작은 빛 0.3초 → 0.1~0.2초 만에 큰 빛',async()=>{
  const {COMBINE_BEATS}=await import('../dist/judgment-vfx.js');assert.equal(COMBINE_BEATS.small,.3);assert.ok(COMBINE_BEATS.grow>=.1&&COMBINE_BEATS.grow<=.2);

@@ -19,7 +19,8 @@ const noise=(x,s)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return lerp(hash(i
 // 영상의 색: 흰 심지, 밝은 보라, 짙은 보라, 먹(검은 보라)
 export const JUDGE={core:'#fbf4ff',main:'#b77cff',deep:'#5a24c8',ink:'#12061f',gold:'#ffe3a0'};
 // v0.39 나모 님 피드백: 아누비스의 눈이 번개보다 먼저 뜬다 (눈 → 구체 → 번개 → 조각). 번개가 내려칠 때 눈이 감기듯 가늘어진다.
-export const BEATS={vortex:.30,eye:.36,orb:.48,strike:.64,shards:.80,end:1.7};
+// v0.40 나모 님 2차 피드백: 어두워짐 → 눈(연하게) → 검은 원(눈이 점점 사라짐) → 금빛 섞인 눈이 팟 커지며 번쩍 + 크고 넓은 직선 낙뢰 → 다시 밝아짐
+export const BEATS={vortex:.2,eye:.24,orb:.52,pop:.8,strike:.88,shards:1.0,end:1.95};
 
 /** 한 줄의 번개 길: 헤매고 꺾이다가 끝에서 정확히 대상에 닿는다. */
 export function boltPath(x0,y0,x1,y1,seed,amp,steps=26){
@@ -37,11 +38,16 @@ function ribbon(c,cx,cy,rx,ry,a0,sweep,w,color,alpha){inkStroke(c,arcPoints(cx,c
 // 빛 리본: 같은 모양을 빛으로
 function lightRibbon(c,cx,cy,rx,ry,a0,sweep,w,alpha){crescent(c,cx,cy,rx,ry,a0,a0+sweep,{w,alpha,cols:JUDGE,glow:2.2});}
 // 아누비스의 눈: 붓으로 그린 고리(아래가 두껍고 위가 가늘며 끊김)와, 좌우로 뾰족하게 뻗는 눈꼬리 두 쌍. thin 0→1이면 획이 가늘어지며 사라진다.
-export function drawEye(c,R,a,lw,thin=0){const w=lw*3.2*(1-.75*thin);if(a<=0||w<=0)return;
- brushRing(c,0,0,R,1,{w,alpha:a,cols:JUDGE,pieces:4,front:Math.PI/2,gap:.18,seed:7,glow:2});
- for(const sgn of [-1,1]){brushStroke(c,quadPoints(sgn*R*.7,-R*.64,sgn*R*1.4,-R*.38,sgn*R*1.95,0),{w:w*.9,alpha:a,cols:JUDGE,tail:'soft',head:'sharp',belly:.35});
-  brushStroke(c,quadPoints(sgn*R*.7,R*.64,sgn*R*1.4,R*.38,sgn*R*1.95,0),{w:w*.9,alpha:a,cols:JUDGE,tail:'soft',head:'sharp',belly:.35});
-  brushStroke(c,quadPoints(sgn*R*1.02,-R*.2,sgn*R*1.4,-R*.08,sgn*R*1.62,0),{w:w*.6,alpha:a*.9,cols:JUDGE,tail:'soft',head:'sharp',belly:.4});}}
+// 눈 문양 (나모 님 참고 그림을 다듬음): 가운데 아몬드 눈 + 홍채, 바깥 렌즈 두 겹, 양 끝 가로 침과 마름모, 네 귀퉁이 말린 고리
+const GOLD={core:'#fffbe8',main:'#f3c86a',deep:'#9a6a1a',ink:'#2a1a04'};
+export function drawEye(c,R,a,lw,thin=0,gold=0){if(a<=0)return;const w=lw*2.6*(1-.6*thin);
+ const pass=(cols,al)=>{if(al<=0)return;const S=(pts,ww,o={})=>brushStroke(c,pts,{w:ww,alpha:al,cols,tail:'sharp',head:'sharp',belly:.5,glow:1.8,...o});
+  for(const sg of [-1,1]){S(quadPoints(-R,0,0,sg*R*.78,R,0),w);S(quadPoints(-R*1.5,0,0,sg*R*1.18,R*1.5,0),w*.5);
+   for(const sx of [-1,1]){S(quadPoints(sx*R*2.05,sg*R*.42,sx*R*1.15,sg*R*1.02,0,sg*R*1.06),w*.85,{head:'soft'});
+    S(arcPoints(sx*R*2.0,sg*R*.62,R*.26,R*.26,sx>0?(sg>0?-1.2:1.2):(sg>0?Math.PI+1.2:Math.PI-1.2),sx>0?(sg>0?-1.2+4.2*sg:1.2-4.2):(sg>0?Math.PI+1.2-4.2:Math.PI-1.2+4.2),22),w*.7,{tail:'soft'});}}
+  for(const sx of [-1,1]){S([[sx*R*1.05,0],[sx*R*2.4,0]],w*.45,{tail:'soft'});S([[sx*R*1.5,0],[sx*R*1.75,-R*.12],[sx*R*2.0,0],[sx*R*1.75,R*.12],[sx*R*1.5,0]],w*.35,{belly:.2});}
+  brushRing(c,0,0,R*.42,1,{w:w*.75,alpha:al,cols,pieces:3,front:Math.PI/2,gap:.12,seed:7,glow:2});};
+ pass(JUDGE,a*(1-gold*.5));pass(GOLD,a*gold);}
 
 function makeCanvas(z){const cv=document.createElement('canvas');cv.className='judgment-vfx';cv.setAttribute('aria-hidden','true');Object.assign(cv.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:String(z)});document.body.append(cv);return cv;}
 function fit(cv){const dpr=Math.min(1.5,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr,0,0,dpr,0,0);return c;}
@@ -66,7 +72,7 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
  function frame(T,dt,g){
   const c=fit(cv),B=BEATS,u=g.u;
   // 어둠으로 강조 (영상처럼 화면이 보랏빛 회색으로 가라앉는다)
-  const dim=Math.min(.5*smooth(0,.25,T),.5*(1-smooth(B.strike+.1,B.shards+.3,T)));
+  const dim=Math.min(.62*smooth(0,.2,T),.62*(1-smooth(B.strike,B.strike+.25,T)));
   if(dim>0){const gr=c.createRadialGradient(g.x,g.y,g.size*.45,g.x,g.y,g.size*1.6+g.R*1.4);gr.addColorStop(0,'rgba(14,6,28,0)');gr.addColorStop(1,`rgba(14,6,28,${dim})`);c.fillStyle=gr;c.fillRect(0,0,innerWidth,innerHeight);}
   // ① 그림자 소용돌이: 땅을 도는 먹 리본, 그 아래 보라 고리
   if(T<B.strike+.12){const k=smooth(0,.18,T)*(1-smooth(B.strike-.04,B.strike+.12,T)),rx=g.R*(1.05-.25*smooth(0,B.strike,T)),ry=rx*.3,spin=T*7;
@@ -75,17 +81,14 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
     lightRibbon(c,g.x,g.feet-6*u,rx*1.02,ry*1.02,a0+.25,.9,4*u,k*.7);}
    // 먼저 휘두른 초승달 두 줄 (영상 3.4초)
    const sw=smooth(0,.14,T)*(1-smooth(.14,.28,T));if(sw>0)for(let j=0;j<2;j++)ribbon(c,g.x,g.y,g.R*(.7+j*.15),g.R*(.55+j*.12),-2.4+j*.3+T*4,1.5,7*u,JUDGE.ink,sw*.8);}
-  // ② 구체와 지그재그 번개
-  if(T>=B.vortex*.85&&T<B.strike+.08){const k=smooth(B.vortex*.85,B.vortex+.06,T)*(1-smooth(B.strike,B.strike+.08,T));c.globalCompositeOperation='lighter';glowDot(c,g.x,g.y,g.size*.42*(1+.15*Math.sin(T*40)),k);c.globalCompositeOperation='source-over';
-   const fl=Math.floor(T*24);for(let j=0;j<2;j++){if(hash(fl,j+seed)<.35)continue;const a=hash(fl*3+j,seed)*TAU,r=g.size*.55;litLine(c,boltPath(g.x+Math.cos(a)*r*.2,g.y+Math.sin(a)*r*.2,g.x+Math.cos(a+1.2)*r,g.y+Math.sin(a+1.2)*r,fl+j*13,g.size*.18,10),1.3*u,k*.85);}
-   // 위로 튀는 불꽃 한 줄
-   const sp=smooth(B.vortex,B.orb,T),sy=g.y-g.size*.1-sp*g.size*.6;brushStroke(c,[[g.x+g.size*.33,sy+26*u],[g.x+g.size*.3,sy]],{w:5*u,alpha:k,cols:JUDGE,tail:'soft',head:'sharp',belly:.7});}
-  // ③ 번개 창: 오른쪽 위 하늘에서 비스듬히, 마디 고리 둘과 곁가지
-  if(T>=B.strike-.03&&T<B.strike+.3){const bt=T-B.strike,a=bt<0?smooth(-.03,0,bt):bt<.1?1:(Math.floor(bt*30)%3?.9:.35)*(1-smooth(.18,.3,bt)),re=Math.floor(Math.max(0,bt)*18);
-   const x0=g.x+Math.min(innerWidth*.45,g.size*2.6),y0=-40,beam=boltPath(x0,y0,g.x,g.feet-4*u,seed+re*31,g.size*.22,30);litLine(c,beam,(calm?5:8)*u,a,true);
-   for(const at of [.45,.75]){const [px,py]=beam[Math.round(at*30)];brushRing(c,px,py,15*u,.6,{w:3.4*u,alpha:a,cols:JUDGE,pieces:2,front:-.6+Math.PI/2,rot:-.6,seed:at*10,gap:.5});c.globalCompositeOperation='lighter';glowDot(c,px,py,22*u,a*.6);c.globalCompositeOperation='source-over';}
-   if(bt>=0&&bt<.12)spikeStar(c,g.x,g.feet-8*u,g.size*1.1*(1-bt*3),{alpha:1-bt/.12,cols:JUDGE,rot:-.35,seed:seed%31,thick:.13,extra:4});
-   for(let f=0;f<3;f++){const at=8+Math.floor(hash(f,seed+re)*18),[fx,fy]=beam[at],side=f%2?1:-1,len=g.size*(.35+hash(f,seed)*.3);litLine(c,boltPath(fx,fy,fx+side*len,fy+len*.5,seed+re*7+f*5,len*.3,10),1.6*u,a*.7);}}
+  // ② 검은 원: 눈 한가운데서 번지고, 그동안 눈은 점점 사라진다
+  {const ey=g.y-g.size*.2;if(T>=B.orb-.04&&T<B.pop+.06){const k=smooth(B.orb-.04,B.pop-.08,T)*(1-smooth(B.pop,B.pop+.06,T)),R=g.size*.62*out3((T-B.orb+.04)/(B.pop-B.orb));c.save();c.globalAlpha=.92*k;c.fillStyle='#07030c';c.beginPath();c.arc(g.x,ey,R,0,TAU);c.fill();c.restore();brushRing(c,g.x,ey,R*1.02,1,{w:3*u,alpha:k*.8,cols:JUDGE,pieces:4,front:Math.PI/2,gap:.2,seed:3,glow:2});}}
+  // ③ 낙뢰: 대상 바로 위 하늘에서 크고 넓게, 곧게 내리꽂는다
+  if(T>=B.strike-.03&&T<B.strike+.32){const bt=T-B.strike,a=bt<0?smooth(-.03,0,bt):bt<.12?1:(Math.floor(bt*30)%3?.9:.35)*(1-smooth(.2,.32,bt)),re=Math.floor(Math.max(0,bt)*18),W=g.size*.42;
+   c.save();c.globalCompositeOperation='lighter';const gr=c.createLinearGradient(g.x-W,0,g.x+W,0);gr.addColorStop(0,'rgba(120,60,230,0)');gr.addColorStop(.5,`rgba(220,190,255,${.55*a})`);gr.addColorStop(1,'rgba(120,60,230,0)');c.fillStyle=gr;c.fillRect(g.x-W,-20,W*2,g.feet+20);c.restore();
+   const beam=boltPath(g.x,-40,g.x,g.feet-4*u,seed+re*31,g.size*.07,30);litLine(c,beam,(calm?9:15)*u,a,true);
+   if(bt>=0&&bt<.12)spikeStar(c,g.x,g.feet-8*u,g.size*1.3*(1-bt*3),{alpha:1-bt/.12,cols:JUDGE,rot:-.35,seed:seed%31,thick:.13,extra:4});
+   for(let f=0;f<4;f++){const at=8+Math.floor(hash(f,seed+re)*18),[fx,fy]=beam[at],side=f%2?1:-1,len=g.size*(.3+hash(f,seed)*.3);litLine(c,boltPath(fx,fy,fx+side*len,fy+len*.6,seed+re*7+f*5,len*.3,10),1.6*u,a*.6);}}
   // ④ 땅 섬광 · 수평 번개
   if(T>=B.strike&&T<B.strike+.4){const bt=T-B.strike,k=1-smooth(.05,.4,bt),R=g.R*(1+1.1*out3(bt/.25));c.globalCompositeOperation='lighter';
    c.save();c.translate(g.x,g.feet);c.scale(1,.32);const gr=c.createRadialGradient(0,0,0,0,0,R);gr.addColorStop(0,`rgba(255,250,255,${(calm?.6:1)*k})`);gr.addColorStop(.35,`rgba(210,160,255,${.8*k})`);gr.addColorStop(1,'rgba(90,36,200,0)');c.fillStyle=gr;c.beginPath();c.arc(0,0,R,0,TAU);c.fill();c.restore();
@@ -103,8 +106,11 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
    c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1;}
   // 잔전기 (조각이 깔린 동안 대상 주변에서 튄다)
   if(T>B.shards&&T<B.end-.3){const k=1-smooth(B.end-.6,B.end-.3,T),fl=Math.floor(T*20);if(hash(fl,seed+80)>.4){const a=hash(fl,seed+81)*TAU,r=g.size*.5;litLine(c,boltPath(g.x+Math.cos(a)*r*.3,g.y+Math.sin(a)*r*.3,g.x+Math.cos(a+.8)*r,g.y+Math.sin(a+.8)*r*.8,fl,g.size*.12,8),1*u,k*.7);}}
-  // ⑥ 아누비스의 눈 고리: 퍼지면서 사라진다
-  if(T>=B.eye-.05&&T<B.strike+.3){const k=smooth(B.eye-.05,B.eye+.1,T)*(1-smooth(B.strike+.04,B.strike+.3,T)),R=g.size*(.7+.12*out3((T-B.eye)/.25))*(1+.35*smooth(B.strike-.02,B.strike+.3,T)),cy=g.y-g.size*.25;if(k>0){c.save();c.translate(g.x,cy);drawEye(c,R,Math.min(1,k*1.4),2.2*u,smooth(B.strike-.06,B.strike+.2,T));c.restore();}}
+  // ⑥ 아누비스의 눈: 연하게 떠올라(어둠 속) → 검은 원에 묻혀 사라짐 → 금빛이 섞여 팟 커지며 번쩍 → 번개와 함께 퍼지며 사라짐
+  {const ey=g.y-g.size*.2,R0=g.size*.42;
+   if(T>=B.eye-.05&&T<B.pop){const k=.5*smooth(B.eye-.05,B.eye+.12,T)*(1-smooth(B.orb,B.pop-.05,T));if(k>0){c.save();c.translate(g.x,ey);drawEye(c,R0*(1+.08*smooth(B.eye,B.orb,T)),k,1.8*u);c.restore();}}
+   if(T>=B.pop&&T<B.strike+.35){const v=T-B.pop,k=(1-smooth(B.strike+.08,B.strike+.35,T)),sc=.55+1.05*out5(v/.09);c.save();c.translate(g.x,ey);c.globalCompositeOperation='lighter';glowDot(c,0,0,R0*1.4*sc,.7*(1-smooth(0,.25,v)));c.globalCompositeOperation='source-over';drawEye(c,R0*sc,k,2.2*u,0,.9*(1-smooth(.12,.45,v)));c.restore();
+    if(v<.1)spikeStar(c,g.x,ey,g.size*1.6*out5(v/.05)*(1-v/.1),{alpha:1,cols:GOLD,rot:0,seed:9,thick:.1,extra:4});}}
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
  }
  const start=performance.now();
@@ -124,7 +130,7 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
 export function verdictSpark(target,{part='sin',short=false}={}){
  if(!target?.isConnected||document.hidden)return Promise.resolve();
  const cv=makeCanvas(79),speed=short?1.8:1,start=performance.now(),dur=.38,seed=(Math.random()*1e4)|0;
- return new Promise(resolve=>{const tick=now=>{if(!target.isConnected){cv.remove();resolve();return;}const t=(now-start)/1000*speed,g=geoOf(target),c=fit(cv),k=t<.06?t/.06:1-smooth(.12,dur,t),side=part==='sin'?-1:1;
+ return new Promise(resolve=>{const tick=now=>{if(!target.isConnected){cv.remove();resolve();return;}const t=(now-start)/1000*speed,g=geoOf(target),c=fit(cv),k=t<.06?t/.06:1-smooth(.12,dur,t),side=part==='sin'?-1:1;g.size*=1.5;g.u*=1.35;// v0.40: 죄·명계 발동을 더 크게
   ribbon(c,g.x,g.y,g.size*.55,g.size*.38,side<0?-2.6+t*5:-.6-t*5,1.6,10*g.u,JUDGE.ink,k*.9);
   litLine(c,boltPath(g.x+side*g.size*1.2,g.y-g.size*1.6,g.x,g.y,seed+Math.floor(t*25),g.size*.2,16),3.6*g.u,k,true);
   c.globalCompositeOperation='lighter';glowDot(c,g.x,g.y,g.size*.36,k*.7);c.globalCompositeOperation='source-over';if(t<.14)spikeStar(c,g.x,g.y,g.size*.7,{alpha:1-t/.14,cols:JUDGE,rot:side*.4,seed:seed%13,thick:.14});

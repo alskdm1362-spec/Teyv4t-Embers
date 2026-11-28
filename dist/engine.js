@@ -468,7 +468,7 @@ export function predictCardEffect(state,cardUid,enemyId=null){
   if(['guard','counter'].includes(view.type))res.shieldGain=probe.shield-state.shield;
   if(probe.hp>state.hp)res.healGain=probe.hp-state.hp;
   if(view.type!=='attack')continue;
-  for(const enemy of view.target==='all'?livingEnemies(state):[target]){
+  for(const enemy of view.target==='all'||!target?livingEnemies(state):[target]){ // v0.40: 대상이 없는 공격 카드(죄·명계 등)도 미리보기가 멈추지 않게
    const events=outcome.events.filter(e=>e.enemy===enemy.id),kill=events.some(e=>e.type==='kill'),next=probe.battle?.enemies.find(e=>e.id===enemy.id);
    res.enemies[enemy.id]={damage:events.filter(e=>e.type==='damage').reduce((n,e)=>n+e.amount,0),wardBroken:events.some(e=>e.type==='break'),willEcho:!kill&&events.some(e=>e.type==='echo'),willKill:kill,predictedHp:next?.hp??0};
   }
