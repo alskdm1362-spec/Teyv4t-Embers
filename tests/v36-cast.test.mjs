@@ -18,7 +18,7 @@ const foe=s=>s.battle.enemies[0];
 
 test('v0.36 stage 4 (v0.37 사이노 명암): seven fighters, 64 cards (54 with four branches, 10 special) and the plan stats',()=>{
  assert.deepEqual(Object.keys(HEROES),['lohen','durin','illuga','jahoda','kinich','lyney','cyno']);assert.deepEqual(CAST_IDS,Object.keys(HEROES));
- assert.deepEqual(HERO_STATS.kinich,{hp:430,atk:85,def:50,cr:.2,cd:1.3});assert.deepEqual(HERO_STATS.cyno,{hp:400,atk:120,def:45,cr:.1,cd:2});assert.equal(HERO_STATS.lyney.atk,80);
+ assert.deepEqual(HERO_STATS.kinich,{hp:430,atk:85,def:50,cr:.25,cd:1.3});assert.deepEqual(HERO_STATS.cyno,{hp:400,atk:120,def:45,cr:.25,cd:2});assert.equal(HERO_STATS.lyney.atk,80);
  const count=id=>Object.values(V2_CARDS).filter(c=>c.owner===id).length;assert.deepEqual(CAST_IDS.map(count),[9,9,7,8,10,10,11]);
  assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(SPECIAL_CARDS.length,10);for(const k of SPECIAL_CARDS)assert.ok(!INSIGHTS[k]&&CARDS[k].generated);
  for(const id of CAST_IDS){assert.equal(V2_STARTERS[id].length,4);for(const k of V2_STARTERS[id])assert.equal(CARDS[k].owner,id);}

@@ -1070,3 +1070,25 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .raid-result-grid .raid-phase{width:auto;flex:1}.raid-result-grid .raid-phases{display:flex}
 .raid-result-note{margin:0;font-size:14px}.raid-result-note b{color:#ffd27a}
 @media (max-height:520px){.raid-result-grid b{font-size:20px}.raid-result-grid>div{padding:8px 10px}.raid-result{gap:8px}}
+
+/* ===== v0.47 §5-1 카드 글자 겹침 ===== */
+/* 전투 중 필살기 · 파트너 지원 카드(스킬 패널): 그림 위에 제목 띠와 설명을 아래에서부터 차곡차곡 쌓는다.
+   설명이 길어져도 제목은 설명 바로 위에 머문다(예전에는 둘 다 절대 위치라 설명이 위로 자라 제목을 덮었다). */
+.ability-card{display:flex!important;flex-direction:column;justify-content:flex-end;align-items:stretch}
+.ability-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ability-card>strong{position:relative!important;inset:auto!important;flex:none;z-index:1;background:#07121bf2!important;margin:0}
+.ability-card>p{position:relative!important;inset:auto!important;flex:0 1 auto;z-index:1;min-height:0!important;max-height:58%;overflow:hidden;background:#07121beb!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ability-card[data-len="long"]>p{font-size:11px;line-height:1.5;padding:9px 7px}
+.ability-card[data-len="xlong"]>p{font-size:10px;line-height:1.45;padding:8px 6px}
+@media (max-height:500px){.ability-card[data-len="long"]>p{font-size:9px;line-height:1.4;padding:6px 5px}.ability-card[data-len="xlong"]>p{font-size:8px;line-height:1.35;padding:5px 4px}}
+
+/* v0.47 UI-01 ③: 각성 갈래는 칸 전체(제목 포함)를 눌러 고른다 */
+.awaken-option[data-action]{cursor:pointer}.awaken-option[data-action]>small{pointer-events:none}
+/* v0.47 UI-02: 예상 피해 배지는 적 이름·체력 바 위쪽 바깥에 띄운다(체력 바를 가리지 않게) */
+.enemy-preview-badge{top:0!important;right:4px!important;transform:translateY(calc(-100% - 3px))}
+
+/* v0.47 POL-02: 상점 진열 물건에 효과 한 줄 */
+.shop-capsule .capsule-effect{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;padding:0 8px;font-style:normal;font-size:max(9px,calc(.78 * var(--vw)));line-height:1.3;color:#bfe6dc;text-align:center;word-break:keep-all}
+/* v0.47 POL-03: 타이틀의 쓸 수 있는 버튼은 또렷하게, 못 쓰는 버튼만 어둡게 */
+.title-screen .main-menu button:not(:disabled){color:#f6fbff!important;border-color:#d7e6e8b0!important;background:linear-gradient(90deg,transparent,#12283acc,transparent)!important;opacity:1!important}
+.title-screen .main-menu button:disabled{opacity:.3!important}

@@ -49,12 +49,12 @@ export const RAID_AVAILABLE=true;
 // v0.47 §3: 케루빔 레이드. 3페이즈, 파티가 바뀌어도 남은 체력과 페이즈가 이어진다. 수치는 봇 측정(§4)으로 확정한다.
 export const RAID_RULES=Object.freeze({
  bossKind:'cherubim',bossName:'천공의 사도·케루빔',
- phaseHp:[2250,1750,2750], // 난이도 1의 페이즈 체력 = 잘 짠 덱의 턴당 피해 × 목표 턴의 가운데 값
+ phaseHp:[4200,3300,5100], // 난이도 1의 페이즈 체력 = 잘 짠 덱이 레이드에서 실제로 내는 턴당 피해 D(봇 측정 ≈930) × 목표 턴의 가운데 값(4.5 · 3.5 · 5.5)
  phaseNames:['장막의 사도','금서의 부름','광폭'],
  maxTier:3,                // 최대 난이도 단계. 이 상수 하나로 바꾼다.
  tierHp:2,tierAtk:1.3,     // 단계마다 체력 ×2, 공격력 ×1.3 (누적)
- atk:1,                    // 케루빔 공격력 기준 배율
- rage:.12,                 // 3페이즈 광폭: 케루빔이 행동할 때마다 공격력 +12% (파티가 바뀌어도 유지)
+ atk:.85,                  // 케루빔 공격력 기준 배율
+ rage:.1,                  // 3페이즈 광폭: 케루빔이 행동할 때마다 공격력 +10% (파티가 바뀌어도 유지)
  ward:22,                  // 1페이즈 장막(포인트). 깨면 1턴 행동 중단, 「장막 재전개」로 다시 두른다
 });
 export const raidPhaseHp=(tier,phase)=>Math.round(RAID_RULES.phaseHp[phase-1]*RAID_RULES.tierHp**(tier-1));
@@ -67,7 +67,7 @@ export const RAID_BOSS_DEFAULT=Object.freeze({bossKind:RAID_RULES.bossKind,bossN
 // v0.47 §2-1: 적은 대상을 무작위로 고른다. 같은 턴에 이미 대상이 된 전투원은 가중치가 절반이 된다.
 export const AIM_REPEAT_WEIGHT=.5;
 // v0.47 §2-2: 원정 보스 고유 기믹.
-export const BOSS_GIMMICK=Object.freeze({mimicCut:.4,starBase:8,starPer:8,stars:2});
+export const BOSS_GIMMICK=Object.freeze({mimicCut:.4,starBase:7,starPer:7,stars:2});
 export const BREAKDOWNS={
  despair:{name:'절망',desc:'아군 전체의 사기를 낮춘다.'},
  distrust:{name:'불신',desc:'다른 동료를 공격해 공용 체력에 피해를 준다.'},
@@ -94,10 +94,10 @@ export const ENEMIES={
  angler:{name:'응시하는 부유체',faction:'심연',hp:31,attack:6,tag:'의태',ward:12,desc:'촉수로 공격한다. 정예로 나오면 정신을 꿰뚫는 응시를 쓴다.'},
  mimic:{name:'가시심장 포식자',faction:'심연',hp:64,attack:10,tag:'의태',hits:3,desc:'변형 뒤 강습을 노린다. 정예로 나오면 공허의 속삭임으로 정신을 공격한다.'},
  breacher:{name:'맥동하는 균열 고치',faction:'심연',hp:58,attack:9,tag:'침식',ward:16,desc:'수축과 분출을 번갈아 쓴다. 정예로 나오면 맥동하는 공포로 정신을 공격한다.'},
- nightmare:{name:'천의 눈 · 모태',faction:'심연',hp:112,attack:14,tag:'의태',boss:true,desc:'세 동작을 정해진 순서로 반복한다. 세 번째 파도는 정신까지 덮친다. 의태: 지난 턴에 자신에게 가장 큰 피해를 준 전투원을 흉내 내, 그 전투원에게 받는 피해가 40% 줄어든다.'},
+ nightmare:{name:'천의 눈 · 모태',faction:'심연',hp:145,attack:14,tag:'의태',boss:true,desc:'세 동작을 정해진 순서로 반복한다. 세 번째 파도는 정신까지 덮친다. 의태: 지난 턴에 자신에게 가장 큰 피해를 준 전투원을 흉내 내, 그 전투원에게 받는 피해가 40% 줄어든다.'},
  cherubim:{name:'천공의 사도·케루빔',faction:'천공',hp:250,attack:14,tag:'관측',ward:22,boss:true,raid:true,desc:'보스 레이드에서만 만나는 천공의 사도. 세 국면으로 싸운다: 장막을 두르고, 금서를 부르고, 마지막엔 광폭한다.'},
- keeper:{name:'초승달의 관측자',faction:'천공',hp:94,attack:12,tag:'관측',boss:true,desc:'검출 → 시선(정신 공격) → 결말 순서로 반복한다. 관측: 이번 전투에서 자신을 가장 많이 공격한 전투원에게 「관측된 결말」을 내린다.'},
- sentinel:{name:'좌천사 · 별의 파수',faction:'천공',hp:128,attack:15,tag:'관측',boss:true,desc:'검출 → 타락한 별빛(정신 공격) → 별의 심판 순서로 반복한다. 검출 때 「관측의 결정」 둘을 펼치고, 남은 결정 하나마다 「별의 심판」이 강해진다.'},
+ keeper:{name:'초승달의 관측자',faction:'천공',hp:160,attack:12,tag:'관측',boss:true,desc:'검출 → 시선(정신 공격) → 결말 순서로 반복한다. 관측: 이번 전투에서 자신을 가장 많이 공격한 전투원에게 「관측된 결말」을 내린다.'},
+ sentinel:{name:'좌천사 · 별의 파수',faction:'천공',hp:165,attack:15,tag:'관측',boss:true,desc:'검출 → 타락한 별빛(정신 공격) → 별의 심판 순서로 반복한다. 검출 때 「관측의 결정」 둘을 펼치고, 남은 결정 하나마다 「별의 심판」이 강해진다.'},
  star:{name:'관측의 결정',faction:'천공',hp:12,attack:0,tag:'관측',desc:'파수가 준비하는 기술의 매개. 파괴하면 큰 공격이 약해진다.'},
 };
 export const ROUTE=[
@@ -118,7 +118,9 @@ export const STRESS_PER_DAMAGE=.75;
 // v0.36 stage 1: hero stats and the damage formula (planning doc §6).
 // Card amounts stay in "points": 1 point = 1/9 of ATK for attacks and 2/7 of DEF for shields,
 // so a 9-point strike reads 피해 100% and a 7-point guard reads 보호막 200%.
-export const HERO_STATS={lohen:{hp:420,atk:110,def:40,cr:.15,cd:1.5},durin:{hp:400,atk:95,def:50,cr:.10,cd:1.4},jahoda:{hp:380,atk:70,def:45,cr:.05,cd:1.2},illuga:{hp:560,atk:75,def:80,cr:.05,cd:1.2},kinich:{hp:430,atk:85,def:50,cr:.20,cd:1.3},lyney:{hp:380,atk:80,def:40,cr:.10,cd:1.4},cyno:{hp:400,atk:120,def:45,cr:.10,cd:2.0}};
+// v0.47: 전투원의 치명 확률은 모두 25%로 통일한다(나모 님 지시 11-29).
+export const HERO_CRIT=.25;
+export const HERO_STATS={lohen:{hp:420,atk:110,def:40,cr:.25,cd:1.5},durin:{hp:400,atk:95,def:50,cr:.25,cd:1.4},jahoda:{hp:380,atk:70,def:45,cr:.25,cd:1.2},illuga:{hp:560,atk:75,def:80,cr:.25,cd:1.2},kinich:{hp:430,atk:85,def:50,cr:.25,cd:1.3},lyney:{hp:380,atk:80,def:40,cr:.25,cd:1.4},cyno:{hp:400,atk:120,def:45,cr:.25,cd:2.0}};
 export const ATK_PER_POINT=1/9,SHIELD_PER_POINT=2/7,PARTY_SHIELD_SHARE=1/3,ENEMY_HP_SCALE=9,ENEMY_DAMAGE_SCALE=17;
 // v0.44: 카드·파트너 계수가 오른 만큼 적 체력을 올린다(훈련용 점액은 제외). 봇 원정의 클리어 실패 수를 v0.42에 맞춘 값.
 export const ENEMY_HP_TUNE=11/9;
@@ -395,7 +397,9 @@ export function healingNeeds(s){
  return {hp,injured,retired,mental,needed:hp>0||injured.length>0||retired.length>0||mental};
 }
 function restoreBodies(s){s.hp=Math.min(s.maxHp,s.hp+hpPts(s,30));for(const h of Object.values(s.heroes)){h.body=Object.fromEntries(PARTS.map(p=>[p,0]));if(h.retired)h.lost=0;h.retired=false;}refreshMaxHp(s);}
-export function rollEventOffer(s){const seen=s.seenEvents||[],fresh=EVENTS.filter(e=>!seen.includes(e.id)),offer=clone(choose(s,fresh.length?fresh:EVENTS));s.seenEvents=fresh.length?[...seen,offer.id]:[offer.id];for(const c of offer.choices){const premium=c.benefit?.elite||c.benefit?.kind==='gold'&&c.benefit.amount>=40;if(!premium&&!c.dice&&!c.mystery&&!Object.keys(c.cost||{}).length)c.cost=clone(choose(s,[{},{},{hp:6},{stress:7}]));if(c.benefit?.kind==='equipment'&&!c.benefit.item)c.benefit.item=gearDrop(s,!!c.benefit.elite);}return offer;}
+// v0.47 POL-04: 지도에 적힌 장소 이름이 사건을 가리키면 그 사건이 나온다(「이름 없는 상인」에서 보급함이 나오지 않게). 그 밖의 장소는 무작위.
+export const EVENT_BY_PLACE=Object.freeze({'버려진 보급함':'supply','금빛 잔해의 제단':'altar','뒤집힌 성상':'altar','이름 없는 상인':'trade','메아리의 거래':'trade'});
+export function rollEventOffer(s){const seen=s.seenEvents||[],fresh=EVENTS.filter(e=>!seen.includes(e.id)),bound=EVENTS.find(e=>e.id===EVENT_BY_PLACE[currentNode(s)?.name]),offer=clone(bound||choose(s,fresh.length?fresh:EVENTS));s.seenEvents=fresh.length||bound?[...new Set([...seen,offer.id])]:[offer.id];for(const c of offer.choices){const premium=c.benefit?.elite||c.benefit?.kind==='gold'&&c.benefit.amount>=40;if(!premium&&!c.dice&&!c.mystery&&!Object.keys(c.cost||{}).length)c.cost=clone(choose(s,[{},{},{hp:6},{stress:7}]));if(c.benefit?.kind==='equipment'&&!c.benefit.item)c.benefit.item=gearDrop(s,!!c.benefit.elite);}return offer;}
 function enterNode(s,events){
  const n=currentNode(s);s.eventResult=null;s.lastReward=null;s.eventOffer=null;if(n.type==='event')s.eventOffer=rollEventOffer(s);if(n.type==='camp'){s.campActions=[];s.upgradeOffer=random(s)<LOOT_RULES.baseRefinement?makeUpgradeOffer(s,'camp','camp'):null;}if(n.type==='recruit')s.recruitLine=0;
  if(n.type==='recruit'&&s.party.length>=PARTY_SIZE&&s.node<ROUTE.length-1){s.node++;s.selectedStage=null;return enterNode(s,events);}
@@ -477,7 +481,7 @@ export function partnerMods(s,owner,opts={}){const b=s.battle;if(!b)return PM0;c
  if(owner==='kinich'&&kinichMode(b,'crush'))m.cd+=.05*Math.min(4,b.melody||0); // 카치나: 차오르는 선율
  return m;}
 function damageEnemy(s,e,amount,owner,events,extraWard=0,opts={}){
- if(!e||e.hp<=0)return;const st=heroStats(owner),atk=opts.base??(HEROES[owner]?(opts.stat==='def'?st.def:st.atk)+(opts.atkAdd||0):100),pm=HEROES[owner]?partnerMods(s,owner,opts):PM0,crit=!!HEROES[owner]&&!s.battle?.forecast&&!s.battle?.noCrit&&random(s)<st.cr+(opts.crBonus||0)+pm.cr;
+ if(!e||e.hp<=0)return;const st=heroStats(owner),atk=opts.base??(HEROES[owner]?(opts.stat==='def'?st.def:st.atk)+(opts.atkAdd||0):100),pm=HEROES[owner]?partnerMods(s,owner,opts):PM0,crit=!!HEROES[owner]&&!s.battle?.forecast&&!s.battle?.noCrit&&!s.tutorial?.active&&random(s)<st.cr+(opts.crBonus||0)+pm.cr; // 튜토리얼 전투는 치명 없이 정해진 대로 흐른다
  let value=Math.max(0,Math.round(amount*atk*ATK_PER_POINT*(1+(opts.inc||0)+pm.inc)*(crit?st.cd+pm.cd:1)*defMitigation((e.def||0)*(opts.defMul??1))*(1+CRACK_PER_STACK*Math.min(CRACK_MAX,e.crack||0))));extraWard=Math.round(extraWard*atk*ATK_PER_POINT);
  if(s.mode!=='raid'&&HEROES[owner]&&!s.battle?.forecast){if(e.kind==='keeper')(e.hitBy??={})[owner]=(e.hitBy[owner]||0)+1;}
  if(s.mode!=='raid'&&e.kind==='nightmare'&&e.mimic&&e.mimic===owner)value=Math.round(value*(1-BOSS_GIMMICK.mimicCut));
@@ -1091,7 +1095,7 @@ function perform(s,a,events){
   case 'endTurn':endTurn(s,events);break;
   case 'support':support(s,a,events);break;
   case 'ultimate':ultimate(s,a,events);break;
-  case 'leaveCamp':if(s.phase!=='camp')reject('야영 중이 아닙니다.');s.phase='reward';s.lastReward=null;break;
+  case 'leaveCamp':if(s.phase!=='camp')reject('야영 중이 아닙니다.');s.phase='reward';s.lastReward=null;rewardAdvance(s,events);break; // v0.47 UI-04: 전투가 없던 야영은 빈 전리품 화면을 건너뛴다
   case 'removeCard':{if(!['base','camp'].includes(s.phase))reject('상점에서 카드를 제거할 수 있습니다.');if(!s.party.includes(a.hero))reject('편성된 전투원을 선택하세요.');const deck=ownedDeck(s,a.hero),c=deck.find(c=>c.uid===a.uid);if(!c)reject('보유한 카드를 선택하세요.');if(deck.length<=3)reject('전투원마다 최소 3장의 카드를 유지해야 합니다.');const cost=removalCost(s);if(s.gold<cost)reject('모라가 부족합니다.');s.gold-=cost;(s.heroes[a.hero].removedCards??=[]).push(c.uid);s.removalCount=(s.removalCount||0)+1;saveCheckpoint(s);emit(events,'removeCard',`${CARDS[c.key].name} 한 장을 제거했습니다.`,{hero:a.hero,uid:c.uid,cost});break;}
   case 'upgrade':{
    const o=s.upgradeOffer;if(!o||!['base','camp','refine'].includes(s.phase)||!o.candidates.some(c=>c.owner===a.hero&&c.key===a.card)||!s.party.includes(a.hero)||!insightSpec(a.card,a.branch))reject('제시된 세 카드 중 하나를 선택하세요.');{const offered=o.candidates.find(c=>c.owner===a.hero&&c.key===a.card)?.branches;if(offered&&!offered.includes(a.branch))reject('제시된 세 갈래 중 하나를 고르세요.');}if(s.heroes[a.hero].upgrades[a.card])reject('이미 강화한 카드입니다.');if(availableDiscoveries(s,a.hero).includes(a.card))learnCard(s,a.hero,a.card);s.heroes[a.hero].upgrades[a.card]=a.branch;const picked=o.candidates.find(c=>c.owner===a.hero&&c.key===a.card);if(picked?.spark&&picked.sparkBranch===a.branch){(s.heroes[a.hero].sparks??={})[a.card]=picked.spark;emit(events,'spark',`${HEROES[a.hero].name} · ${CARDS[a.card].name} ${SPARK_EFFECTS[picked.spark].name}`,{hero:a.hero,card:a.card,spark:picked.spark});}s.upgradeOffer=null;if(s.phase==='refine')s.phase=o.returnPhase;saveCheckpoint(s);emit(events,'upgrade',`${CARDS[a.card].name} · 강화 ${a.branch}`,{hero:a.hero,card:a.card});break;

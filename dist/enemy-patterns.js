@@ -18,9 +18,9 @@ export const ENEMY_CYCLES={
  angler:[{name:'이끌림의 촉수',damage:6},{name:'응시하는 눈',damage:4,mental:true}],
  mimic:[{name:'공허한 변형',damage:6},{name:'의태 · 강습',damage:16},{name:'공허의 속삭임',damage:3,mental:true}],
  breacher:[{name:'코어의 수축',damage:7},{name:'균열 분출',damage:13},{name:'맥동하는 공포',damage:4,mental:true}],
- nightmare:[{name:'어둠의 부름',damage:10},{name:'내리꽂는 그림자',damage:12},{name:'악몽의 파도',damage:18,mental:true}],
- keeper:[{name:'영역 검출',damage:10},{name:'관측의 시선',damage:6,mental:true},{name:'관측된 결말',damage:19}],
- sentinel:[{name:'침묵의 검출',damage:10},{name:'타락한 별빛',damage:6,mental:true},{name:'별의 심판',damage:24}],
+ nightmare:[{name:'어둠의 부름',damage:9},{name:'내리꽂는 그림자',damage:10},{name:'악몽의 파도',damage:15,mental:true}],
+ keeper:[{name:'영역 검출',damage:9},{name:'관측의 시선',damage:5,mental:true},{name:'관측된 결말',damage:16}],
+ sentinel:[{name:'침묵의 검출',damage:9},{name:'타락한 별빛',damage:5,mental:true},{name:'별의 심판',damage:21}],
  star:[{name:'심판에 힘을 보냄',damage:0}],
  // 케루빔(레이드)은 페이즈마다 행동이 다르다. 여기 적는 것은 도감에 보일 1페이즈의 순서다. 실제 행동은 engine.js cherubimIntent.
  cherubim:[{name:'사도의 부름',damage:10},{name:'내리꽂는 광휘',damage:12},{name:'천공의 파도',damage:18,mental:true}],
