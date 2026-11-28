@@ -29,8 +29,8 @@ test('the forecast leaves state untouched, shows the non-crit number and matches
 test('Illuga: shield conversion, healing with scar relief and 되비춤 have different payoffs',()=>{
  const attack=battle('i_riposte');attack.heroes.illuga.shield=300;attack.shield=300;assert.equal(play(attack).events.find(e=>e.type==='damage').amount,Math.round(300*.8*100/110));assert.equal(attack.heroes.illuga.shield,0);
  const heal=battle('i_lantern');heal.heroes.illuga.scar=200;const hp0=heal.hp,want=Math.round(heal.maxHp*.06);play(heal);assert.equal(heal.hp,hp0+want);assert.equal(heal.heroes.illuga.scar,200-want);
- const counter=battle('i_counter');play(counter);assert.equal(counter.heroes.illuga.shield,160);counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*100/110));
- const party=battle('i_guard');play(party);assert.ok(party.party.every(id=>party.heroes[id].shield===56));
+ const counter=battle('i_counter');play(counter);assert.equal(counter.heroes.illuga.shield,Math.round(160*1.12));counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*1.15*100/110)); // 플린스: 되비춤을 준비한 턴 +15%
+ const party=battle('i_guard');play(party);assert.ok(party.party.every(id=>party.heroes[id].shield===Math.round(56*1.12)));
 });
 test('a turn-limited card refuses a second use in the same turn',()=>{
  const s=battle('j_wind','B');s.battle.ap=0;s.battle.hand.push({uid:'two',owner:'jahoda',key:'j_wind'});play(s);assert.equal(s.battle.ap,1);const before=serialize(s);assert.equal(act(s,{type:'play',uid:'two'}).ok,false);assert.equal(serialize(s),before);

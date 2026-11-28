@@ -73,8 +73,8 @@ test('v0.36 stage 4 두린: 협공 follows an ally attack, 태양화 strengthens
 test('v0.36 stage 4 야호다·일루가: springs, next-turn AP, party lantern, carry-over attack and Flins',()=>{
  const s=arena(['jahoda','illuga','lohen'],['j_reserve','j_energy','i_watch']);go(s,{type:'play',uid:'h0'});go(s,{type:'play',uid:'h1'});assert.equal(s.battle.ap,6);
  const r=go(s,{type:'play',uid:'h2'});assert.ok(s.battle.turn===2);assert.equal(s.battle.ap,4); // 종극 ended the turn; 예비 동력 gave +1
- assert.equal(s.heroes.illuga.buffs.atkBonus,Math.round(144*.36));
- const f=arena(['illuga','lohen','durin'],['i_guard']);go(f,{type:'play',uid:'h0'});foe(f).stun=0;foe(f).intent={name:'시험',damage:100,stress:0,target:'illuga',tag:'시험'};const end=go(f,{type:'endTurn'});assert.ok(end.events.some(e=>e.text.includes('플린스')));assert.ok(dmg(end).includes(Math.round(80*.4)));
+ assert.equal(s.heroes.illuga.buffs.atkBonus,Math.round(Math.round(144*1.12)*.3)); // 플린스: 보호막 +12%
+ const f=arena(['illuga','lohen','durin'],['i_guard']);go(f,{type:'play',uid:'h0'});foe(f).stun=0;foe(f).intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const end=go(f,{type:'endTurn'});assert.ok(end.events.some(e=>e.text.includes('플린스')));assert.ok(dmg(end).includes(Math.round(80*.15*3))); // 보호막이 남은 세 명 × 15%
 });
 
 test('v0.43 키니치: deck cards work in either mode; the mode decides which special card is made (추적 사격 / 비늘 포격)',()=>{
@@ -84,7 +84,7 @@ test('v0.43 키니치: deck cards work in either mode; the mode decides which sp
  let r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[85]);assert.equal(s.battle.tracks,0); // 기본 공격 100%
  r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[34,34,34]);assert.equal(s.battle.tracks,3); // 40% × 2 + 무알라니
  const shot=s.battle.hand.find(c=>c.key==='k_shot');assert.ok(shot);assert.ok(!s.battle.hand.some(c=>c.key==='k_cannon'));
- r=go(s,{type:'play',uid:shot.uid,target:foe(s).id});assert.deepEqual(dmg(r),[34,34,34,34]);assert.equal(s.battle.tracks,7);assert.ok(s.battle.exhaust.some(c=>c.uid===shot.uid)); // 40% × 3 + 무알라니
+ r=go(s,{type:'play',uid:shot.uid,target:foe(s).id});assert.deepEqual(dmg(r),[39,39,39,39]);assert.equal(s.battle.tracks,7);assert.ok(s.battle.exhaust.some(c=>c.uid===shot.uid)); // 40% × 3 + 무알라니
  const gauge=s.support;r=go(s,{type:'ultimate',hero:'kinich'});assert.equal(s.battle.kmode,'crush');assert.equal(s.support,gauge);assert.ok(s.battle.hand.some(c=>c.key==='k_ajaw'));assert.equal(act(s,{type:'ultimate',hero:'kinich'}).ok,false);
  go(s,{type:'play',uid:s.battle.hand.find(c=>c.key==='k_ajaw').uid});assert.equal(s.battle.tracks,9);assert.equal(cardInfo(s,s.battle.hand.find(c=>c.key==='k_fist')).cost,0);
  r=go(s,{type:'play',uid:'h3',target:foe(s).id});assert.deepEqual(dmg(r),[34,34]);assert.equal(s.battle.tracks,10); // 분쇄 모드: 무알라니 없음
@@ -101,7 +101,7 @@ test('v0.36 stage 4 리니: draws, chosen discards, 셔플 and 커튼콜; the ha
  go(s,{type:'play',uid:'h0'});assert.equal(s.battle.hand.length,5);go(s,{type:'play',uid:'h1'});assert.equal(s.battle.chooseDiscard,1);
  let r=go(s,{type:'discard',uid:s.battle.hand.find(c=>c.owner==='lohen').uid});assert.ok(r.events.some(e=>e.text.includes('리넷')));assert.equal(s.battle.chooseDiscard,0);
  go(s,{type:'play',uid:'h2'});assert.equal(s.battle.chooseDiscard,3);go(s,{type:'discard',uid:s.battle.hand.find(c=>c.owner==='lohen').uid});const n=s.battle.hand.length;go(s,{type:'discardDone'});assert.equal(s.battle.hand.length,n+1);
- const hand=s.battle.hand.length-1;r=go(s,{type:'play',uid:'h3'});assert.equal(s.battle.hand.length,0);assert.deepEqual(dmg(r),[Math.round(80*.35*hand)]);
+ const hand=s.battle.hand.length-1;r=go(s,{type:'play',uid:'h3'});assert.equal(s.battle.hand.length,0);assert.deepEqual(dmg(r),[Math.round(80*.35*hand*1.15)]); // 리넷: 능력 드로우 3회 → 아군 피해 +15%
  const full=arena(['lyney','lohen','durin'],['y_trick',...Array(9).fill('l_guard')]);full.battle.draw=[{uid:'x1',owner:'lohen',key:'l_guard'},{uid:'x2',owner:'lohen',key:'l_guard'}];go(full,{type:'play',uid:'h0'});assert.equal(full.battle.hand.length,10);
  const pick=arena(['lyney','lohen','durin'],['y_trick']);pick.heroes.lyney.upgrades.y_trick='C';pick.battle.draw=[{uid:'p1',owner:'lohen',key:'l_guard'},{uid:'p2',owner:'lohen',key:'l_pierce'}];go(pick,{type:'play',uid:'h0'});assert.ok(pick.battle.pickDraw);assert.equal(act(pick,{type:'endTurn'}).ok,false);go(pick,{type:'pickDraw',uid:'p2'});assert.ok(pick.battle.hand.some(c=>c.uid==='p2'));
 });
