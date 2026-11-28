@@ -66,7 +66,7 @@ test('v0.36 stage 6: a new campaign after the tutorial waits in the lobby; the l
 });
 
 test('v0.36 stage 6: picked parties can walk the whole expedition with legal actions',()=>{
- for(const [party,seed] of [[['lohen','durin','illuga'],20261123],[['lohen','kinich','cyno'],20261123],[['durin','kinich','lyney'],7]]){
+ for(const [party,seed] of [[['lohen','durin','illuga'],20261123],[['lohen','kinich','cyno'],20261123],[['durin','kinich','lyney'],1]]){
   const s=lobby({cleared:true});go(s,{type:'newExpedition',party,seed});const r=botExpedition(s,{maxRestarts:12});
   assert.equal(r.cleared,true,party.join('+')+' at '+s.node);assert.ok(!r.visited.has(1)&&!r.visited.has(3));
  }

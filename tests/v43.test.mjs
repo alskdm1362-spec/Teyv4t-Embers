@@ -10,8 +10,8 @@ import {TUTORIAL_COPY} from '../dist/condition-ui.js';
 const src=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 
 test('v0.43 one design viewport: every screen is the 1280×720 layout enlarged',()=>{
- assert.equal(uiScale(2560,1440),2);assert.equal(uiScale(1920,1080),1.5);assert.equal(uiScale(844,390),1);
- for(const phase of ['title','prologue','joinDialogue'])assert.deepEqual(sceneLayout(2560,1440,phase),{width:1280,height:720,scale:2});
+ assert.ok(Math.abs(uiScale(2560,1440)-1.6)<1e-9);assert.ok(Math.abs(uiScale(1920,1080)-1.3)<1e-9);assert.equal(uiScale(844,390),1); // v0.44: 60% of the growth
+ for(const phase of ['title','prologue','joinDialogue']){const d=sceneLayout(2560,1440,phase);assert.ok(Math.abs(d.width-1600)<1e-6&&Math.abs(d.height-900)<1e-6&&Math.abs(d.scale-1.6)<1e-9);}
  assert.match(src('style.css'),/--vw:calc\(1vw \/ var\(--uk,1\)\)/);assert.match(src('feedback-v28.css'),/#overlay,#toast[^{]*\{zoom:var\(--uk,1\)\}/);
 });
 

@@ -801,3 +801,197 @@ button.prologue-skip{position:absolute;right:26px;top:22px;z-index:4;opacity:.75
 .modal-shade.modern-shade:has([data-surface="codex"],[data-surface="codex-ally"]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(110deg,#060d15,#09131d 58%,#101a22)!important}
 body:has(.modal-shade [data-surface="codex"],.modal-shade [data-surface="codex-ally"]) #game{visibility:hidden}
 [data-surface="codex"] .ally-archive-rail>button{contain:layout paint}
+
+/* v0.44 길게 누르기 메뉴 · 이미지 끌기 · 글자 선택을 막는다(글자를 넣는 칸 제외). */
+html,body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+img,svg,canvas,a{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* ================= v0.44 카드 열람 화면 (고유 카드 · 필살기 · 파트너 지원 · 관련 카드) =================
+   얇은 상단 띠, 왼쪽 관련 카드 더미, 가운데 카드, 오른쪽 용어, 아래 버튼. */
+.file-view.cv>h2{left:4%!important;right:9%!important;top:3.5%!important;height:7.5%!important;gap:calc(.8 * var(--vw))!important;padding:0 0 calc(.9 * var(--vh))!important;justify-content:flex-start!important;font-size:clamp(12px,calc(1.2 * var(--vw)),22px)!important;font-weight:500;letter-spacing:.08em;background:none!important;border-bottom:1px solid #c9d6d226!important}
+.file-view.cv>h2:after{left:0!important;width:9%!important;height:1px!important;background:linear-gradient(90deg,var(--accent),transparent)!important}
+.file-view.cv>h2 img{height:100%;border:1px solid color-mix(in srgb,var(--accent) 60%,#0000)!important}
+.cv-chip{display:inline-flex;align-items:center;height:78%;padding:0 calc(1.1 * var(--vw));background:#ffffff12;border:1px solid #ffffff1c;clip-path:var(--ui-clip-s);color:#eef3ef}
+.cv-sub{font-style:normal;color:var(--ui-gold);font-size:.95em}
+.file-view.cv .file-branch-count{font-size:.8em!important}
+.file-view.cv .file-spread{inset:14.5% 4% 16.5%!important;grid-template-columns:4% 22% minmax(0,30%) minmax(0,32%) 4%!important;gap:2%!important;justify-content:center;align-items:center!important}
+.file-view.cv .file-main-card{width:min(100%,calc(46 * var(--vh)))!important;align-self:center!important;justify-self:center}
+.file-view.cv .file-terms{align-self:start!important;padding-top:calc(1 * var(--vh));max-height:100%}
+.file-view.cv .file-terms>div{border:0!important;border-top:2px solid var(--ui-gold)!important;clip-path:none;background:#0a0e14e0!important;padding:calc(1.3 * var(--vh)) calc(1.1 * var(--vw)) calc(1.5 * var(--vh))!important;margin-bottom:calc(1.6 * var(--vh))}
+.file-view.cv .file-terms strong{font-size:clamp(13px,calc(1.3 * var(--vw)),24px)!important;font-weight:600}
+.file-view.cv .file-terms p{font-size:clamp(11px,calc(1.08 * var(--vw)),20px)!important;margin:calc(.7 * var(--vh)) 0 0!important;line-height:1.55;color:#cfd6d3}
+.file-view.cv .file-arrow{width:calc(2.6 * var(--vw))!important;height:calc(9 * var(--vh))!important;font-size:clamp(22px,calc(2.6 * var(--vw)),48px)!important;border:0!important;background:none!important;clip-path:none!important;color:#e8efeacc!important}
+.file-view.cv .file-arrow:hover{color:var(--ui-gold)!important;background:none!important}
+.file-view.cv .file-related{width:100%!important;justify-self:end!important;align-self:end!important;display:flex!important;justify-content:flex-end}
+.cv-stack{position:relative;display:block;width:68%;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:center}
+.cv-stack-cards{position:relative;display:block;width:calc(100% - (var(--n) - 1) * 6%);aspect-ratio:.7}
+.cv-stack-card{position:absolute;inset:0;transform:translateX(calc(var(--i) * 8%));z-index:calc(5 - var(--i));filter:brightness(calc(1 - var(--i) * .22));pointer-events:none;transition:transform .16s}
+.cv-stack:hover .cv-stack-card{transform:translateX(calc(var(--i) * 12%))}
+.cv-stack-card .card{position:relative!important;width:100%!important;height:auto!important;aspect-ratio:.7;transform:none!important;margin:0!important;inset:auto!important;box-shadow:0 10px 24px #000a}
+.cv-stack>small{display:block;margin-top:calc(1 * var(--vh));font-size:clamp(9px,calc(.8 * var(--vw)),15px);letter-spacing:.14em;color:var(--ui-gold)}
+.file-view.cv footer{left:0!important;right:0!important;bottom:4.2%!important;height:7%;display:block!important}
+.file-view.cv footer button,.file-view.cv.is-variants>button{min-width:calc(12 * var(--vw))!important;min-height:0!important;height:100%;padding:0 calc(1.8 * var(--vw))!important;font-size:clamp(11px,calc(1.05 * var(--vw)),19px)!important;letter-spacing:.12em}
+.file-view.cv footer button[data-action="close"]{position:absolute;left:50%;top:0;transform:translateX(-50%);min-width:calc(20 * var(--vw))!important}
+.file-view.cv footer button:not([data-action="close"]){position:absolute;right:9%;top:0}
+.file-view.cv.is-variants>button{bottom:4.2%!important;left:50%!important;transform:translateX(-50%);height:7%}
+.file-view.cv.is-variants .file-variant-note{top:15.5%;font-size:clamp(11px,calc(1.05 * var(--vw)),20px);color:var(--ui-ink-dim)}
+.file-view.cv.is-variants .file-variants.card-gallery{top:25%;left:15%;right:15%;gap:calc(3 * var(--vw))}
+.file-view.cv.is-variants .file-variants>div>strong{font-size:clamp(10px,calc(.9 * var(--vw)),17px)!important}
+.file-view.cv .file-main-card .skill-as-card{box-shadow:0 0 0 1px var(--ui-line),0 24px 60px #000c,0 0 40px color-mix(in srgb,var(--accent) 30%,transparent)}
+/* 관련 카드 창 */
+.media-viewer:has(.related-window){padding:0}
+.media-shade:has(.related-window){background:#04070cf2}
+.related-window{position:relative;width:min(100%,calc(calc(100 * var(--vh)) * 16 / 9));height:100%;color:#edf2ef}
+.related-window>header{position:absolute;left:0;right:0;top:0;height:11%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 9% 0 4%;border-bottom:1px solid #c9d6d226}
+.related-window>header:after{content:"";position:absolute;left:46%;right:46%;bottom:-2px;height:3px;background:#c9d6d280}
+.related-window .rw-name{display:flex;align-items:center;gap:calc(.8 * var(--vw));font-size:clamp(12px,calc(1.25 * var(--vw)),22px)}
+.related-window .rw-name svg{width:1.5em;height:1.5em;opacity:.85}
+.related-window h2{margin:0;font-size:clamp(14px,calc(1.6 * var(--vw)),28px);font-weight:500;letter-spacing:.12em}
+.rw-row.card-gallery{position:absolute;left:5%;right:5%;top:16%;display:flex;flex-wrap:wrap;gap:calc(2 * var(--vw));padding:0}
+.rw-row .card{position:relative!important;width:calc(17 * var(--vw))!important;max-width:none!important;height:auto!important;aspect-ratio:.7;transform:none!important;margin:0!important;inset:auto!important;container-type:inline-size}
+.rw-row .card.catalog-card .card-head{padding:4cqw 2cqw 4cqw 20cqw;min-height:0}.rw-row .card.catalog-card .card-head>b{font-size:8cqw;line-height:1.25}.rw-row .card.catalog-card .card-head small{font-size:6cqw;margin-top:1cqw}.rw-row .card.catalog-card .card-symbol{font-size:6cqw}
+.rw-row .card.catalog-card .card-cost{font-size:22cqw;left:3cqw;top:3cqw;min-width:0}.rw-row .card.catalog-card .card-desc{bottom:10cqw;left:2cqw;right:2cqw;padding:4cqw;font-size:7cqw;line-height:1.5;max-height:50%;height:auto;background:#07101ab3}.rw-row .card.catalog-card .card-type{font-size:5cqw;min-height:0;padding:3cqw;letter-spacing:0}
+@media(max-height:500px){.file-view.cv .file-spread{grid-template-columns:5% 18% minmax(0,34%) minmax(0,32%) 5%!important}}
+/* 인물 상세 · 카드 탭: 필살기 · 파트너 카드가 찌그러지던 것, 제목 글자 크기 */
+.file-ultimate .card,.file-support .card{position:relative!important;width:100%!important;height:auto!important;max-width:none!important;aspect-ratio:.7!important;transform:none!important;margin:0!important;inset:auto!important}
+.file-ultimate .skill-card-button,.file-support .skill-card-button{width:100%!important}
+.file-card-groups h3,.file-ultimate h3,.file-support h3{font-size:clamp(12px,calc(1.15 * var(--vw)),21px)!important;font-weight:600;letter-spacing:.08em}
+.file-ultimate h3{margin-top:calc(1.2 * var(--vh))!important}
+.file-ultimate{top:27%!important;width:19%!important}
+
+/* ================= v0.44 로비 — 글자 메뉴 + 원정 배너 (16:9 한 장, 1280~1600 설계 폭) ================= */
+.lobby-v44{background:#070b12!important;padding:0!important}
+.lobby-v44:before{display:none!important}
+#viewport:has(.lobby-v44)::before{filter:blur(22px) brightness(.4) saturate(.8)}
+.lobby-bg{position:absolute;inset:-3%;z-index:0;background:url('assets/update25/lobby.webp') center/cover;filter:blur(7px) saturate(.75) brightness(.62)}
+.lobby-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04070dd9 0%,#04070d59 30%,#04070d26 55%,#04070db8 82%,#04070df2 100%),linear-gradient(0deg,#04070dcc,transparent 30%,transparent 78%,#04070d99)}
+.lobby-v44 .lobby-lead{left:20%;right:30%;top:0;bottom:0}
+.lobby-v44 .lobby-lead-art{inset:2% 0 -16% 0}
+.lobby-v44 .lobby-top{inset:22px 30px auto 30px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.lobby-id{display:flex;align-items:center;gap:14px}
+.lobby-v44 .lobby-id>img{height:46px!important;width:auto!important;position:static!important;max-width:none!important;filter:drop-shadow(0 2px 6px #000c)}
+.lobby-id-text{display:flex;flex-direction:column;gap:2px;padding-left:14px;border-left:1px solid #ffffff2e;text-shadow:0 1px 4px #000}
+.lobby-id-text b{font-size:15px;letter-spacing:.12em;color:#ffb877;font-weight:600}
+.lobby-id-text small{font-size:11px;letter-spacing:.08em;color:#b9c5c9}
+.lobby-v44 .lobby-top .icon-button{position:relative;width:44px;height:44px;clip-path:none;background:none;border:0;color:#fff;filter:drop-shadow(0 1px 4px #000)}
+.lobby-v44 .lobby-top .icon-button svg{width:30px;height:30px}
+.lobby-v44 .lobby-top .icon-button.has-new:after{content:"";position:absolute;right:4px;top:6px;width:8px;height:8px;border-radius:50%;background:#ff9d4a;box-shadow:0 0 8px #ff9d4a}
+.lobby-v44 .lobby-lead-name{position:absolute;left:30px;top:96px;z-index:3;display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--lead);padding-left:12px;text-shadow:0 2px 6px #000}
+.lobby-v44 .lobby-lead-name small{font-size:10px;letter-spacing:.3em;color:#b6c4ca}.lobby-v44 .lobby-lead-name strong{font-size:24px;color:var(--lead);letter-spacing:.06em}.lobby-v44 .lobby-lead-name span{font-size:12px;color:#d4dad7}
+/* 오른쪽 글자 메뉴 */
+.lobby-menu{position:absolute;right:26px;top:104px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.lobby-menu:before{content:"";position:absolute;right:-12px;top:-14px;bottom:-14px;width:1px;background:linear-gradient(#fff0,#ffffff59 12%,#ffffff59 88%,#fff0)}
+.lm-row{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-height:0!important;padding:9px 6px 9px 28px!important;border:0!important;background:none!important;clip-path:none!important;color:#fff!important;text-align:right;text-shadow:0 2px 8px #000,0 0 18px #000a;transition:transform .16s,filter .16s;cursor:pointer}
+.lm-row:hover,.lm-row:focus-visible{transform:translateX(-6px);filter:brightness(1.2)}
+.lm-text{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.lm-row strong{font-size:23px;font-weight:600;letter-spacing:.08em;line-height:1.15}
+.lm-row small{font-size:11px;letter-spacing:.06em;color:#c9d3d6;opacity:.9}
+.lm-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid #ffffff73;border-radius:50%;background:#05080e66}
+.lm-icon svg{width:21px;height:21px}
+.lm-row.lm-main strong{font-size:33px;letter-spacing:.1em}
+.lm-row.lm-main small{font-size:13px;color:#fff}
+.lm-row.lm-main .lm-icon{width:60px;height:60px;border:2px solid #ffc27a;background:radial-gradient(circle,#3a2410,#0b0e14 72%);box-shadow:0 0 22px #ff9d4a66;color:#ffd9a8}
+.lm-row.lm-main .lm-icon svg{width:28px;height:28px}
+.lm-row.lm-main{margin-bottom:8px}
+.lm-row.lm-raid .lm-icon{border-color:#ff8aa3aa;color:#ffc0cd}
+/* 왼쪽 아래 원정 배너 */
+.lobby-v44 .lobby-run{left:30px;bottom:30px;width:300px;padding:14px 16px 16px;background:linear-gradient(120deg,#05080ef0,#0a1119d9);border:1px solid #ffffff1f;border-left:3px solid var(--ui-line);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.lobby-v44 .lobby-run.active{border-left-color:var(--ui-teal)}
+.lobby-v44 .lobby-run small{font-size:10px;letter-spacing:.28em}
+.lobby-v44 .lobby-run h2{margin:4px 0 8px;font-size:19px}
+.lobby-v44 .lobby-run p{margin:8px 0 12px;font-size:12px;line-height:1.55}
+.lobby-v44 .lobby-run-actions{gap:8px}
+.lobby-v44 .lobby-run-actions .primary{min-width:0;flex:1;min-height:40px;font-size:14px}
+.lobby-v44 .lobby-run-actions .small{min-height:40px;font-size:12px;padding:0 12px}
+.lobby-v44 .lobby-id>img{height:60px!important}
+
+/* ================= v0.44 큰 화면의 HUD 축소 =================
+   전투 장면(전투원 · 적)은 화면에 맞춰 커지고, 그 위의 HUD는 --hud(2560×1440에서 0.8)만큼만 줄인다. */
+#header .party-hud,#header .nav,.battle-utilities,.in-battle .combat-bottom,.in-battle .ap-meter,.in-battle .combat-feed,.enemy .enemy-head{zoom:var(--hud,1)}
+
+/* ================= v0.44 메뉴 · 편성 · 동료 선택 · 전리품 · 전술 각성 화면 다듬기 ================= */
+/* 8. 메뉴 버튼 축소 */
+[data-surface="pause-menu"] .pause-menu>button,.modern-surface .pause-menu>button{min-height:58px!important;padding:8px 16px!important}
+.modern-surface .pause-menu .tile-text>span{font-size:19px!important}
+.modern-surface .pause-menu .tile-text>small{font-size:11px!important}
+.pause-menu>button>i{top:20px!important}
+.pause-menu .menu-tile .tile-icon{width:32px!important;height:32px!important}.pause-menu .menu-tile .tile-icon>*{width:17px!important;height:17px!important}
+.pause-menu .menu-intro{margin-bottom:12px!important;font-size:11px!important}
+/* 9. 편성: 아래 전투원 줄을 좁혀 가운데로, 출발 버튼에 자리를 준다 */
+.formation-v19-roster.deploy-roster{grid-template-columns:repeat(7,minmax(0,108px))!important;justify-content:center;gap:2px!important}
+.modern-surface .deploy-card{padding:6px 2px!important;gap:2px}
+.deploy-card img{width:42px;height:42px}
+.deploy-card strong{font-size:13px}
+.deploy-footer{padding:6px 4px 2px;border-top:1px solid #ffffff14}
+.deploy-footer .primary{min-width:190px;min-height:48px;font-size:17px;letter-spacing:.12em}
+/* 10. 동료 선택: 이름 · 한 줄 소개 · 역할만, 테두리는 퍼스널 컬러 */
+.falcon-choices .falcon-choice{min-height:0!important;padding:12px 14px!important;gap:5px!important;border:1px solid color-mix(in srgb,var(--choice-border) 75%,transparent)!important;border-left:3px solid var(--choice-border)!important;background:linear-gradient(120deg,color-mix(in srgb,var(--choice-border) 13%,#070b12f2),#070b12e6 70%)!important;text-align:left;align-items:flex-start}
+.falcon-choice .falcon-name{font-size:12px;letter-spacing:.2em;color:var(--choice-border);font-weight:600}
+.falcon-choices .falcon-choice strong{font-size:15px!important;line-height:1.35;color:#f1f4f2;font-weight:600}
+.falcon-choices .falcon-choice small{font-size:11px!important;color:#b9c5c9;letter-spacing:.06em}
+.falcon-choices .falcon-choice:hover,.falcon-choices .falcon-choice:focus-visible{border-color:var(--choice-border)!important;box-shadow:0 0 18px color-mix(in srgb,var(--choice-border) 35%,transparent);filter:brightness(1.12)}
+/* 12. 전리품: 글자를 줄여 상자 안에 담는다 */
+.field-loot{padding:14px 16px 12px 20px!important;width:30%!important}
+.field-loot h2{font-size:19px!important;margin:0 0 12px!important;letter-spacing:.12em!important}
+.field-loot>p{font-size:14px!important;line-height:1.7!important}.field-loot>small{font-size:12px!important}
+.loot-line{font-size:14px!important;gap:10px!important;margin:9px 0!important}
+.loot-line .ui-icon{width:21px!important;height:21px!important}
+.loot-line strong{font-size:17px!important;white-space:nowrap}
+.loot-line span{min-width:0}
+.field-gear{margin-top:10px!important;padding-top:9px!important}
+.field-gear .equipment-item strong{font-size:14px!important}.field-gear .equipment-item p{font-size:11.5px!important;line-height:1.5}
+.field-reward-actions{gap:14px!important}
+.field-reward-actions>button{min-width:132px!important;min-height:42px!important;font-size:15px!important;padding:8px 18px!important}
+.field-reward-actions>.flat{min-width:88px!important}
+/* 13. 전술 각성(남길 전투의 기억) · 카드 제거: 네 방향 미리보기처럼 장면이 비치는 배경 */
+.refinement-scene:not(.card-reward-scene){background:linear-gradient(180deg,#05080eb8,#05080e73 42%,#05080ec7)!important;backdrop-filter:none!important}
+
+/* ================= v0.44 화면 렉: 실시간 배경 블러를 걷어낸다 =================
+   backdrop-filter는 그 위의 무엇이 움직일 때마다 뒤 화면을 다시 흐리게 계산한다. 화면을 덮는 창은 불투명 배경으로,
+   장면이 비쳐야 하는 창은 게임 화면 자체를 한 번만 흐리게(애니메이션은 멈춤) 해서 같은 인상을 낸다. */
+.modal-shade.modern-shade,.media-shade:has(.file-view,.file-skill-detail,.card-effect-reader,.related-window),.dialogue-shade{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.modal-shade.modern-shade{background:linear-gradient(110deg,#060d15,#09131d 58%,#101a22)}
+.media-shade:has(.file-view,.file-skill-detail,.card-effect-reader){background:#04070cf5!important}
+/* 장면이 비치는 창들 */
+body .modal-shade.modern-shade:has([data-surface="pause-menu"],[data-surface="enemy"],[data-surface="codex-enemy"]){background:rgba(3,8,16,.9)!important}
+.modern-shade:has([data-surface=care-select]),.modern-shade:has([data-surface=shop]){background:#050d18d9!important}
+/* 간략 가이드만은 요청대로 50% 어둡게 + 흐림을 유지한다(멈춰 있는 작은 창). */
+.modal-shade.modern-shade:has([data-surface="guide-hint"]){backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;background:#00000080!important}
+/* 게임 화면에 filter를 거는 것도 backdrop-filter만큼 느렸다(장면이 계속 다시 그려져서). 흐림 없이 어둡게만 덮는다. */
+body:has(.modal-shade.modern-shade,.media-shade) #game,body:has(.modal-shade.modern-shade,.media-shade) #game *{animation-play-state:paused!important}
+/* 화면을 다 덮어 뒤가 전혀 안 보이는 창 뒤의 게임 화면은 그리지 않는다 */
+body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personnel"],[data-surface="formation"],[data-surface="guide"],[data-surface="save-data"],[data-surface="pile"],[data-surface="upgrades"],[data-surface="route"],[data-surface="raid"])) #game{visibility:hidden;filter:none}
+/* 카드마다 걸려 있던 설명 칸의 블러 */
+.card-frame .card-desc,.in-battle .card-frame .card-desc,.card-frame.catalog-card .card-desc,:is(.personnel-file,.file-view) .card.catalog-card .card-desc,.rw-row .card.catalog-card .card-desc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+:is(.personnel-file,.file-view) .card.catalog-card .card-desc{background:#07101ad9!important}
+.file-skill>strong{backdrop-filter:none!important}
+/* 카드 열람 뒤에 깔리는 흐린 인물 화면은 한 번 그려 두고 다시 쓰게 한다 */
+.file-backdrop{will-change:transform;contain:strict}
+.refinement-scene.card-reward-scene{backdrop-filter:none!important;background:linear-gradient(180deg,#05080eb8,#05080e73 42%,#05080ec7)!important}
+.card-reward-scene .card-gallery{backdrop-filter:none!important}
+
+/* ================= v0.44 인물 상세: 창 안의 창을 없애고 화면 전체를 쓴다 ================= */
+.personnel-file .file-panel{inset:0!important;clip-path:none!important;border:0!important;border-radius:0!important;background:linear-gradient(118deg,#070b12 0%,#070b12 30%,color-mix(in srgb,var(--accent) 26%,#0a1017) 30.1%,color-mix(in srgb,var(--accent) 9%,#090e15) 62%,#070b12 100%)!important}
+.personnel-file .file-panel:after{display:none!important}
+.personnel-file .file-back{left:2.6%!important;top:4.2%!important;width:4.4%;height:6%}
+.personnel-file .file-roster{left:2.6%!important;top:14%!important;width:6.2%!important}
+.personnel-file .file-heading{left:12.5%!important;right:5%!important;top:4.6%!important;padding-bottom:calc(1.8 * var(--vh))!important;font-size:clamp(15px,calc(1.7 * var(--vw)),32px)!important}
+.personnel-file .file-tabs{left:12.5%!important;top:17%!important;width:10%!important}
+.personnel-file .file-content{left:26%!important;right:5%!important;top:15.5%!important;bottom:5%!important}
+.personnel-file .file-row.card-gallery{width:min(100%,calc(88 * var(--vh)))!important}
+.personnel-file .file-card-groups{inset:1% 24% 0 0!important}
+.personnel-file .file-ultimate{top:25%!important;width:20%!important}
+@media(max-height:500px){.personnel-file .file-content{left:27%!important;top:17%!important}.personnel-file .file-tabs{top:19%!important}}
+/* 거점 편성: 교체 후보 줄도 좁혀 가운데로 */
+.formation-v19.roster-wide .formation-v19-roster{grid-template-columns:repeat(6,minmax(0,112px))!important;justify-content:center;gap:2px!important}
+.formation-v19 .formation-slots{gap:10px!important;justify-content:center}
+#overlay [data-surface="lobby-personnel"]>.surface-header{display:none!important}
+#overlay [data-surface="lobby-personnel"]>.surface-content{height:100%!important;flex:1}
+#overlay [data-surface="lobby-personnel"]{border:0!important;box-shadow:none!important}
+.personnel-file .file-heading{right:7%!important}
+
+/* v0.44 화면 후처리: 전장 위, HUD 아래 */
+.postfx-slot{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.postfx-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+@media(max-height:500px){.field-loot{top:19%!important;max-height:62%!important}.loot-line{margin:6px 0!important}}

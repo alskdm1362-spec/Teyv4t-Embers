@@ -13,7 +13,7 @@ test('v0.36 stage 1: hero stats follow the plan table and party HP is the sum of
 test('v0.36 stage 1: cards read as coefficients and carry the actual numbers',()=>{
  const s=qaFixture('battle');const strike=cardInfo(s,{owner:'lohen',key:'l_strike'}),guard=cardInfo(s,{owner:'lohen',key:'l_guard'}),wall=cardInfo(s,{owner:'illuga',key:'i_guard'});
  assert.match(strike.desc,/^피해 100%/);assert.equal(attackPercent(9),100);assert.ok(strike.numbers.damage>0&&strike.numbers.critDamage>strike.numbers.damage);
- assert.match(guard.desc,/공격력 기반 본인 보호막 80%/);assert.equal(guard.numbers.shield,88);assert.equal(shieldPercent(7),200);assert.match(wall.desc,/방어력 기반 파티 전원 보호막/);assert.equal(wall.numbers.party,true);
+ assert.match(guard.desc,/공격력 기반 본인 보호막 100%/);assert.equal(guard.numbers.shield,110);assert.equal(shieldPercent(7),200);assert.match(wall.desc,/방어력 기반 파티 전원 보호막/);assert.equal(wall.numbers.party,true);
 });
 
 test('v0.36 stage 1: damage uses ATK, crit and DEF; shields are personal except Illuga',()=>{
@@ -21,7 +21,7 @@ test('v0.36 stage 1: damage uses ATK, crit and DEF; shields are personal except 
  s.battle.hand=[{uid:'a',owner:'lohen',key:'l_strike'},{uid:'g',owner:'lohen',key:'l_guard'},{uid:'w',owner:'illuga',key:'i_guard'}];
  const before=s.heroes.lohen.level;const hit=go(s,{type:'play',uid:'a',target:e.id}).events.find(x=>x.type==='damage');
  assert.equal(hit.amount,Math.round(110*(1+(before-1)*.1)*defMitigation(e.def)));
- go(s,{type:'play',uid:'g'});assert.equal(s.heroes.lohen.shield,Math.round(110*.8*(1+(before-1)*.1)));assert.equal(s.heroes.durin.shield,0);
+ go(s,{type:'play',uid:'g'});assert.equal(s.heroes.lohen.shield,Math.round(110*(1+(before-1)*.1)));assert.equal(s.heroes.durin.shield,0);
  go(s,{type:'play',uid:'w'});assert.ok(s.party.every(id=>s.heroes[id].shield>0));assert.equal(s.shield,s.party.reduce((n,id)=>n+s.heroes[id].shield,0));
 });
 
