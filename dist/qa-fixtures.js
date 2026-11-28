@@ -1,9 +1,28 @@
 /* Explicit test scenarios. This module is loaded only by qa.html. */
 import {EVENTS} from './expedition-content.js';
-import {createGame,act,serialize,hydrate,ownedDeck,makeUpgradeOffer,rollLoot,ROUTE,scarLimit,partyMaxHp} from './engine.js';
-export const QA_SCENARIOS={title:'타이틀',prologue:'프롤로그 · 통신',prologueCity:'프롤로그 · 앨리스',tutorialBase:'튜토리얼 · 거점에서 로비로',tutorialLobby:'튜토리얼 · 로비에서 원정으로',lobby:'메인 로비',formation:'출전 편성 · 첫 클리어 전',formationFree:'출전 편성 · 자유 편성',tutorial:'튜토리얼 1 · 카드',partner:'튜토리얼 2 · 파트너',recruitTalk1:'첫 지원 요청 대화',recruitTalk2:'두 번째 지원 요청 대화',arrival:'합류 연출',joinDialogue:'합류 대화',care:'정신 안정 · 붕괴',refine:'전술 각성 · 네 방향',event:'랜덤 사건',loot:'정예 전리품 · 각성',equipment:'획득 장비 장착',eventRemove:'사건 · 카드 제거',elite:'정예전',lateBase:'확장 구간 거점',recruit1:'첫 동료 선택',recruit2:'두 번째 동료 선택',base:'거점',camp:'야영',awakening:'전투 중 전술 각성 · 첫 카드 사용',battle:'일반 전투',special:'특수 카드 생성',eventPremium:'고급 장비 · 디버프 사건',eyesSerious:'눈 중상 · 카드 블러',eyesLoss:'눈 결손 · 실명',collapse:'정신 붕괴',collapseStep:'붕괴 1→2단계 전환 직전',injury:'부상 상태 창',reward:'전투 보상',travel:'경로 선택',boss:'후반 보스',defeat:'전멸 · 시간 역행',ending:'개발판 엔딩'};
+import {createGame,act,serialize,hydrate,ownedDeck,makeUpgradeOffer,rollLoot,ROUTE,scarLimit,partyMaxHp,raidPhaseHp} from './engine.js';
+export const QA_SCENARIOS={title:'타이틀',prologue:'프롤로그 · 통신',prologueCity:'프롤로그 · 앨리스',tutorialBase:'튜토리얼 · 거점에서 로비로',tutorialLobby:'튜토리얼 · 로비에서 원정으로',lobby:'메인 로비',formation:'출전 편성 · 첫 클리어 전',formationFree:'출전 편성 · 자유 편성',tutorial:'튜토리얼 1 · 카드',partner:'튜토리얼 2 · 파트너',recruitTalk1:'첫 지원 요청 대화',recruitTalk2:'두 번째 지원 요청 대화',arrival:'합류 연출',joinDialogue:'합류 대화',care:'정신 안정 · 붕괴',refine:'전술 각성 · 네 방향',event:'랜덤 사건',loot:'정예 전리품 · 각성',equipment:'획득 장비 장착',eventRemove:'사건 · 카드 제거',elite:'정예전',lateBase:'확장 구간 거점',recruit1:'첫 동료 선택',recruit2:'두 번째 동료 선택',base:'거점',camp:'야영',awakening:'전투 중 전술 각성 · 첫 카드 사용',battle:'일반 전투',special:'특수 카드 생성',eventPremium:'고급 장비 · 디버프 사건',eyesSerious:'눈 중상 · 카드 블러',eyesLoss:'눈 결손 · 실명',collapse:'정신 붕괴',collapseStep:'붕괴 1→2단계 전환 직전',injury:'부상 상태 창',reward:'전투 보상',travel:'경로 선택',boss:'후반 보스',defeat:'전멸 · 시간 역행',ending:'개발판 엔딩',raid:'레이드 · 편성',raidMid:'레이드 · 2페이즈에서 교대',raidBattle:'레이드 · 전투',raidResult:'레이드 · 파티 교대 정산'};
 const go=(s,a)=>{const r=act(s,a);if(!r.ok)throw Error(r.error);};
-export function qaFixture(kind,{seed=20261122,hero='lohen',pair=['durin','illuga'],breakdown='despair',failures=0,part='eyes',stage=2}={}){
+// v0.47: QA 장면의 첫 손패는 난수에 기대지 않는다. 대표 전투원의 각성 가능한 시작 카드, 둘째의 시작 카드 세 종, 셋째의 기본 공격.
+// (난수를 쓰는 규칙이 바뀌어도 장면과 가이드 스크린샷이 그대로 남는다.)
+import {V2_STARTERS,awakenable} from './cards-v2.js';
+function stableHand(s){const b=s.battle;if(!b||s.phase!=='battle'||s.tutorial?.active||b.hand.some(c=>c.parts))return s;
+ const pool=[...b.hand,...b.draw],take=[],grab=(owner,key)=>{const i=pool.findIndex(c=>c.owner===owner&&c.key===key);if(i>=0)take.push(pool.splice(i,1)[0]);};
+ const [a,b2,c]=s.party,uniq=id=>[...new Set(V2_STARTERS[id]||[])];
+ if(a)grab(a,uniq(a).find(awakenable)||uniq(a)[0]);if(b2)for(const k of uniq(b2))grab(b2,k);if(c)grab(c,uniq(c).find(k=>!awakenable(k))||uniq(c)[0]);
+ const n=b.hand.length;while(take.length<n&&pool.length)take.push(pool.shift());b.hand=take.slice(0,n);b.draw=[...take.slice(n),...pool];for(const x of b.hand)delete x.initiative;return s;}
+const STABLE_HANDS=new Set(['battle','awakening','boss','elite','special']);
+// v0.47: 레이드 장면. 거점 상태에서 원정을 끝내 세이브 데이터를 남기고 로비로 온 다음 만든다.
+function raidFixture(kind,options){const s=buildFixture('base',options);for(const id of s.party){const h=s.heroes[id];h.level=5;}s.heroes[s.party[0]].upgrades={...(s.heroes[s.party[0]].upgrades||{}),[V2_STARTERS[s.party[0]].find(awakenable)]:'A'};
+ go(s,{type:'finishExpedition'});for(const e of s.pendingSave.entries)go(s,{type:'keepSaveData',hero:e.hero});go(s,{type:'closeExpedition'});
+ const ids=s.party?Object.values(s.collection.saveData).flat().map(e=>e.id):[];if(kind==='raid')return s;
+ const raid=s.collection.raid;if(kind==='raidMid'||kind==='raidResult'){raid.phase=2;raid.hp=Math.round(raidPhaseHp(raid.tier,2)*.62);raid.parties=1;raid.turns=7;raid.used=[ids[2]];}
+ if(kind==='raidMid')return s;
+ go(s,{type:'startRaid',saves:ids.slice(0,2)});if(kind==='raidResult'){const boss=s.battle.enemies[0];boss.hp=Math.round(boss.hp*.4);go(s,{type:'finishRaid'});return s;}
+ return stableHand(s);}
+const RAID_SCENES=new Set(['raid','raidMid','raidBattle','raidResult']);
+export function qaFixture(kind,options={}){if(RAID_SCENES.has(kind))return raidFixture(kind,options);const s=buildFixture(kind,options);return STABLE_HANDS.has(kind)?stableHand(s):s;}
+function buildFixture(kind,{seed=20261122,hero='lohen',pair=['durin','illuga'],breakdown='despair',failures=0,part='eyes',stage=2}={}){
  if(kind==='special')pair=['durin','jahoda'];
  const s=createGame(seed);if(kind==='title')return s;if(kind==='prologue'||kind==='prologueCity'){go(s,{type:'start',prologue:true});if(kind==='prologueCity')for(let i=0;i<6;i++)go(s,{type:'prologueNext'});return s;}go(s,{type:'start'});if(kind==='tutorial')return s;go(s,{type:'skipTutorial'});if(kind==='recruitTalk1')return s;go(s,{type:'skipRecruitDialogue'});if(kind==='recruit1')return s;
  const choices=[...new Set(pair.filter(id=>['durin','illuga','jahoda'].includes(id)))];for(const id of ['durin','illuga','jahoda'])if(choices.length<2&&!choices.includes(id))choices.push(id);

@@ -162,6 +162,7 @@ export class BattleMotion{
    if(e.type==='friendlyFire'){this.callout('불신이 아군을 겨눕니다',true);void this.float($('[data-hp-number]'),'아군 피해 −'+e.amount,'stress');}
    if(e.type==='injury'&&e.roulette)void this.roulette($(`[data-ally="${e.hero}"]`),e);
    if(e.type==='collapseFail')void this.float(actor,'극복 실패','stress');
+   if(e.type==='raidPhase'){void this.sound('collapse',{gain:.8});this.callout(`PHASE ${e.phase}`,true);const boss=$(`[data-enemy="${e.enemy}"]`);if(boss){void this.effect('guard-hit',this.unit(boss),{enemy:true,celestial:true,shield:true,scale:1.2});void this.float(boss,`${e.phase}페이즈`,'label');}this.camera.hit(1.2);}
    if(e.type==='break'){void this.sound('ward_break',{gain:.85});void this.effect('guard-hit',this.unit($(`[data-enemy="${e.enemy}"]`)),{enemy:true,celestial:$(`[data-enemy="${e.enemy}"]`)?.dataset.realm==='celestial',shield:true,scale:.8});void this.float($(`[data-enemy="${e.enemy}"]`),'장막 파괴','label');}
    if(e.type==='cardHeal'){void this.sound('recover',{gain:.65});void this.effect('recover',source);void this.float($('[data-hp-number]'),'+'+e.amount,'heal');}
    if(e.type==='resource'){const cue=resourceCue(e.hero||owner);void this.sound(cue.key,cue);void this.effect(owner==='jahoda'&&action.type==='ultimate'?'jahoda-aura':'rally',source,{hero:owner,card:playedKey});void this.float($('.ap-meter'),'+'+(e.amount||2)+' AP','heal');}

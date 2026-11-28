@@ -46,13 +46,28 @@ export const SPARK_EFFECTS = {
 };
 export const BRANCH_A_SPECS=Object.fromEntries(Object.entries(INSIGHTS).map(([key,v])=>[key,{title:v.A.title,bonusText:v.A.text}]));
 export const RAID_AVAILABLE=true;
-export const RAID_BOSS_DEFAULT = {
- bossKind:'nightmare',
- bossName:'천공의 사도·케루빔',
- bossMaxHp:2400,
- maxTriesPerRecord:3,
- maxTurns:6,
-};
+// v0.47 §3: 케루빔 레이드. 3페이즈, 파티가 바뀌어도 남은 체력과 페이즈가 이어진다. 수치는 봇 측정(§4)으로 확정한다.
+export const RAID_RULES=Object.freeze({
+ bossKind:'cherubim',bossName:'천공의 사도·케루빔',
+ phaseHp:[2250,1750,2750], // 난이도 1의 페이즈 체력 = 잘 짠 덱의 턴당 피해 × 목표 턴의 가운데 값
+ phaseNames:['장막의 사도','금서의 부름','광폭'],
+ maxTier:3,                // 최대 난이도 단계. 이 상수 하나로 바꾼다.
+ tierHp:2,tierAtk:1.3,     // 단계마다 체력 ×2, 공격력 ×1.3 (누적)
+ atk:1,                    // 케루빔 공격력 기준 배율
+ rage:.12,                 // 3페이즈 광폭: 케루빔이 행동할 때마다 공격력 +12% (파티가 바뀌어도 유지)
+ ward:22,                  // 1페이즈 장막(포인트). 깨면 1턴 행동 중단, 「장막 재전개」로 다시 두른다
+});
+export const raidPhaseHp=(tier,phase)=>Math.round(RAID_RULES.phaseHp[phase-1]*RAID_RULES.tierHp**(tier-1));
+export const raidWard=(tier,phase)=>phase===1?Math.round(RAID_RULES.ward*ENEMY_HP_SCALE*RAID_RULES.tierHp**(tier-1)):0;
+export const raidTotal=tier=>[1,2,3].reduce((n,p)=>n+raidPhaseHp(tier,p),0);
+export const raidRemaining=raid=>raid.cleared?0:raid.hp+[1,2,3].filter(p=>p>raid.phase).reduce((n,p)=>n+raidPhaseHp(raid.tier,p),0);
+export function newRaid(tier=1,keep={}){return {v:2,bossKind:RAID_RULES.bossKind,bossName:RAID_RULES.bossName,tier,phase:1,hp:raidPhaseHp(tier,1),rage:0,used:[],parties:0,turns:0,cleared:false,unlocked:Math.max(1,keep.unlocked||1),clears:keep.clears||0,best:keep.best||{}};}
+// 옛 이름을 읽는 코드와 저장 파일을 위해 남긴다.
+export const RAID_BOSS_DEFAULT=Object.freeze({bossKind:RAID_RULES.bossKind,bossName:RAID_RULES.bossName});
+// v0.47 §2-1: 적은 대상을 무작위로 고른다. 같은 턴에 이미 대상이 된 전투원은 가중치가 절반이 된다.
+export const AIM_REPEAT_WEIGHT=.5;
+// v0.47 §2-2: 원정 보스 고유 기믹.
+export const BOSS_GIMMICK=Object.freeze({mimicCut:.4,starBase:8,starPer:8,stars:2});
 export const BREAKDOWNS={
  despair:{name:'절망',desc:'아군 전체의 사기를 낮춘다.'},
  distrust:{name:'불신',desc:'다른 동료를 공격해 공용 체력에 피해를 준다.'},
@@ -79,9 +94,10 @@ export const ENEMIES={
  angler:{name:'응시하는 부유체',faction:'심연',hp:31,attack:6,tag:'의태',ward:12,desc:'촉수로 공격한다. 정예로 나오면 정신을 꿰뚫는 응시를 쓴다.'},
  mimic:{name:'가시심장 포식자',faction:'심연',hp:64,attack:10,tag:'의태',hits:3,desc:'변형 뒤 강습을 노린다. 정예로 나오면 공허의 속삭임으로 정신을 공격한다.'},
  breacher:{name:'맥동하는 균열 고치',faction:'심연',hp:58,attack:9,tag:'침식',ward:16,desc:'수축과 분출을 번갈아 쓴다. 정예로 나오면 맥동하는 공포로 정신을 공격한다.'},
- nightmare:{name:'천의 눈 · 모태',faction:'심연',hp:112,attack:14,tag:'의태',ward:22,boss:true,desc:'세 동작을 정해진 순서로 반복한다. 세 번째 파도는 정신까지 덮친다. 다음 행동이 미리 보인다.'},
- keeper:{name:'초승달의 관측자',faction:'천공',hp:94,attack:12,tag:'관측',boss:true,desc:'검출 → 시선(정신 공격) → 결말 순서로 반복한다. 다음 행동이 미리 보인다.'},
- sentinel:{name:'좌천사 · 별의 파수',faction:'천공',hp:128,attack:15,tag:'관측',boss:true,desc:'검출 → 타락한 별빛(정신 공격) → 별의 심판 순서로 반복한다. 다음 행동이 미리 보인다.'},
+ nightmare:{name:'천의 눈 · 모태',faction:'심연',hp:112,attack:14,tag:'의태',boss:true,desc:'세 동작을 정해진 순서로 반복한다. 세 번째 파도는 정신까지 덮친다. 의태: 지난 턴에 자신에게 가장 큰 피해를 준 전투원을 흉내 내, 그 전투원에게 받는 피해가 40% 줄어든다.'},
+ cherubim:{name:'천공의 사도·케루빔',faction:'천공',hp:250,attack:14,tag:'관측',ward:22,boss:true,raid:true,desc:'보스 레이드에서만 만나는 천공의 사도. 세 국면으로 싸운다: 장막을 두르고, 금서를 부르고, 마지막엔 광폭한다.'},
+ keeper:{name:'초승달의 관측자',faction:'천공',hp:94,attack:12,tag:'관측',boss:true,desc:'검출 → 시선(정신 공격) → 결말 순서로 반복한다. 관측: 이번 전투에서 자신을 가장 많이 공격한 전투원에게 「관측된 결말」을 내린다.'},
+ sentinel:{name:'좌천사 · 별의 파수',faction:'천공',hp:128,attack:15,tag:'관측',boss:true,desc:'검출 → 타락한 별빛(정신 공격) → 별의 심판 순서로 반복한다. 검출 때 「관측의 결정」 둘을 펼치고, 남은 결정 하나마다 「별의 심판」이 강해진다.'},
  star:{name:'관측의 결정',faction:'천공',hp:12,attack:0,tag:'관측',desc:'파수가 준비하는 기술의 매개. 파괴하면 큰 공격이 약해진다.'},
 };
 export const ROUTE=[
@@ -134,7 +150,7 @@ function shuffle(s,items){for(let i=items.length-1;i>0;i--){let j=Math.floor(ran
 function reject(message){throw new Error(message);}
 function heroState(){return {level:1,xp:0,stress:0,shield:0,lost:0,scar:0,breakdown:null,body:Object.fromEntries(PARTS.map(p=>[p,0])),retired:false,acquired:[],removedCards:[],upgrades:{},sparks:{},equipment:{weapon:null,accessory:null},buffs:{}};}
 export function createGame(seed=20261115,{tutorial=true}={}){
- const s={version:3,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:{bossKind:'nightmare',bossName:'천공의 사도·케루빔',bossMaxHp:RAID_BOSS_DEFAULT.bossMaxHp,totalDamage:0,clears:0,recordStats:{}}},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
+ const s={version:3,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
  normalizeSave(s);s.checkpoint=snapshot(s);return s;
 }
 export function currentNode(s){
@@ -176,14 +192,14 @@ function normalizeSave(s){
  if(!s.hpScaled&&Array.isArray(s.party)&&s.heroes){const max=partyMaxHp(s),ratio=s.hp/(s.maxHp||100);s.maxHp=max;s.hp=Math.max(s.hp>0?1:0,Math.round(ratio*max));s.shield=0;
   for(const e of s.battle?.enemies||[]){e.hp=Math.round(e.hp*ENEMY_HP_SCALE);e.maxHp=Math.round(e.maxHp*ENEMY_HP_SCALE);e.ward=Math.round((e.ward||0)*ENEMY_HP_SCALE);e.def??=ENEMIES[e.kind]?.def??(ENEMIES[e.kind]?.boss?25:10);if(e.intent?.damage>0&&!e.intent.raw){e.intent.raw=e.intent.damage;e.intent.damage=Math.round(e.intent.damage*ENEMY_DAMAGE_SCALE*defMitigation(heroStats(e.intent.target).def));}}
   s.hpScaled=true;}
- {const r=s.collection?.raid;if(r&&r.bossMaxHp&&r.bossMaxHp<1000){r.bossMaxHp*=10;r.totalDamage=(r.totalDamage||0)*10;for(const st of Object.values(r.recordStats||{}))st.bestDamage=(st.bestDamage||0)*10;}}s.runActive??=true;if(s.collection){s.collection.runs??=s.phase==='title'?0:1;s.collection.clears??=(s.collection.endings||[]).length?1:0;if(!isSeed(s.collection.seed))s.collection.seed=null;}s.inventory??=[];s.baseId??='route-7';s.careUsed??=false;s.upgradeOffer??=null;s.careDialogue??=null;
+ s.runActive??=true;if(s.collection){s.collection.runs??=s.phase==='title'?0:1;s.collection.clears??=(s.collection.endings||[]).length?1:0;if(!isSeed(s.collection.seed))s.collection.seed=null;}s.inventory??=[];s.baseId??='route-7';s.careUsed??=false;s.upgradeOffer??=null;s.careDialogue??=null;
  const equipped=Object.values(s.heroes).flatMap(h=>Object.values(h.equipment||{})).filter(Boolean);for(const key of new Set(equipped)){while(s.inventory.filter(x=>x===key).length<equipped.filter(x=>x===key).length)s.inventory.push(key);}
  s.mainFrontStarted??=s.node>7||s.battlesWon>2;
  s.removalCount=Math.max(0,s.removalCount||0);s.tutorial??={active:false,completed:true,chapter:2,step:'complete'};if(s.tutorial.step==='partner-intro')s.tutorial.step='partner-select';
  for(const h of Object.values(s.heroes)){h.body={...Object.fromEntries(PARTS.map(p=>[p,0])),...h.body};if(!h.acquired)h.acquired=[];h.legacyLoadout=false;h.removedCards??=[];h.curses??=[];}
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
- s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:{bossKind:'nightmare',bossName:'천공의 사도·케루빔',bossMaxHp:RAID_BOSS_DEFAULT.bossMaxHp,totalDamage:0,clears:0,recordStats:{}}};s.collection.records??=[];s.collection.raid??={bossKind:'nightmare',bossName:'천공의 사도·케루빔',bossMaxHp:RAID_BOSS_DEFAULT.bossMaxHp,totalDamage:0,clears:0,recordStats:{}};s.collection.raid.bossName=RAID_BOSS_DEFAULT.bossName;s.collection.raid.recordStats??={};s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];for(const h of Object.values(s.heroes||{}))h.sparks??={};
 }
 export function ownedDeck(s,owner){return [...(s.heroes[owner].legacyLoadout?LEGACY_STARTERS:STARTERS)[owner].map((key,index)=>({owner,key,uid:`${owner}-${key}-${index}`})),...(s.heroes[owner].acquired||[]).map((key,i,all)=>{const n=all.slice(0,i).filter(k=>k===key).length;return {owner,key,uid:owner+"-awaken-"+key+(n?'-'+(n+1):'')};}),...(s.heroes[owner].curses||[]).map(c=>({...c,owner}))].filter(c=>!(s.heroes[owner].removedCards||[]).includes(c.uid));}
 export function removalCost(s){return 25+15*(s.removalCount||0);}
@@ -283,27 +299,55 @@ export function cardInfo(s,c){
  const st=heroStats(c.owner),numbers=form.type==='attack'?{damage:Math.round(amount*st.atk*ATK_PER_POINT),crit:st.cr,critDamage:Math.round(amount*st.atk*ATK_PER_POINT*st.cd)}:['guard','counter'].includes(form.type)?{shield:Math.round(amount*SHIELD_PER_POINT*st.def*(partyGuard?PARTY_SHIELD_SHARE:1)),party:partyGuard}:null;
  const actual={...form,amount,numbers,keywords,cost:c.epiphany&&!blind?0:cost,baseCost:cost,epiphany:!!c.epiphany&&!blind,desc:desc.trim(),effects,upgraded:!!branch,branch,spark:sparkId,sparkName:sparkInfo?.name||null,effectiveKey,injuryRate:rate,blurred:isBlurred(s,c)};return blind?{...actual,name:'실명',desc:'??',displayCost:'?',upgraded:false,blind:true,target:'none',type:'blind',actual}:actual;
 }
-function makeEnemy(s,kind,index){const d=ENEMIES[kind],hp=Math.round(d.hp*depthScale(s).hp*ENEMY_HP_SCALE*(kind==='trainingSlime'?1:ENEMY_HP_TUNE))+Math.max(0,s.temporal)*3*ENEMY_HP_SCALE,realm=s.battle?.realm||s.pendingRealm||'abyss',look=s.mode==='raid'&&kind===(s.collection?.raid?.bossKind||'nightmare')&&index===0&&!s.battle?RAID_LOOK:pickLook(kind,realm,index+(s.node||0));return {id:`${kind}-${index}`,kind,look,name:ENEMY_LOOKS[look]?.name||d.name,hp,maxHp:hp,def:d.def??(d.boss?25:10),ward:s.mode==='raid'?(d.ward||0)*ENEMY_HP_SCALE:0,hitWard:s.mode==='raid'?d.hits||0:0,turn:0,stun:0,crack:0,wither:0,observed:null,observedCount:0,echo:false,intent:null};}
+function makeEnemy(s,kind,index){const d=ENEMIES[kind],hp=Math.round(d.hp*depthScale(s).hp*ENEMY_HP_SCALE*(kind==='trainingSlime'?1:ENEMY_HP_TUNE))+Math.max(0,s.temporal)*3*ENEMY_HP_SCALE,realm=s.battle?.realm||s.pendingRealm||'abyss',look=kind==='cherubim'?RAID_LOOK:pickLook(kind,realm,index+(s.node||0));return {id:`${kind}-${index}`,kind,look,name:ENEMY_LOOKS[look]?.name||d.name,hp,maxHp:hp,def:d.def??(d.boss?25:10),ward:s.mode==='raid'?(d.ward||0)*ENEMY_HP_SCALE:0,hitWard:s.mode==='raid'?d.hits||0:0,turn:0,stun:0,crack:0,wither:0,observed:null,observedCount:0,echo:false,intent:null,hitBy:{},dmgBy:{},mimic:null};}
+// v0.47 §2-2: 원정 보스의 고유 기믹 하나씩. 의도 줄에 이름표 + 숫자 + 한 줄 설명(intent.gimmick)으로 보인다.
+function topKey(o,ok=()=>true){let best=null;for(const [k,v] of Object.entries(o||{}))if(v>0&&ok(k)&&(best===null||v>o[best]))best=k;return best;}
+function bossGimmick(s,e,intent,move){
+ if(s.mode==='raid')return;const targets=active(s);
+ if(e.kind==='nightmare'){const who=e.mimic&&targets.includes(e.mimic)?e.mimic:null,pct=Math.round(BOSS_GIMMICK.mimicCut*100);
+  intent.gimmick=who?{tag:'의태',hero:who,value:'-'+pct+'%',text:`${HEROES[who].name}을(를) 흉내 냈다. ${HEROES[who].name}에게 받는 피해 -${pct}%.`}:{tag:'의태',hero:null,value:'—',text:`이번 턴에 가장 큰 피해를 준 전투원을 흉내 내, 다음 턴에 그 전투원에게 받는 피해 -${pct}%.`};}
+ if(e.kind==='keeper'){const who=topKey(e.hitBy,k=>targets.includes(k)),n=who?e.hitBy[who]:0;if(who&&move.name==='관측된 결말')intent.target=who;
+  intent.gimmick={tag:'관측',hero:who,value:n,text:who?`가장 많이 공격한 ${HEROES[who].name}(${n}회)에게 「관측된 결말」을 내린다.`:'자신을 가장 많이 공격한 전투원에게 「관측된 결말」을 내린다.'};}
+ if(e.kind==='sentinel'){const stars=livingEnemies(s).filter(x=>x.kind==='star').length;if(move.name==='별의 심판')intent.damage=BOSS_GIMMICK.starBase+BOSS_GIMMICK.starPer*stars+(s.temporal||0);if(move.name==='침묵의 검출'&&!stars)intent.stars=true;
+  intent.gimmick={tag:'별',hero:null,value:stars,text:`남은 「관측의 결정」 ${stars}개. 하나마다 「별의 심판」 피해가 커진다. 깨면 약해진다.`};}
+}
+function pickTarget(s,e,targets){const b=s.battle;if(b.aimTurn!==b.turn){b.aimTurn=b.turn;for(const x of b.enemies)delete x.tgt;}
+ if(e.tgt&&targets.includes(e.tgt))return e.tgt;
+ const taken={};for(const x of livingEnemies(s))if(x!==e&&x.tgt)taken[x.tgt]=(taken[x.tgt]||0)+1;
+ const w=targets.map(id=>AIM_REPEAT_WEIGHT**(taken[id]||0));let r=random(s)*w.reduce((a,c)=>a+c,0);
+ for(let i=0;i<targets.length;i++){r-=w[i];if(r<0)return e.tgt=targets[i];}return e.tgt=targets[targets.length-1];}
+// v0.47 §3: 케루빔의 행동. 1페이즈 장막 → 2페이즈 금서 소환 → 3페이즈 광폭.
+function cherubimIntent(s,e,intent){
+ const ph=e.phase||1,k=e.turn%3,tier=s.raidRun?.tier||1;let it;
+ if(ph===1)it=k===0?{name:e.ward>0?'사도의 부름':'장막 재전개',damage:10,stress:8,reward:e.ward<=0}:k===1?{name:'내리꽂는 광휘',damage:12,stress:0}:{name:'천공의 파도',damage:18,stress:20};
+ else if(ph===2)it=k===0?{name:'금서의 부름',damage:10,stress:8,summon:true}:k===1?{name:'내리꽂는 광휘',damage:13,stress:0}:{name:'천공의 파도',damage:16,stress:16};
+ else it=k===2?{name:'천공의 파도',damage:18,stress:20}:{name:'광폭한 광휘',damage:13,stress:k?0:8};
+ const mul=RAID_RULES.atk*RAID_RULES.tierAtk**(tier-1)*(1+RAID_RULES.rage*(e.rage||0));
+ intent={...intent,...it,damage:Math.round(it.damage*mul),summon:!!it.summon};
+ intent.gimmick=ph===1?{tag:'장막',hero:null,value:e.ward||0,text:'장막을 깨면 케루빔이 1턴 행동을 멈춘다. 「장막 재전개」로 다시 두른다.'}:ph===2?{tag:'금서',hero:null,value:livingEnemies(s).filter(x=>x.kind==='angler').length,text:'「금서의 부름」마다 날개 달린 금서를 불러낸다(최대 2).'}:{tag:'광폭',hero:null,value:'+'+Math.round(RAID_RULES.rage*(e.rage||0)*100)+'%',text:`행동할 때마다 공격력 +${Math.round(RAID_RULES.rage*100)}%. 파티가 바뀌어도 유지된다.`};
+ return intent;}
 function isEliteFight(s){return s.encounterType==='elite'||s.mode==='challenge';}
 function routeIntent(s,e,target,d,preview=false){
  const move=cycleMove(e.kind,e.turn,e.look),boss=!!d.boss,mental=move.mental&&(boss||isEliteFight(s))?(boss?BOSS_MENTAL:ELITE_MENTAL)*STRESS_PIP:0;
  let damage=move.damage>0?move.damage+(s.temporal||0):0;if(!mental&&move.mental)damage=Math.max(damage,Math.round((d.attack||5)*.8));
  const intent={name:move.name,damage,stress:mental,mental:!!mental,target,tag:d.tag,boss};
+ bossGimmick(s,e,intent,move);
  if(preview){const scale=depthScale(s);intent.damage=intent.damage>0?Math.max(1,Math.round(intent.damage*scale.damage*ENEMY_DAMAGE_SCALE*defMitigation(heroStats(target).def))):0;}
  return intent;
 }
 function plans(s){
  const b=s.battle,targets=active(s);if(!targets.length)return;
  for(const e of livingEnemies(s)){
-  const d=ENEMIES[e.kind];let target=targets[(e.turn+b.turn)%targets.length];let intent={name:'공격',damage:d.attack+s.temporal,stress:0,target,tag:d.tag};
-  if(s.mode!=='raid'){intent=routeIntent(s,e,target,d);e.next=d.boss?routeIntent(s,{...e,turn:e.turn+1},targets[(e.turn+1+b.turn+1)%targets.length],d,true):null;}
+  const d=ENEMIES[e.kind];let target=pickTarget(s,e,targets);let intent={name:'공격',damage:d.attack+s.temporal,stress:0,target,tag:d.tag};
+  if(s.mode!=='raid'){intent=routeIntent(s,e,target,d);e.next=d.boss?routeIntent(s,{...e,turn:e.turn+1},target,d,true):null;}
   else if(e.kind==='hound')intent={...intent,name:e.turn%2?'균열의 도약':'침식의 이빨',damage:e.turn%2?8:5,corrosion:e.turn%2?0:2};
   if(s.mode==='raid'&&e.kind==='wanderer')intent={...intent,name:e.echo?'잔향 복원':'흔적 추적',damage:e.echo?0:5,restore:e.echo};
   if(s.mode==='raid'&&e.kind==='hunter')intent={...intent,name:e.turn%2?'갈라진 추격':'추적 표식',damage:e.turn%2?12:5,stress:e.turn%2?8:5,injury:e.turn%2===1};
   if(s.mode==='raid'&&e.kind==='angler')intent={...intent,name:e.ward?'연결된 장막':'이끌림의 속삭임',stress:e.ward?8:4};
   if(s.mode==='raid'&&e.kind==='mimic')intent={...intent,name:e.turn%2?'의태 · 강습':'공허한 변형',damage:e.turn%2?16:6,stress:e.turn%2?12:5,injury:e.turn%2===1};
   if(s.mode==='raid'&&e.kind==='breacher')intent={...intent,name:e.ward?'코어의 수축':'균열 분출',damage:e.ward?7:13,stress:7};
-  if(s.mode==='raid'&&e.kind==='nightmare'){const sky=ENEMY_LOOKS[e.look]?.realm==='celestial';intent={...intent,name:e.turn%3===0?(sky?'사도의 부름':'어둠의 부름'):e.turn%3===2?(sky?'천공의 파도':'악몽의 파도'):(sky?'내리꽂는 광휘':'내리꽂는 그림자'),damage:e.turn%3===2?18:10,stress:e.turn%3===2?20:8,summon:e.turn%3===0};}
+  if(s.mode==='raid'&&e.kind==='cherubim')intent=cherubimIntent(s,e,intent);
+  if(s.mode==='raid'&&e.kind!=='cherubim'&&intent.damage>0)intent.damage=Math.round(intent.damage*RAID_RULES.atk*RAID_RULES.tierAtk**((s.raidRun?.tier||1)-1));
   if(s.mode==='raid'&&e.kind==='keeper')intent={...intent,name:e.observedCount>=2?'관측된 결말':'영역 검출',damage:e.observedCount>=2?19:10,stress:10,target:e.observedCount>=2&&targets.includes(e.observed)?e.observed:target};
   if(s.mode==='raid'&&e.kind==='sentinel'){
    const stars=livingEnemies(s).filter(x=>x.kind==='star').length;
@@ -313,7 +357,7 @@ function plans(s){
   {const scale=depthScale(s);if(intent.damage>0)intent.damage=Math.round(intent.damage*scale.damage);if(intent.stress>0)intent.stress=Math.round(intent.stress*(1+(scale.damage-1)*.5));if(s.mode==='raid'&&s.encounterType==='elite'&&intent.damage>=10)intent.injury=true;}
   if(intent.damage>0&&e.wither)intent.damage=Math.max(1,Math.round(intent.damage*(1-WITHER_RATE)));
   if(intent.damage>0){intent.raw=intent.damage;intent.damage=Math.max(1,Math.round(intent.damage*ENEMY_DAMAGE_SCALE*defMitigation(heroStats(intent.target).def)));}
-  if(e.stun)intent={...intent,name:'균형 붕괴 · 행동 중단',damage:0,stress:0,stunned:true,summon:false,stars:false,injury:false,corrosion:0};
+  if(e.stun)intent={...intent,name:'균형 붕괴 · 행동 중단',damage:0,stress:0,stunned:true,summon:false,stars:false,injury:false,corrosion:0,reward:false};
   e.intent=intent;
  }
 }
@@ -378,27 +422,20 @@ function injury(s,id,part,events,extra={}){
  if(Object.values(h.body).filter(x=>x>=3).length>=2){h.retired=true;{const full=heroStats(id).hp;s.hp=Math.max(0,s.hp-Math.max(0,full-(h.lost||0)));s.maxHp=Math.max(1,s.maxHp-full);h.shield=0;syncShield(s);}emit(events,'retire',`${HEROES[id].name} · 전투 이탈. 거점에서 회복하면 복귀합니다. 파트너 지원은 유지됩니다.`,{hero:id});if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])s.battle[zone]=s.battle[zone].filter(c=>c.owner!==id);for(const ally of active(s))stress(s,ally,10,events);}
  if(!active(s).length)defeat(s,events);
 }
-function settleRaid(s,events,reason='turnLimit'){
- const run=s.raidRun,raid=s.collection.raid;
- if(!run||!raid)return;
- raid.recordStats??={};
- const st=raid.recordStats[run.recordId]||{triesUsed:0,maxTries:RAID_BOSS_DEFAULT.maxTriesPerRecord,bestDamage:0};
- const prevBest=st.bestDamage||0;
- st.triesUsed=Math.min(st.maxTries||3,(st.triesUsed||0)+1);
- st.bestDamage=Math.max(prevBest,run.damageDealt||0);
- raid.recordStats[run.recordId]=st;
- raid.totalDamage=Object.values(raid.recordStats).reduce((sum,x)=>sum+(x.bestDamage||0),0);
- const bossDefeated=raid.totalDamage>=raid.bossMaxHp;
- if(bossDefeated&&!raid.clearedThisCycle){raid.clears=(raid.clears||0)+1;raid.clearedThisCycle=true;}
- const rec=(s.collection.records||[]).find(r=>r.id===run.recordId);
- s.lastRaidResult={
-  recordId:run.recordId,label:run.label||rec?.label||'원정 기록',reason,
-  damageDealt:run.damageDealt||0,prevBest,newBest:st.bestDamage,improved:st.bestDamage>prevBest,
-  triesUsed:st.triesUsed,maxTries:st.maxTries||3,
-  totalDamage:raid.totalDamage,bossMaxHp:raid.bossMaxHp,bossDefeated,
- };
+function raidSavesLeft(s){const used=new Set(s.collection.raid.used||[]);return Object.values(s.collection.saveData||{}).flat().filter(e=>!used.has(e.id)).length;}
+function settleRaid(s,events,reason='retreat'){
+ const run=s.raidRun,raid=s.collection.raid;if(!run||!raid)return;
+ const boss=s.battle?.enemies.find(e=>e.kind==='cherubim'),before=run.startRemaining,cleared=reason==='victory'||(!!boss&&boss.hp<=0&&(boss.phase||1)>=3);
+ if(boss&&!cleared){raid.phase=boss.phase||raid.phase;raid.hp=Math.max(1,boss.hp);raid.rage=boss.rage||0;}
+ if(cleared){raid.phase=3;raid.hp=0;raid.cleared=true;}
+ raid.used=[...new Set([...(raid.used||[]),...run.saves])];raid.parties=(raid.parties||0)+1;raid.turns=(raid.turns||0)+(s.battle?.turn||1);
+ const dealt=Math.max(0,before-raidRemaining(raid));let best=null,nextTier=null;
+ if(cleared){raid.clears=(raid.clears||0)+1;const old=raid.best?.[raid.tier],now={parties:raid.parties,turns:raid.turns,date:localDate()};
+  if(!old||now.parties<old.parties||(now.parties===old.parties&&now.turns<old.turns))(raid.best??={})[raid.tier]=now;best=raid.best[raid.tier];
+  if(raid.tier<RAID_RULES.maxTier){nextTier=raid.tier+1;raid.unlocked=Math.max(raid.unlocked||1,nextTier);}}
+ s.lastRaidResult={label:run.label,reason:cleared?'victory':reason,damageDealt:dealt,tier:raid.tier,phaseBefore:run.startPhase,phase:raid.phase,hp:raid.hp,phaseMax:raidPhaseHp(raid.tier,raid.phase),parties:raid.parties,turns:raid.turns,partyTurns:s.battle?.turn||1,cleared,best,nextTier,savesLeft:raidSavesLeft(s)};
  s.raidRun=null;s.battle=null;s.mode='route';s.phase='lobby';restoreRaidStash(s);
- emit(events,bossDefeated?'raidClear':'raidEnd',bossDefeated?`보스 레이드 토벌 완료! 누적 피해 ${raid.totalDamage} / ${raid.bossMaxHp}`:`레이드 트라이 종료 · 이번 피해 ${run.damageDealt} (최고 ${st.bestDamage})`,s.lastRaidResult);
+ emit(events,cleared?'raidClear':'raidEnd',cleared?`케루빔 토벌 완료! 난이도 ${raid.tier} · 파티 ${raid.parties} · ${raid.turns}턴`:`파티 교대 · 이번 파티가 깎은 피해 ${dealt} · ${raid.phase}페이즈 남은 체력 ${raid.hp}`,s.lastRaidResult);
 }
 // The raid borrows the run's hero slots; everything outside the collection is stashed and restored.
 function stashRun(s){const keep=new Set(['collection','raidStash']);s.raidStash=clone(Object.fromEntries(Object.entries(s).filter(([k])=>!keep.has(k))));}
@@ -442,17 +479,20 @@ export function partnerMods(s,owner,opts={}){const b=s.battle;if(!b)return PM0;c
 function damageEnemy(s,e,amount,owner,events,extraWard=0,opts={}){
  if(!e||e.hp<=0)return;const st=heroStats(owner),atk=opts.base??(HEROES[owner]?(opts.stat==='def'?st.def:st.atk)+(opts.atkAdd||0):100),pm=HEROES[owner]?partnerMods(s,owner,opts):PM0,crit=!!HEROES[owner]&&!s.battle?.forecast&&!s.battle?.noCrit&&random(s)<st.cr+(opts.crBonus||0)+pm.cr;
  let value=Math.max(0,Math.round(amount*atk*ATK_PER_POINT*(1+(opts.inc||0)+pm.inc)*(crit?st.cd+pm.cd:1)*defMitigation((e.def||0)*(opts.defMul??1))*(1+CRACK_PER_STACK*Math.min(CRACK_MAX,e.crack||0))));extraWard=Math.round(extraWard*atk*ATK_PER_POINT);
- if(s.mode==='raid'&&e.kind==='keeper'&&owner){if(e.observed===owner)e.observedCount++;else{e.observed=owner;e.observedCount=1;}if(e.observedCount>=3)value=Math.ceil(value*.7);}
+ if(s.mode!=='raid'&&HEROES[owner]&&!s.battle?.forecast){if(e.kind==='keeper')(e.hitBy??={})[owner]=(e.hitBy[owner]||0)+1;}
+ if(s.mode!=='raid'&&e.kind==='nightmare'&&e.mimic&&e.mimic===owner)value=Math.round(value*(1-BOSS_GIMMICK.mimicCut));
  if(e.hitWard>0&&!opts.pierceWard){e.hitWard--;value=Math.max(1,Math.floor(value*.35));if(!e.hitWard){e.stun=1;emit(events,'break',`${e.name}의 장막이 벗겨집니다.`,{enemy:e.id});}}
  if(e.ward>0&&!opts.pierceWard){
   const wm=opts.wardMul||1,removed=Math.min(e.ward,value*wm+extraWard);e.ward-=removed;value=Math.max(0,Math.round(value-Math.max(0,removed-extraWard)/wm));
   if(e.ward===0){e.stun=1;if(e.kind==='angler'){for(const other of livingEnemies(s))if(other.kind==='angler'){other.ward=0;other.stun=1;}emit(events,'break','연결된 장막이 함께 무너집니다.',{enemy:e.id});}else emit(events,'break','장막을 파괴해 행동을 중단시켰습니다.',{enemy:e.id});s.support=Math.min(6,s.support+1);}
  }
  e.hp=Math.max(0,e.hp-value);emit(events,'damage',`${e.name}에게 피해 ${value}${crit?' (치명)':''}`,{hero:owner,enemy:e.id,amount:value,crit});
- if(s.mode==='raid'&&s.raidRun&&e.kind===s.collection.raid.bossKind){s.raidRun.damageDealt=(s.raidRun.damageDealt||0)+value;}
+ if(s.mode!=='raid'&&e.kind==='nightmare'&&HEROES[owner]&&!s.battle?.forecast)(e.dmgBy??={})[owner]=(e.dmgBy[owner]||0)+value;
+ // 레이드: 페이즈 체력이 바닥나면 다음 페이즈로. 새 체력 바, 1턴 행동 중단. 넘친 피해는 이월하지 않는다.
+ if(s.mode==='raid'&&e.kind==='cherubim'&&e.hp===0&&(e.phase||1)<3){const tier=s.raidRun?.tier||1;e.phase=(e.phase||1)+1;e.hp=e.maxHp=raidPhaseHp(tier,e.phase);e.ward=raidWard(tier,e.phase);e.stun=1;e.turn=0;e.crack=0;emit(events,'raidPhase',`${e.name} · ${e.phase}페이즈 「${RAID_RULES.phaseNames[e.phase-1]}」`,{enemy:e.id,phase:e.phase});plans(s);return;}
  if(e.hp===0){
-  {emit(events,'kill',`${e.name} 제압`,{enemy:e.id});if(e.kind==='angler')for(const boss of livingEnemies(s))if(boss.kind==='nightmare')boss.ward=Math.max(0,boss.ward-12*ENEMY_HP_SCALE);
-   if(e.kind==='star'){const boss=livingEnemies(s).find(x=>x.kind==='sentinel');if(boss&&!livingEnemies(s).some(x=>x.kind==='star')){boss.stun=1;emit(events,'break','별이 사라져 심판을 저지했습니다.',{enemy:boss.id});}}
+  {emit(events,'kill',`${e.name} 제압`,{enemy:e.id});if(e.kind==='sentinel')for(const x of livingEnemies(s))if(x.kind==='star'){x.hp=0;emit(events,'kill',`${x.name} 소멸`,{enemy:x.id});}
+   if(e.kind==='cherubim')for(const x of livingEnemies(s))if(x.kind==='angler'){x.hp=0;emit(events,'kill',`${x.name} 소멸`,{enemy:x.id});}
   }
  }
  plans(s);
@@ -865,8 +905,11 @@ function endTurn(s,events){
   if(it.corrosion)b.corrosion=Math.max(b.corrosion,it.corrosion);
   if(taken>0)scarCheck(s,it.target,events);
   if(taken>0&&it.target==='cyno')verdictHook(s,'cynoHit',events);
-  if(it.summon&&livingEnemies(s).filter(x=>x.kind==='angler').length<2){const angler=makeEnemy(s,'angler',b.turn*10);b.enemies.push(angler);if(!s.collection.codex.includes('angler'))s.collection.codex.push('angler');if(!s.collection.codex.includes(angler.look))s.collection.codex.push(angler.look);emit(events,'summon',`${angler.name} 하나가 나타납니다.`);}
-  if(it.stars&&!livingEnemies(s).some(x=>x.kind==='star')){const pair=[makeEnemy(s,'star',b.turn*10),makeEnemy(s,'star',b.turn*10+1)];b.enemies.push(...pair);for(const k of ['star',pair[0].look])if(!s.collection.codex.includes(k))s.collection.codex.push(k);emit(events,'summon',`${pair[0].name} 둘이 펼쳐집니다.`);}
+  if(it.reward&&e.kind==='cherubim'){e.ward=raidWard(s.raidRun?.tier||1,1);emit(events,'ward',`${e.name} · 장막 재전개`,{enemy:e.id});}
+  if(e.kind==='nightmare'&&s.mode!=='raid'){e.mimic=topKey(e.dmgBy,k=>active(s).includes(k));e.dmgBy={};}
+  if(e.kind==='cherubim'&&(e.phase||1)===3)e.rage=(e.rage||0)+1;
+  if(it.summon&&livingEnemies(s).filter(x=>x.kind==='angler').length<2){const angler=makeEnemy(s,'angler',b.turn*10);if(s.mode==='raid'){const k=RAID_RULES.tierHp**((s.raidRun?.tier||1)-1);angler.hp=angler.maxHp=Math.round(angler.hp*k);angler.ward=Math.round(angler.ward*k);}b.enemies.push(angler);if(!s.collection.codex.includes('angler'))s.collection.codex.push('angler');if(!s.collection.codex.includes(angler.look))s.collection.codex.push(angler.look);emit(events,'summon',`${angler.name} 하나가 나타납니다.`);}
+  if(it.stars&&!livingEnemies(s).some(x=>x.kind==='star')){const pair=Array.from({length:BOSS_GIMMICK.stars},(_,i)=>makeEnemy(s,'star',b.turn*10+i));b.enemies.push(...pair);for(const k of ['star',pair[0].look])if(!s.collection.codex.includes(k))s.collection.codex.push(k);emit(events,'summon',`${pair[0].name} 둘이 펼쳐집니다.`);}
   e.turn++;if(e.wither)e.wither--;if(s.hp<=0)defeat(s,events);
  }
  if(s.phase!=='battle')return;if(s.tutorial?.active&&s.tutorial.step==='end-turn')s.tutorial.step='refill';
@@ -884,7 +927,7 @@ function endTurn(s,events){
   b.hand.push(...keep);}
  b.chainUsed={};b.chainCount={};b.hitStress={};b.turn++;b.ap=turnAp(s);if(b.legCut)emit(events,'legs',`다리 부상 · 행동력 -${b.legCut}`,{amount:b.legCut});b.supportUsed=false;b.spent=0;b.supportCharged=false;b.recovered=false;b.effectUsed={};delete b.nextAttackDiscount;b.undoStack=[];
  Object.assign(b,{assists:0,assistCap:0,assistChance:0,frostBoost:0,discardedThisTurn:0,apRestored:false,turnUses:{},zeroUsed:false,costNext:0,bigNext:0,mualaniUsed:0,modeLeft:1,bothModes:false,multiPlus:0,kinichTurnDmg:0,hatProc:0,lynetteUsed:false,stressImmune:false,reflectApUsed:false,armTax:{},verdictProcs:{},verdictAllies:0,neferCr:0,apGained:0,neferEdge:false,neferFog:0,nyx:0,flinsEdge:false,basicFree:false});if(b.tighnariTurns>0)b.tighnariTurns--;
- if(s.mode==='raid'&&s.raidRun&&b.turn>(s.raidRun.maxTurns||6)){settleRaid(s,events,'turnLimit');return;}if(b.morale)b.morale--;splitVerdict(s,events);draw(s,5+(b.drawNext||0),events);b.drawNext=0;b.drawnThisTurn=0;rollInitiative(s);
+ if(b.morale)b.morale--;splitVerdict(s,events);draw(s,5+(b.drawNext||0),events);b.drawNext=0;b.drawnThisTurn=0;rollInitiative(s);
  for(const p of b.persist||[])if(p.ops&&s.phase==='battle'&&active(s).includes(p.owner))runOps(s,{c:{owner:p.owner,key:p.key,uid:'persist-'+p.key},info:{effectiveKey:p.key,cost:0},owner:p.owner,h:s.heroes[p.owner],target:null,rate:1,mark:events.length,followUp:true,apSpent:0},p.ops,events);
  if(s.phase!=='battle')return;checkVictory(s,events);if(s.phase!=='battle')return;plans(s);emit(events,'turn',`${b.turn}번째 턴`);
 }
@@ -1201,25 +1244,26 @@ function perform(s,a,events){
    // v0.27: a raid team is one to three combatants' Save Data, each from a different combatant.
    const ids=[...new Set(a.saves||[])],picked=ids.map(id=>Object.values(s.collection.saveData||{}).flat().find(e=>e.id===id)).filter(Boolean);
    if(!picked.length||picked.length!==ids.length||picked.length>3)reject('출격할 세이브 데이터를 1~3개 고르세요.');if(new Set(picked.map(e=>e.hero)).size!==picked.length)reject('한 전투원의 세이브 데이터는 하나만 고를 수 있습니다.');
-   const recordId='team:'+picked.map(e=>e.id).sort().join('|'),label=picked.map(e=>HEROES[e.hero].name).join(' · ');
-   const raid=s.collection.raid;raid.recordStats??={};
-   const st=raid.recordStats[recordId]||{triesUsed:0,maxTries:RAID_BOSS_DEFAULT.maxTriesPerRecord,bestDamage:0};
-   if((st.triesUsed||0)>=(st.maxTries||3))reject('이 편성의 3회 트라이를 모두 사용했습니다.');
+   const label=picked.map(e=>HEROES[e.hero].name).join(' · '),raid=s.collection.raid;
+   if(raid.cleared)reject('이미 토벌했습니다. 「재도전」으로 새 토벌을 시작하세요.');
+   if(picked.some(e=>(raid.used||[]).includes(e.id)))reject('이미 출격한 세이브 데이터입니다. 「재도전」 전까지 다시 쓸 수 없습니다.');
    stashRun(s);
    s.party=picked.map(e=>e.hero);for(const e of picked)s.heroes[e.hero]=applySaveEntry({...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))},e);
    s.tutorial={...(s.tutorial||{}),active:false};refreshMaxHp(s);s.hp=s.maxHp;clearShields(s);s.support=2;s.mode='raid';s.lastRaidResult=null;s.temporal=0;s.selectedStage=null;
-   s.raidRun={recordId,label,saves:picked.map(e=>e.id),damageDealt:0,maxTurns:RAID_BOSS_DEFAULT.maxTurns};
-   beginBattle(s,[raid.bossKind||'nightmare'],events);
-   if(s.battle?.enemies?.[0]){s.battle.enemies[0].hp=999*ENEMY_HP_SCALE;s.battle.enemies[0].maxHp=999*ENEMY_HP_SCALE;s.battle.enemies[0].name=raid.bossName;}
-   emit(events,'raidStart',`보스 레이드 개시 (${(st.triesUsed||0)+1}/${st.maxTries||3} 트라이) · ${label}`,{recordId});break;
+   s.raidRun={label,saves:picked.map(e=>e.id),tier:raid.tier,startPhase:raid.phase,startRemaining:raidRemaining(raid)};
+   beginBattle(s,['cherubim'],events);
+   {const boss=s.battle?.enemies?.[0];if(boss){boss.name=raid.bossName;boss.phase=raid.phase;boss.hp=raid.hp;boss.maxHp=raidPhaseHp(raid.tier,raid.phase);boss.ward=raidWard(raid.tier,raid.phase);boss.rage=raid.rage||0;plans(s);}}
+   emit(events,'raidStart',`케루빔 레이드 · 난이도 ${raid.tier} · ${raid.phase}페이즈 · ${raid.parties+1}번째 파티 (${label})`,{tier:raid.tier,phase:raid.phase});break;
   }
   case 'finishRaid':{
    if(s.mode!=='raid'||!s.raidRun)reject('진행 중인 레이드가 없습니다.');
    settleRaid(s,events,'retreat');break;
   }
   case 'resetRaidBoss':{
-   s.collection.raid={bossKind:'nightmare',bossName:'천공의 사도·케루빔',bossMaxHp:RAID_BOSS_DEFAULT.bossMaxHp,totalDamage:0,clears:s.collection.raid?.clears||0,clearedThisCycle:false,recordStats:{}};
-   s.lastRaidResult=null;emit(events,'raidReset','새 보스 레이드 토벌을 시작합니다.');break;
+   // 「재도전」: 케루빔을 1페이즈 처음으로 되돌리고 모든 세이브 잠금을 푼다. 난이도는 열린 범위에서 고른다.
+   if(s.mode==='raid')reject('레이드 전투 중에는 재도전할 수 없습니다.');const old=s.collection.raid,tier=Math.max(1,Math.min(old.unlocked||1,RAID_RULES.maxTier,Number(a.tier)||old.tier||1));
+   s.collection.raid=newRaid(tier,{unlocked:old.unlocked,clears:old.clears,best:old.best});
+   s.lastRaidResult=null;emit(events,'raidReset',`케루빔 레이드 재도전 · 난이도 ${tier}. 모든 세이브 데이터를 다시 쓸 수 있습니다.`);break;
   }
   case 'equipPending':{
    const itemKey=a.item||s.pendingEquip?.[0],item=EQUIPMENT[itemKey];

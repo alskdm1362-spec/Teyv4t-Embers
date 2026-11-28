@@ -42,7 +42,7 @@ test('raids field one to three combatants from save data and restore the run aft
  unchanged(s,{type:'startRaid',saves:[]});unchanged(s,{type:'startRaid',saves:[lohen.id,lohen.id+'x']});
  go(s,{type:'startRaid',saves:[lohen.id,durin.id]});assert.equal(s.mode,'raid');assert.deepEqual(s.party,['lohen','durin']);
  assert.ok([...s.battle.hand,...s.battle.draw].some(c=>c.key==='l_tempest'));
- go(s,{type:'finishRaid'});assert.equal(s.phase,'lobby');assert.ok(s.lastRaidResult);assert.equal(s.collection.raid.recordStats['team:'+[lohen.id,durin.id].sort().join('|')].triesUsed,1);
+ go(s,{type:'finishRaid'});assert.equal(s.phase,'lobby');assert.ok(s.lastRaidResult);assert.equal(s.collection.raid.parties,1);assert.deepEqual([...s.collection.raid.used].sort(),[lohen.id,durin.id].sort());unchanged(s,{type:'startRaid',saves:[lohen.id]});
  const {collection,lastRaidResult,raidStash,...rest}=s;const back=JSON.parse(run);delete back.collection;delete back.raidStash;delete back.lastRaidResult;rest.phase='lobby';back.phase='lobby';delete rest.history;delete back.history;assert.deepEqual(JSON.parse(JSON.stringify(rest)),back);
 });
 

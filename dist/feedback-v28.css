@@ -1021,3 +1021,52 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 @font-face{font-family:LevelUp;src:url('assets/fonts/embers-symbols-regular.woff') format('woff');font-weight:100 500;font-display:swap;unicode-range:U+21BB,U+21E1,U+21E3,U+2302,U+25B1,U+25B4,U+25BE,U+2694,U+2713,U+2726,U+2727,U+2738}
 @font-face{font-family:LevelUp;src:url('assets/fonts/embers-symbols-bold.woff') format('woff');font-weight:600 900;font-display:swap;unicode-range:U+21BB,U+21E1,U+21E3,U+2302,U+25B1,U+25B4,U+25BE,U+2694,U+2713,U+2726,U+2727,U+2738}
 .intent-target .tgt-ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}.intent-target .tgt-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.3}
+
+/* ===== v0.47 §2-2 보스 고유 기믹 표시: 이름표 + (대상 초상) + 숫자 + 한 줄 설명 ===== */
+.intent-gimmick{display:flex;align-items:center;gap:.4em;margin-top:2px;padding:2px 6px;font-size:max(9px,calc(.74 * var(--vw)));line-height:1.25;color:#e9dcff;background:#150d24e6;border-left:2px solid #b58cff;text-align:left;max-width:100%}
+.intent-gimmick b{flex:none;color:#d7b9ff;font-weight:700;letter-spacing:.06em}
+.intent-gimmick img{flex:none;width:1.5em;height:1.5em;object-fit:cover;object-position:top;border:1px solid #b58cff}
+.intent-gimmick em{flex:none;font-style:normal;font-weight:700;color:#8fe3ff}
+.intent-gimmick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
+.enemy.boss .intent-gimmick span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.enemy[data-realm="celestial"] .intent-gimmick{border-left-color:#ffd27a;background:#1d1608e6;color:#fff1d2}.enemy[data-realm="celestial"] .intent-gimmick b{color:#ffd27a}
+
+/* ===== v0.47 §3-5 레이드 ===== */
+.raid-phases{display:inline-flex;gap:3px;align-items:center}
+.raid-phase{position:relative;display:block;width:calc(5.2 * var(--vw));min-width:44px;height:9px;background:#ffffff1c;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.raid-phase i{display:block;height:100%;background:linear-gradient(90deg,#ff5f86,#ffcf7a)}
+.raid-phase.done{background:#ffffff0d}.raid-phase.done i{width:0!important}
+.raid-phase.now{outline:1px solid #ffd4a8;outline-offset:1px}
+.raid-phase small{position:absolute;inset:0;display:grid;place-items:center;font-size:8px;font-weight:700;color:#fff;text-shadow:0 0 3px #000;letter-spacing:0}
+/* 전투 상단 레이드 바: 버프 줄과 도구 버튼 사이의 가운데, 한 줄. 연출·예고 배너(전장 가운데)와 겹치지 않게 맨 위에 붙는다. */
+.battle-top .raid-bar{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:calc(.7 * var(--vw));padding:4px 10px;background:#0a1119f2;border:1px solid #ff8aa366;border-top:0;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,8px 100%);white-space:nowrap;zoom:var(--hud,1)}
+.raid-bar .raid-tier{color:#ff8aa3;font-size:11px;letter-spacing:.1em}
+.raid-bar-text{display:flex;flex-direction:column;line-height:1.15}.raid-bar-text strong{font-size:12px;color:#ffe2e8}.raid-bar-text small{font-size:10px;color:#b9c6cf}
+.raid-bar .raid-retreat{min-height:0!important;padding:3px 10px!important;font-size:11px!important}
+.raid-battle-banner{display:none!important}
+.raid-v47 .raid-score{width:calc(21 * var(--vw));min-width:230px;max-width:330px}
+.raid-v47 .raid-phase-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.raid-v47 .raid-phase-list li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12px;color:var(--ui-ink-dim,#9fb0b8)}
+.raid-v47 .raid-phase-list li b{font-size:13px;color:#ffd4dc;font-weight:600}.raid-v47 .raid-phase-list li b small{font-size:10px;color:var(--ui-ink-dim,#9fb0b8);letter-spacing:0}
+.raid-v47 .raid-phase-list li .raid-gauge{grid-column:1/-1}
+.raid-v47 .raid-phase-list li.now span{color:#fff}.raid-v47 .raid-phase-list li.done{opacity:.5}.raid-v47 .raid-phase-list li.done span::after{content:' ✓';color:#9be3a8}
+.raid-v47 .raid-cleared{color:#ffd27a;letter-spacing:.1em}
+.raid-v47 .raid-reset{margin-top:8px;width:100%}
+/* 편성 칸: 초상은 얼굴이 보이게 위쪽 기준으로 자르고, 글자 뒤에 어두운 그라데이션 */
+.raid-v47 .raid-slot.filled{overflow:hidden;justify-content:flex-end}
+.raid-v47 .raid-slot.filled img{object-position:50% 12%!important;opacity:.9!important}
+.raid-v47 .raid-slot.filled span{width:100%;padding:16px 4px 6px!important;background:linear-gradient(180deg,transparent,#05080ef2 55%)}
+.raid-v47 .raid-slot.filled small{font-size:10.5px}
+.raid-save.used{opacity:.42;filter:grayscale(.7);cursor:not-allowed}
+.raid-save{position:relative}.raid-save .raid-used{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;color:#ffb3c1;border:1px solid #ffb3c188;padding:1px 6px;background:#0a1119}
+.raid-save strong small{font-size:.75em;color:var(--ui-ink-dim,#9fb0b8);font-weight:400}
+.raid-reset-box{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;line-height:1.6}.raid-reset-box b{color:#ffd27a}
+.raid-tiers button small{display:block;font-size:.72em;opacity:.8;font-weight:400}
+.raid-result{display:flex;flex-direction:column;gap:14px;width:min(100%,820px);margin:0 auto}
+.raid-result header small{color:#ff8aa3;letter-spacing:.14em;font-size:12px}.raid-result header h3{margin:2px 0 0;font-size:22px}
+.raid-result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.raid-result-grid>div{display:flex;flex-direction:column;gap:6px;padding:14px 16px;background:#0a1119;border:1px solid var(--ui-line-dim,#2c3b46)}
+.raid-result-grid small{font-size:11px;letter-spacing:.1em;color:var(--ui-ink-dim,#9fb0b8)}.raid-result-grid b{font-size:28px;color:#ffe2e8;line-height:1.1}.raid-result-grid em{font-style:normal;font-size:12px;color:var(--ui-ink-dim,#9fb0b8)}
+.raid-result-grid .raid-phase{width:auto;flex:1}.raid-result-grid .raid-phases{display:flex}
+.raid-result-note{margin:0;font-size:14px}.raid-result-note b{color:#ffd27a}
+@media (max-height:520px){.raid-result-grid b{font-size:20px}.raid-result-grid>div{padding:8px 10px}.raid-result{gap:8px}}

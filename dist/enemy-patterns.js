@@ -22,9 +22,11 @@ export const ENEMY_CYCLES={
  keeper:[{name:'영역 검출',damage:10},{name:'관측의 시선',damage:6,mental:true},{name:'관측된 결말',damage:19}],
  sentinel:[{name:'침묵의 검출',damage:10},{name:'타락한 별빛',damage:6,mental:true},{name:'별의 심판',damage:24}],
  star:[{name:'심판에 힘을 보냄',damage:0}],
+ // 케루빔(레이드)은 페이즈마다 행동이 다르다. 여기 적는 것은 도감에 보일 1페이즈의 순서다. 실제 행동은 engine.js cherubimIntent.
+ cherubim:[{name:'사도의 부름',damage:10},{name:'내리꽂는 광휘',damage:12},{name:'천공의 파도',damage:18,mental:true}],
 };
 // Same order, different creature names.
-export const LOOK_CYCLE_NAMES={cherubim:['사도의 부름','내리꽂는 광휘','천공의 파도']};
+export const LOOK_CYCLE_NAMES={};
 
 export function cycleMove(kind,turn,look){
  const cycle=ENEMY_CYCLES[kind]||[{name:'공격',damage:5}],i=((turn%cycle.length)+cycle.length)%cycle.length,move=cycle[i];
