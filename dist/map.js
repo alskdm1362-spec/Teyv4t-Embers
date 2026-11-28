@@ -57,7 +57,14 @@ export function mapChoices(s,route){
  return nodes.filter(n=>links.includes(n.lane)).map(n=>({...n,node:next,mode:'route'}));
 }
 // Enemy strength rises with depth so later fights actually threaten body and mind.
+// v0.45: the first expedition is the tutorial. Every expedition started after the first clear
+// (s.veteran, set in newExpedition) fights tougher, harder-hitting enemies. Raids are untouched.
+export const VETERAN_SCALE=Object.freeze({hp:1.2,damage:1.15});
 export function depthScale(s){
+ const base=baseDepthScale(s);if(!s.veteran||s.mode==='raid'||(s.mode==='route'&&s.node<MAP_START))return base;
+ return {hp:base.hp*VETERAN_SCALE.hp,damage:base.damage*VETERAN_SCALE.damage};
+}
+function baseDepthScale(s){
  if(s.mode==='challenge')return {hp:1.3+.08*(s.challengeStage||0),damage:1.3};
  if(s.mode==='farm')return {hp:1.1,damage:1.1};
  if(s.mode!=='route'||s.node<MAP_START)return {hp:1,damage:1};

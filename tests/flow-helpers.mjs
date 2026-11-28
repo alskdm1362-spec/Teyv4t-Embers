@@ -38,13 +38,13 @@ export function botExpedition(s,{maxRestarts=12}={}){
     if(healingNeeds(s).needed&&!s.healUsed)action(s,{type:"heal"});
     else if(lastFarm!==restarts&&restarts>0&&s.healUsed&&healingNeeds(s).needed){lastFarm=restarts;action(s,{type:'farm'});continue;}
     const broken=s.party.find(id=>s.heroes[id].breakdown);if(broken&&!s.careUsed)finishCare(s,broken);
-    if(s.upgradeOffer){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:'A'});}
+    if(s.upgradeOffer){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.branches?.[0]||'A'});}
     for(const id of s.party)if(!s.heroes[id].equipment.weapon&&s.gold>=30)act(s,{type:'equip',hero:id,slot:'weapon',item:'plainSpear'});
     action(s,{type:'challenge'});
    }else if(s.phase==='battle')turn(s);
    else if(s.phase==='reward')action(s,{type:'claimReward'});
    else if(s.phase==='travel')action(s,{type:'travel',id:travelOptions(s)[0].id});
-   else if(s.phase==='refine'){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:'A'});}
+   else if(s.phase==='refine'){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.branches?.[0]||'A'});}
    else if(s.phase==='event'){const choices=s.eventOffer.choices.filter(c=>!legLocked(s,c)&&(c.cost.gold||0)<=s.gold),c=[...choices].sort((a,b)=>(a.cost.hp||0)+(a.cost.curse||0)*100+(a.cost.stress||0)-(b.cost.hp||0)-(b.cost.curse||0)*100-(b.cost.stress||0))[0];action(s,{type:'event',choice:c.id});}
    else if(s.phase==='eventRemove')action(s,{type:'eventRemoveCard',skip:true});
    else if(s.phase==='camp'){action(s,{type:'camp',choice:'rest'});action(s,{type:'leaveCamp'});}

@@ -375,6 +375,60 @@ add(card('cyno','c_summon','일곱 성인의 소환',0,'skill','none',8,'2장 �
  D:br('일곱 성인의 소환 · 빌드','3장 뽑고 3장 버린다.',{ops:[op('draw',{n:3}),op('discard',{n:3})]}),
 });
 
+/* ---------------- v0.45 전술 각성 다섯 번째 갈래 「특화」 ----------------
+   카제나의 번뜩임처럼 다섯 갈래 가운데 세 갈래가 무작위로 제시된다. 특화는 그 전투원의 모티브 카드가 가는 방향이다. */
+const SP=(key,text,o={})=>{const set=V2_BRANCHES[key];set.E=br(set.A.title.replace(/ · 안정$/,'')+' · 특화',text,o);};
+// 로엔 (레노아: 탄환을 만들고, 버리고, 다시 모은다)
+SP('l_pierce','피해 140%. 서리 파편 1장 생성. 버려질 때: 서리 파편 1장 생성.',{onDiscard:[FROST(1)]});
+SP('l_aim','손패의 카드를 2장까지 버리고, 버린 수만큼 서리 파편 생성. 보존.',{keywords:['retain']});
+SP('l_chase','피해 220%. 손패에 서리 파편이 있으면 1장 버리고 피해 100%, 뽑을 카드 더미에 서리 파편 1장을 섞어 넣는다.',{ops:[D(220),op('frostSpend',{n:1,ops:[D(100),FROST(1,{to:'draw'})]})]});
+SP('l_shatter','피해 45% × 5회. 손패의 서리 파편 1장당 기본 피해 +15%.',{ops:[D(45,{hits:5,perFrost:15})]});
+SP('l_breach','피해 300%. 손패의 서리 파편을 모두 버리고, 버린 수만큼 피해 +50%. 그 뒤 서리 파편 1장 생성.',{ops:[D(300,{perFrost:50}),op('shatter',{pct:0}),FROST(1)]});
+SP('l_javelin','서리 파편 2장 생성.',{ops:[FROST(2)]});
+// 두린 (힐데: 덱에 화살을 심고, 뽑힐 때 터진다)
+SP('d_wave','전체 피해 60%. 「타다 남은 불티」 1장 생성.',{ops:[ALL(60),op('create',{card:'d_resonance',n:1})]});
+SP('d_charge','다음 두린 공격 피해 +50%. 보존.',{keywords:['retain','exhaust']});
+SP('d_cinder','전체 피해 60%. 뽑을 카드 더미에 「타다 남은 불티」 1장을 섞어 넣는다. 보존: 피해 +40%.',{ops:[ALL(60,{retainPct:40}),op('create',{card:'d_resonance',n:1,to:'draw'})]});
+SP('d_furnace','전체 피해 45%. 다음 카드 비용 -1. 1장 드로우.',{ops:[ALL(45),op('costNext',{n:1,count:1}),op('draw',{n:1})]});
+SP('d_comet','전체 피해 180%. 행동력 1 환급. 뽑을 카드 더미에 「타다 남은 불티」 3장을 섞어 넣는다.',{ops:[ALL(180),op('ap',{n:1}),op('create',{card:'d_resonance',n:3,to:'draw'})]});
+SP('d_hand','전체 피해 45%. 연계: 전체 피해 45%, 균열 1 (턴당 1회).',{chain:{on:'attack',ops:[ALL(45,{crack:1})],perTurn:1}});
+// 야호다 (니아 · 블레이즈벨: 행동력과 덱 순서)
+SP('j_wind','행동력 +1. 손패에 「여분의 태엽」 생성 (전투당 1회).',{ops:[op('ap',{n:1}),op('create',{card:'j_spring',n:1,battleCap:1})]});
+SP('j_energy','행동력 +2. 보존.',{keywords:['retain','exhaust']});
+SP('j_reserve','1장 드로우. 다음 턴 행동력 +1. 보존: +2.',{ops:[op('draw',{n:1}),op('apNext',{n:1,retainN:1})]});
+SP('j_draw','2장 뽑고 1장을 뽑을 카드 더미 맨 위로 올린다.',{ops:[op('draw',{n:2}),op('discard',{n:1,toTop:true})]});
+SP('j_dart','피해 110%. 균열 2. 처치 시 행동력 +1.',{ops:[D(110,{crack:2}),op('ifKill',{ops:[op('ap',{n:1})]})]});
+// 일루가 (마그나 · 나인: 방어력으로 때리고, 반격을 쥔다)
+SP('i_counter','방어력 기반 본인 보호막 200%. 되비춤(방어력 기반 피해 100%). 보존.',{keywords:['retain']});
+SP('i_cover','선택한 동료가 다음에 받을 정신부담 10 감소, 방어력 기반 보호막 50%. 보존.',{keywords:['retain','exhaust']});
+SP('i_lantern','최대 체력 기반 회복 6%. 상흔도 같은 양 감소. 방어력 기반 본인 보호막 60%.',{ops:[op('heal',{pct:6}),SH(60)]});
+SP('i_riposte','방어력 기반 피해 220%. 보호막을 소모하지 않는다.',{ops:[D(220,{basis:'def'})]});
+SP('i_watch','방어력 기반 파티 전원 보호막 180%. 일루가 되비춤(방어력 기반 피해 80%).',{ops:[SH(180,{who:'party'}),op('reflect',{pct:80})]});
+// 키니치 (테네브리아: 생성되는 특수 카드를 늘린다)
+SP('k_loop','피해 40% × 2회. 지금 모드의 특수 카드 2장 생성.',{cost:2,ops:[M(40,2),HUNT(2)]});
+SP('k_fist','피해 110%. 지금 모드의 특수 카드 1장 생성. 추적흔 5 이상이면 비용 0.',{ops:[D(110),HUNT(1)]});
+SP('k_instinct','다음 연타 카드 타수 +2. 추적흔 +2. 보존: 타수 +3.',{ops:[op('bonusHits',{n:2,retainN:1}),op('track',{n:2})]});
+SP('k_blessing','이번 턴 두 모드의 파트너 지원을 동시에 받는다. 「추적 사격」과 「비늘 포격」을 1장씩 생성. 보존.',{keywords:['unique','retain']});
+SP('k_hook','뽑을 카드 더미에 「추적 사격」 2장과 「비늘 포격」 1장을 섞어 넣는다. 지금 모드의 특수 카드 1장 생성.',{ops:[op('create',{card:'k_shot',n:2,to:'draw'}),op('create',{card:'k_cannon',n:1,to:'draw'}),HUNT(1)]});
+// 리니 (티페라: 덱에 씨앗을 심고 뽑아 쓴다)
+SP('y_trick','2장 드로우. 「마술 모자」 1장 생성.',{ops:[op('draw',{n:2}),op('create',{card:'y_tophat',n:1})]});
+SP('y_cane','피해 120%. 뽑을 카드 더미에 「마술 모자」 2장을 섞어 넣는다.',{ops:[D(120),op('create',{card:'y_tophat',n:2,to:'draw'})]});
+SP('y_entrance','3장 뽑고 1장 버린다. 「마술 모자」 1장 생성.',{ops:[op('draw',{n:3}),op('create',{card:'y_tophat',n:1}),op('discard',{n:1})]});
+SP('y_show','1장 드로우. 전체 피해 70%, 손패 1장당 +8%.',{ops:[op('draw',{n:1}),ALL(70,{perHand:8})]});
+SP('y_curtain','손패를 전부 버리고 버린 장수당 전체 피해 35%. 「마술 모자」 2장 생성.',{ops:[op('discardHand',{perPct:35}),op('create',{card:'y_tophat',n:2})]});
+SP('y_gift','행동력 +1. 「마술 모자」 1장 생성.',{ops:[op('ap',{n:1}),op('create',{card:'y_tophat',n:1})]});
+SP('y_shuffle','손패 최대 3장을 버리고 그만큼 드로우. 보존.',{keywords:['retain','exhaust']});
+// 사이노 (로스바이세: 죄 · 명계를 더 자주, 판정을 더 높이)
+SP('c_judgment','피해 400%. 결합한 턴에는 의식의 판정 1당 +80%. 죄·명계가 턴당 3회까지 발동한다.',{verdictRule:'swift'});
+SP('c_claw','피해 120%. 조준점 대상이면 +50%. 의식의 판정 +1.',{ops:[D(120,{ifAim:50}),op('verdict',{n:1})]});
+SP('c_gaze','의식의 판정 +3. 다음 사이노 공격 피해 +30%.',{ops:[op('verdict',{n:3}),op('buffNext',{pct:30})]});
+SP('c_low','「심판」 카드가 아닌 손패 1장을 버리고 1장 드로우. 의식의 판정 +1.',{ops:[op('discard',{n:1,filter:'nonShard',then:[op('draw',{n:1}),op('verdict',{n:1})]})]});
+SP('c_authority','2장 드로우. 행동력 +1. 이번 전투에서 의식이 판정 2로 시작한다.',{ops:[op('draw',{n:2}),op('ap',{n:1}),op('verdictStart',{n:1})]});
+SP('c_summon','2장 뽑고 2장 버린다. 소멸하지 않는다 (턴당 1회).',{keywords:[],perTurnUse:1});
+// 기본 공격과 방어 카드는 전술 각성 대상이 아니다. 예전에 붙은 각성은 그대로 남는다(갈래 A~D 유지).
+export const V2_NO_AWAKEN=Object.freeze(['l_strike','l_guard','d_strike','d_guard','j_strike','j_cache','i_strike','i_guard','k_dash','k_dodge','y_arrow','y_hat','c_thrust','c_stance']);
+export const awakenable=key=>!!V2_BRANCHES[key]?.E&&!V2_NO_AWAKEN.includes(key);
+
 /* ---------------- 덱 구성 ---------------- */
 export const V2_STARTERS={
  lohen:['l_strike','l_strike','l_guard','l_pierce'],

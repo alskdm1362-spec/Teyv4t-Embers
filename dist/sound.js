@@ -6,7 +6,7 @@ export const ATTACK_SOUNDS={
  spear:['swing_light','strike'],'frost-finisher':['swing_heavy','strike'],
  'arcane-wave':['fire_weak','arcane_hit'],'arcane-wave:ult':['fire_strong','heavy_hit'],counter:['swing_light','slash'],feint:['kick','strike'],
  'wind-cleave':['swing_heavy','slash'],'night-thrust':['abyss_cast','heavy_hit'],'venom-mark':['kick','dagger'],
- 'abyss-hit':['abyss_cast','abyss_hit'],'celestial-hit':['resource','celestial_hit'],
+ 'abyss-hit':['abyss_cast','abyss_hit'],'celestial-hit':['spark','celestial_hit'],
 };
 // v0.38: per-character recordings from the user's second sound pack. [swing/cast, impact, optional extra layer].
 export const OWNER_SOUNDS={

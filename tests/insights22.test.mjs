@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createGame,act,CARDS,cardInfo,ownedDeck,makeUpgradeOffer,serialize,hydrate,predictCardEffect,rollEventOffer,EQUIPMENT,HEROES,SPECIAL_CARDS} from '../dist/engine.js';
-import {INSIGHTS,INSIGHT_BRANCHES,compatibleSparkIds} from '../dist/card-insights.js';
+import {INSIGHTS,INSIGHT_BRANCHES,compatibleSparkIds,awakenable} from '../dist/card-insights.js';
 import {ultimateCardArtwork,cardArtwork} from '../dist/cast-art.js';
 import {presentationPlan} from '../dist/motion-plan.js';
 import {sortSceneDepth} from '../dist/scene-interactions.js';
@@ -14,11 +14,11 @@ function battle(key,branch=null){
  if(branch)s.heroes[owner].upgrades[key]=branch;return s;
 }
 function play(s,uid='one'){const c=s.battle.hand.find(x=>x.uid===uid),d=cardInfo(s,c);return go(s,{type:'play',uid,target:d.target==='ally'?'lohen':s.battle.enemies[0].id});}
-test('all 54 deck cards have four branches (A 안정 / B 자원 / C 변형 / D 빌드) and every branch resolves legally',()=>{
+test('54 deck cards have branches: 40 take five (A 안정 / B 자원 / C 변형 / D 빌드 / E 특화), basic attacks and guards keep their old four',()=>{
  assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(Object.values(CARDS).filter(c=>c.v2).length,64);
  for(const [key,paths]of Object.entries(INSIGHTS)){
-  assert.deepEqual(Object.keys(paths),INSIGHT_BRANCHES);assert.equal(new Set(Object.values(paths).map(p=>p.title)).size,4);assert.equal(new Set(Object.values(paths).map(p=>JSON.stringify(p))).size,4);
-  for(const [branch,word] of [['A','안정'],['B','자원'],['C','변형'],['D','빌드']]){assert.ok(paths[branch].title.endsWith(word),key+branch);const s=battle(key,branch),info=cardInfo(s,s.battle.hand[0]);assert.ok(Number.isFinite(info.cost)&&info.cost>=0);assert.ok(Number.isFinite(info.amount));assert.equal(info.branch,branch);assert.ok(!info.desc.includes('['));assert.ok((info.keywords||[]).length<=3);play(s);assert.ok(s.hp>=0&&s.hp<=s.maxHp);assert.ok(s.battle.ap>=0&&s.battle.ap<=6);const cards=['hand','draw','discard','exhaust'].flatMap(z=>s.battle[z]);assert.equal(new Set(cards.map(c=>c.uid)).size,cards.length);}
+  const n=awakenable(key)?5:4;assert.deepEqual(Object.keys(paths),INSIGHT_BRANCHES.slice(0,n));assert.equal(new Set(Object.values(paths).map(p=>p.title)).size,n);assert.equal(new Set(Object.values(paths).map(p=>JSON.stringify(p))).size,n);
+  for(const [branch,word] of [['A','안정'],['B','자원'],['C','변형'],['D','빌드'],['E','특화']].slice(0,n)){assert.ok(paths[branch].title.endsWith(word),key+branch);const s=battle(key,branch),info=cardInfo(s,s.battle.hand[0]);assert.ok(Number.isFinite(info.cost)&&info.cost>=0);assert.ok(Number.isFinite(info.amount));assert.equal(info.branch,branch);assert.ok(!info.desc.includes('['));assert.ok((info.keywords||[]).length<=3);play(s);assert.ok(s.hp>=0&&s.hp<=s.maxHp);assert.ok(s.battle.ap>=0&&s.battle.ap<=6);const cards=['hand','draw','discard','exhaust'].flatMap(z=>s.battle[z]);assert.equal(new Set(cards.map(c=>c.uid)).size,cards.length);}
  }
 });
 test('the forecast leaves state untouched, shows the non-crit number and matches a non-crit hit',()=>{
@@ -38,7 +38,7 @@ test('a turn-limited card refuses a second use in the same turn',()=>{
 });
 test('an Ember draw limit is shared across the owner',()=>{
  const s=battle('l_guard');s.heroes.lohen.sparks.l_guard='ember_draw';s.battle.hand.push({uid:'two',owner:'lohen',key:'l_guard'});s.battle.draw=[{uid:'d1',owner:'durin',key:'d_strike'},{uid:'d2',owner:'durin',key:'d_strike'}];
- assert.equal(play(s).events.filter(e=>e.type==='draw').length,1);assert.equal(play(s,'two').events.filter(e=>e.type==='draw').length,0);
+ const drew=r=>r.events.filter(e=>e.type==='draw'&&['d1','d2'].includes(e.uid)).length;assert.equal(drew(play(s)),1);assert.equal(drew(play(s,'two')),0);
 });
 test('Durin: 타다 남은 불티 is a disposable AOE that cracks, exhausts and evaporates',()=>{
  const s=battle('d_charge','C'),before=hydrate(serialize(s)),r=play(s),generated=s.battle.hand.find(c=>c.key==='d_resonance');assert.ok(generated);assert.ok(presentationPlan(before,s,{type:'play'},r.events).drawn.includes(generated.uid));

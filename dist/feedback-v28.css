@@ -995,3 +995,16 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .postfx-slot{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .postfx-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 @media(max-height:500px){.field-loot{top:19%!important;max-height:62%!important}.loot-line{margin:6px 0!important}}
+
+/* v0.45 전술 각성 다섯 갈래: 열람 화면은 한 줄에 다섯 장 */
+.file-view.cv.is-variants .file-variants.card-gallery{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))!important;left:8%!important;right:8%!important;gap:calc(2 * var(--vw))!important;top:24%!important}
+
+/* v0.45 파트너가 둘인 전투원(키니치): 파트너 탭 안의 선택 줄 */
+.file-partner-head{display:flex;align-items:center;flex-wrap:wrap;gap:calc(.5 * var(--vh)) calc(1 * var(--vw));margin-bottom:calc(.6 * var(--vh))}
+.file-partner-tabs{display:flex;gap:calc(.5 * var(--vw));margin:0}
+#overlay .file-partner-tabs button{display:flex!important;flex-direction:row;align-items:baseline;gap:calc(.5 * var(--vw));min-height:0!important;min-width:0!important;width:auto!important;padding:calc(.7 * var(--vh)) calc(1 * var(--vw))!important;border:1px solid var(--ui-line-dim,#2c3b46)!important;border-left:2px solid transparent!important;background:#0a1119!important;color:var(--ui-ink-dim,#9fb0b8)!important;clip-path:var(--ui-clip-s);font-size:clamp(11px,calc(1 * var(--vw)),19px)!important;font-weight:600;letter-spacing:.06em;cursor:pointer;box-shadow:none!important;white-space:nowrap}
+#overlay .file-partner-tabs button small{font-size:.72em;font-weight:400;letter-spacing:.04em;opacity:.85}
+#overlay .file-partner-tabs button.current{border-left-color:var(--ui-gold,#e4b866)!important;color:#fff!important;background:linear-gradient(90deg,color-mix(in srgb,var(--accent,#3c8f7a) 45%,#0a1119),#0a1119)!important}
+
+/* v0.45 심화 원정 표시 */
+.lobby-run small.lobby-veteran{color:#ffb977;letter-spacing:.14em}
