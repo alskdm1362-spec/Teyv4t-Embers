@@ -230,7 +230,7 @@ button.primary:disabled,button.flat:disabled,button.small:disabled{filter:graysc
 .save-entry{display:flex;flex-direction:column;gap:8px}
 .save-deck{display:flex;flex-wrap:wrap;gap:6px;zoom:.62}
 .save-deck .card-choice{margin:0}
-.save-data-scene .save-decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;width:min(1000px,94vw);margin:10px auto}
+.save-data-scene .save-decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;width:min(1000px,calc(94 * var(--vw)));margin:10px auto}
 .save-decision{display:flex;flex-direction:column;gap:8px;padding:10px;background:#070b12b3;border:1px solid var(--ui-line-dim);clip-path:var(--ui-clip)}
 .save-decision.drop{opacity:.55}
 .save-decision-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

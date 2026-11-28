@@ -108,7 +108,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  max-width: min(760px, 90vw);
+  max-width: min(760px, calc(90 * var(--vw)));
   padding: 6px 10px;
   border-radius: 8px;
   background: rgba(13, 17, 25, 0.92);
@@ -174,7 +174,7 @@
   left: 14px;
   bottom: 36px;
   z-index: 36;
-  width: min(360px, 72vw);
+  width: min(360px, calc(72 * var(--vw)));
   padding: 10px 12px;
   border-radius: 8px;
   background: rgba(12, 16, 24, 0.94);

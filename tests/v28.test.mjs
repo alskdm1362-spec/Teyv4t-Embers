@@ -18,7 +18,8 @@ test('card reward and refinement scenes keep their proportions on large screens'
   const big=sceneLayout(2554,1270,phase);assert.ok(big.scale>1);assert.ok(Math.abs(big.width*big.scale-2554)<1e-6);assert.ok(Math.abs(big.height*big.scale-1270)<1e-6);
   assert.deepEqual(sceneLayout(844,390,phase),{width:844,height:390,scale:1});
  }
- assert.deepEqual(sceneLayout(2554,1270,'joinDialogue'),{width:2554,height:1270,scale:1});
+ // v0.43: full-bleed dialogue scenes are enlarged by the same factor instead of staying at scale 1
+ for(const phase of ['joinDialogue','title','recruit','arrival','prologue']){const d=sceneLayout(2560,1440,phase);assert.deepEqual(d,{width:1280,height:720,scale:2});assert.deepEqual(sceneLayout(844,390,phase),{width:844,height:390,scale:1});}
 });
 
 test('pause menu uses lobby-style tiles and a stage for the party',()=>{
