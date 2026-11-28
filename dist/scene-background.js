@@ -17,3 +17,6 @@ export function sceneBackground(state){
  const section=state.node<8?1:state.node<10?2:state.node<12?3:state.node<13?4:state.node<14?5:6;
  return abyss(section);
 }
+// v0.46: 전장 조명은 배경 그림을 따른다. 받은 파일 이름이 배경A인 그림은 심연 조명, 배경B인 그림은 천공 조명.
+// 그 밖의 배경(초반·튜토리얼)은 null — 전투의 계열을 따른다.
+export function sceneLight(state){const src=sceneBackground(state).src;return /background-a-\d/.test(src)?'abyss':/background-b-\d/.test(src)?'celestial':null;}
