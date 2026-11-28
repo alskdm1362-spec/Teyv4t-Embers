@@ -14,8 +14,8 @@ function battle(key,branch=null){
  if(branch)s.heroes[owner].upgrades[key]=branch;return s;
 }
 function play(s,uid='one'){const c=s.battle.hand.find(x=>x.uid===uid),d=cardInfo(s,c);return go(s,{type:'play',uid,target:d.target==='ally'?'lohen':s.battle.enemies[0].id});}
-test('all 56 deck cards have four branches (A 안정 / B 자원 / C 변형 / D 빌드) and every branch resolves legally',()=>{
- assert.equal(Object.keys(INSIGHTS).length,56);assert.equal(Object.values(CARDS).filter(c=>c.v2).length,64);
+test('all 54 deck cards have four branches (A 안정 / B 자원 / C 변형 / D 빌드) and every branch resolves legally',()=>{
+ assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(Object.values(CARDS).filter(c=>c.v2).length,64);
  for(const [key,paths]of Object.entries(INSIGHTS)){
   assert.deepEqual(Object.keys(paths),INSIGHT_BRANCHES);assert.equal(new Set(Object.values(paths).map(p=>p.title)).size,4);assert.equal(new Set(Object.values(paths).map(p=>JSON.stringify(p))).size,4);
   for(const [branch,word] of [['A','안정'],['B','자원'],['C','변형'],['D','빌드']]){assert.ok(paths[branch].title.endsWith(word),key+branch);const s=battle(key,branch),info=cardInfo(s,s.battle.hand[0]);assert.ok(Number.isFinite(info.cost)&&info.cost>=0);assert.ok(Number.isFinite(info.amount));assert.equal(info.branch,branch);assert.ok(!info.desc.includes('['));assert.ok((info.keywords||[]).length<=3);play(s);assert.ok(s.hp>=0&&s.hp<=s.maxHp);assert.ok(s.battle.ap>=0&&s.battle.ap<=6);const cards=['hand','draw','discard','exhaust'].flatMap(z=>s.battle[z]);assert.equal(new Set(cards.map(c=>c.uid)).size,cards.length);}
@@ -23,13 +23,13 @@ test('all 56 deck cards have four branches (A 안정 / B 자원 / C 변형 / D �
 });
 test('the forecast leaves state untouched, shows the non-crit number and matches a non-crit hit',()=>{
  const s=battle('l_pierce','A'),before=serialize(s),enemy=s.battle.enemies[0].id,p=predictCardEffect(s,'one',enemy);
- assert.equal(serialize(s),before);assert.equal(p.enemies[enemy].damage,Math.round(300*110/100*100/110));assert.match(cardInfo(s,s.battle.hand[0]).desc,/피해 300%/);
+ assert.equal(serialize(s),before);assert.equal(p.enemies[enemy].damage,Math.round(180*110/100*100/110));assert.match(cardInfo(s,s.battle.hand[0]).desc,/피해 180%/);
  const result=play(s);assert.equal(result.events.find(e=>e.type==='damage').amount,p.enemies[enemy].damage);
 });
 test('Illuga: shield conversion, healing with scar relief and 되비춤 have different payoffs',()=>{
- const attack=battle('i_riposte');attack.heroes.illuga.shield=300;attack.shield=300;assert.equal(play(attack).events.find(e=>e.type==='damage').amount,Math.round(300*.5*100/110));assert.equal(attack.heroes.illuga.shield,0);
+ const attack=battle('i_riposte');attack.heroes.illuga.shield=300;attack.shield=300;assert.equal(play(attack).events.find(e=>e.type==='damage').amount,Math.round(300*.8*100/110));assert.equal(attack.heroes.illuga.shield,0);
  const heal=battle('i_lantern');heal.heroes.illuga.scar=200;const hp0=heal.hp,want=Math.round(heal.maxHp*.06);play(heal);assert.equal(heal.hp,hp0+want);assert.equal(heal.heroes.illuga.scar,200-want);
- const counter=battle('i_counter');play(counter);assert.equal(counter.heroes.illuga.shield,120);counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*100/110));
+ const counter=battle('i_counter');play(counter);assert.equal(counter.heroes.illuga.shield,160);counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*100/110));
  const party=battle('i_guard');play(party);assert.ok(party.party.every(id=>party.heroes[id].shield===56));
 });
 test('a turn-limited card refuses a second use in the same turn',()=>{

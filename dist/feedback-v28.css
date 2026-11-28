@@ -795,3 +795,9 @@ button.prologue-skip{position:absolute;right:26px;top:22px;z-index:4;opacity:.75
 .guide-brief p b{color:#ffb877}
 .guide-brief-hint{font-size:11px;letter-spacing:.14em;color:#9fb0b8}
 @media(max-height:500px){.guide-brief{gap:6px}.guide-brief header h2{font-size:18px}.guide-brief .guide-shot{width:auto;height:min(46dvh,180px)}.guide-brief p{font-size:12.5px;line-height:1.55}}
+
+/* v0.43 도감 렉: 화면을 다 덮는 도감 뒤에서 배경 블러가 매 프레임 다시 계산됐다(스크롤 프레임 시간의 약 2/3).
+   불투명 배경으로 바꾸고 가려진 게임 화면은 그리지 않는다. */
+.modal-shade.modern-shade:has([data-surface="codex"],[data-surface="codex-ally"]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(110deg,#060d15,#09131d 58%,#101a22)!important}
+body:has(.modal-shade [data-surface="codex"],.modal-shade [data-surface="codex-ally"]) #game{visibility:hidden}
+[data-surface="codex"] .ally-archive-rail>button{contain:layout paint}

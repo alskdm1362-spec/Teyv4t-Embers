@@ -45,7 +45,7 @@ export function botExpedition(s,{maxRestarts=12}={}){
    else if(s.phase==='reward')action(s,{type:'claimReward'});
    else if(s.phase==='travel')action(s,{type:'travel',id:travelOptions(s)[0].id});
    else if(s.phase==='refine'){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:'A'});}
-   else if(s.phase==='event'){const choices=s.eventOffer.choices.filter(c=>!legLocked(s,c)),c=[...choices].sort((a,b)=>(a.cost.hp||0)+(a.cost.curse||0)*100+(a.cost.stress||0)-(b.cost.hp||0)-(b.cost.curse||0)*100-(b.cost.stress||0))[0];action(s,{type:'event',choice:c.id});}
+   else if(s.phase==='event'){const choices=s.eventOffer.choices.filter(c=>!legLocked(s,c)&&(c.cost.gold||0)<=s.gold),c=[...choices].sort((a,b)=>(a.cost.hp||0)+(a.cost.curse||0)*100+(a.cost.stress||0)-(b.cost.hp||0)-(b.cost.curse||0)*100-(b.cost.stress||0))[0];action(s,{type:'event',choice:c.id});}
    else if(s.phase==='eventRemove')action(s,{type:'eventRemoveCard',skip:true});
    else if(s.phase==='camp'){action(s,{type:'camp',choice:'rest'});action(s,{type:'leaveCamp'});}
    else if(s.phase==='cardReward'){const c=s.cardOffer.candidates[0];action(s,{type:'pickCard',hero:c.owner,card:c.key});}
