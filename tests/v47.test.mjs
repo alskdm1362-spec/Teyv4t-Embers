@@ -108,3 +108,28 @@ test('v0.47 §3 old raid data is reset to the new structure and the run is resto
  const back=hydrate(serialize(s));assert.equal(back.collection.raid.v,2);assert.equal(back.collection.raid.clears,4);assert.equal(back.collection.raid.bossKind,'cherubim');assert.equal(back.collection.raid.phase,1);assert.equal(back.collection.raid.recordStats,undefined);
  const app=src('app.js');for(const k of ['raidBattleBar','raidPhaseBars','raid-reset-ask','raid-retreat','출격함','이번 파티가 깎은 피해','남은 세이브 데이터'])assert.ok(app.includes(k),k);assert.doesNotMatch(app,/maxTurns|recordStats|bossMaxHp/);
 });
+
+// ---------- §4 수치 · §5 화면 · §6 가이드 ----------
+import {HERO_STATS,HERO_CRIT,EVENT_BY_PLACE,rollEventOffer} from '../dist/engine.js';
+import {GUIDE,GUIDE_SHOTS} from '../dist/guide.js';
+test('v0.47 every fighter has a 25% crit rate, and tutorial battles never crit',()=>{
+ assert.equal(HERO_CRIT,.25);for(const [id,st] of Object.entries(HERO_STATS))assert.equal(st.cr,.25,id);
+ assert.match(src('engine.js'),/!s\.tutorial\?\.active&&random\(s\)<st\.cr/);
+});
+test('v0.47 §5 screens: stacked skill card, whole-option awakening pick, no empty loot after camp, place names match their events',()=>{
+ const app=src('app.js'),css=src('feedback-v28.css');
+ assert.match(css,/\.ability-card>strong\{position:relative!important/);assert.match(css,/\.ability-card>p\{position:relative!important/);assert.match(app,/data-len="\$\{desc\.length>95\?'xlong':desc\.length>62\?'long':''\}"/);
+ assert.match(app,/class="awaken-option [^"]*" data-action="awaken-pick" data-branch="\$\{b\}"/);
+ assert.match(css,/\.enemy-preview-badge\{top:0!important/);assert.match(app,/capsule-effect/);assert.match(app,/new TutorialFocus\(\(\)=>state,\(\)=>!!modal\|\|busy\)/);
+ // 야영을 떠나면 빈 전리품 화면을 거치지 않는다
+ const camp=qaFixture('camp');go(camp,{type:'leaveCamp'});assert.ok(!['camp','reward'].includes(camp.phase),camp.phase);
+ // 「이름 없는 상인」에서는 상인이, 「버려진 보급함」에서는 보급함이 나온다
+ assert.equal(EVENT_BY_PLACE['이름 없는 상인'],'trade');assert.equal(EVENT_BY_PLACE['버려진 보급함'],'supply');
+ for(const [place,id] of Object.entries(EVENT_BY_PLACE))for(let seed=1;seed<=6;seed++){const s=qaFixture('travel');s.rng=seed*977;s.selectedStage={type:'event',name:place,description:'',mode:s.mode,node:s.node};assert.equal(rollEventOffer(s).id,id,place);}
+});
+test('v0.47 §6 every guide page has a screenshot on disk, and the raid pages describe the new rules',()=>{
+ let pages=0;const used=new Set();
+ for(const c of GUIDE)for(const it of c.items){assert.equal(GUIDE_SHOTS[it.id]?.length,it.pages.length,it.id);it.pages.forEach((p,i)=>{pages++;assert.ok(p.shot,it.id+'-'+(i+1));used.add(p.shot);assert.ok(fs.existsSync(new URL(`../dist/assets/guide/${p.shot}.webp`,import.meta.url)),p.shot+'.webp');});}
+ assert.ok(pages>=64);for(const f of fs.readdirSync(new URL('../dist/assets/guide/',import.meta.url)))if(f.endsWith('.webp'))assert.ok(used.has(f.replace('.webp','')),'쓰이지 않는 스크린샷 '+f);
+ const raid=GUIDE.flatMap(c=>c.items).find(it=>it.id==='raid').pages.map(p=>p.text).join(' ');for(const k of ['3페이즈','철수','재도전','다음 난이도'])assert.ok(raid.includes(k),k);assert.ok(!raid.includes('누적됩니다'));
+});
