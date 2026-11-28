@@ -9,8 +9,9 @@ const dist=f=>readFileSync(new URL(`../dist/${f}`,import.meta.url),'utf8');
 
 test('pixel-designed surfaces grow with the viewport only above the 1280×720 design size',()=>{
  for(const [w,h] of [[1280,720],[1277,635],[844,390],[640,360],[390,740]])assert.equal(uiScale(w,h),1);
- assert.ok(Math.abs(uiScale(2554,1270)-1270/720)<1e-9);
- assert.equal(uiScale(2560,1440),2);
+ // v0.44: UI follows 60% of the growth past 1280×720, so big screens are less cramped
+ assert.ok(Math.abs(uiScale(2554,1270)-(1+(1270/720-1)*.6))<1e-9);
+ assert.ok(Math.abs(uiScale(2560,1440)-1.6)<1e-9);
 });
 
 test('card reward and refinement scenes keep their proportions on large screens',()=>{
@@ -19,7 +20,7 @@ test('card reward and refinement scenes keep their proportions on large screens'
   assert.deepEqual(sceneLayout(844,390,phase),{width:844,height:390,scale:1});
  }
  // v0.43: full-bleed dialogue scenes are enlarged by the same factor instead of staying at scale 1
- for(const phase of ['joinDialogue','title','recruit','arrival','prologue']){const d=sceneLayout(2560,1440,phase);assert.deepEqual(d,{width:1280,height:720,scale:2});assert.deepEqual(sceneLayout(844,390,phase),{width:844,height:390,scale:1});}
+ for(const phase of ['joinDialogue','title','recruit','arrival','prologue']){const d=sceneLayout(2560,1440,phase);assert.ok(Math.abs(d.scale-1.6)<1e-9&&Math.abs(d.width-1600)<1e-6&&Math.abs(d.height-900)<1e-6);assert.deepEqual(sceneLayout(844,390,phase),{width:844,height:390,scale:1});}
 });
 
 test('pause menu uses lobby-style tiles and a stage for the party',()=>{

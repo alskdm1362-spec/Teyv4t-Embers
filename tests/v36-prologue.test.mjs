@@ -81,9 +81,10 @@ test('v0.36 stage 8: each guide page opens by itself once, the first time its mo
  const run=qaFixture('ending');run.collection.guideSeen=['x'];go(run,{type:'restart'});assert.deepEqual(run.collection.guideSeen,['x'],'the record follows the collection');
 });
 
-test('v0.36 stage 8: the lobby lists the eight entries around a large lead standing, and the guide is reachable in play',()=>{
+test('v0.36 stage 8 (v0.44 layout): the lobby lists five entries around a large lead standing; settings, guide and codex live in the menu',()=>{
  const app=read('app.js'),lobby=app.slice(app.indexOf('function lobby(){'),app.indexOf('const HERO_TITLES'));
- for(const [name,action] of [['원정','lobby-expedition'],['레이드','open-raid'],['편성','lobby-formation'],['인물','lobby-personnel'],['도감','codex'],['가이드','guide'],['기록','save-data'],['설정','settings']]){assert.ok(lobby.includes(`'${name}'`),name);assert.ok(lobby.includes(`'${action}'`),action);}
+ for(const [name,action] of [['원정','lobby-expedition'],['레이드','open-raid'],['편성','lobby-formation'],['인물','lobby-personnel'],['기록','save-data']]){assert.ok(lobby.includes(`'${name}'`),name);assert.ok(lobby.includes(`'${action}'`),action);}
+ for(const gone of ["'codex'","'guide'","'settings'"])assert.ok(!lobby.includes(gone),gone);assert.ok(lobby.includes("'hub-menu'"));const menu=read('menu-ui.js');for(const a of ['settings','codex','guide'])assert.ok(menu.includes(`'${a}'`),a);
  assert.ok(lobby.includes('원정으로 돌아가기'));assert.ok(lobby.includes('class="lobby-lead-art"'));assert.ok(lobby.includes('standingArt(lead)'));assert.ok(!lobby.includes('dialogue'));
  assert.ok(pauseMarkup(qaFixture('battle')).includes('data-action="guide"'));
  assert.ok(app.includes("prologue:prologuePage"));assert.ok(app.includes("run({type:'start',prologue:true})"));assert.ok(app.includes('프롤로그 건너뛰기'));assert.ok(app.includes('class="guide-tabs"')&&app.includes('class="guide-list"')&&app.includes('class="guide-page"'));

@@ -792,10 +792,10 @@ function playV2(s,c,info,target,a,events){
  if(info.discounted)b.costNext=Math.max(0,(b.costNext||0)-1);
  (b.armTax??={})[c.owner+(info.type==='attack'?':R':':L')]=true;
  if(c.owner==='cyno'&&info.type==='attack'&&!b.aimGiven&&target){target.aim=true;b.aimGiven=true;emit(events,'aim',`타이나리 · ${target.name}에게 조준점`,{enemy:target.id,hero:'cyno'});}
- const ctx={c,info,owner:c.owner,h,target,ally:a.target,rate:info.injuryRate||1,mark:events.length,apSpent:info.cost};
+ const ctx={c,info,owner:c.owner,h,target,ally:a.target,rate:info.injuryRate||1,mark:events.length,apSpent:info.cost},tianaHeld=b.tiana||0;
  runOps(s,ctx,info.ops||[],events);
  b.useCount[key]=(b.useCount[key]||0)+1;b.turnUses[key]=(b.turnUses[key]||0)+1;
- if(info.type==='attack'){delete h.buffs.nextPct;delete h.buffs.awaken;delete h.buffs.flins;delete b.tiana;if(c.owner==='kinich'&&info.basic&&kinichMode(b,'crush'))b.melody=Math.min(4,(b.melody||0)+1);h.buffs.firstAttack=false;if(info.cost>=3)delete b.bigNext;if(c.owner==='kinich'&&info.mode==='crush')delete b.crushNext;if(s.phase==='battle')durinAssist(s,c,events);}
+ if(info.type==='attack'){delete h.buffs.nextPct;delete h.buffs.awaken;delete h.buffs.flins;if(tianaHeld){b.tiana=(b.tiana||0)-tianaHeld;if(b.tiana<=0)delete b.tiana;}if(c.owner==='kinich'&&info.basic&&kinichMode(b,'crush'))b.melody=Math.min(4,(b.melody||0)+1);h.buffs.firstAttack=false;if(info.cost>=3)delete b.bigNext;if(c.owner==='kinich'&&info.mode==='crush')delete b.crushNext;if(s.phase==='battle')durinAssist(s,c,events);}
  if(info.type==='guard')delete h.buffs.awaken;
  if(s.phase!=='battle')return;
  if(info.spark==='ember_support')s.support=Math.min(6,s.support+1);if(info.spark==='ember_calm')h.stress=Math.max(0,h.stress-4);
