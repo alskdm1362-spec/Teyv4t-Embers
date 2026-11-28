@@ -68,10 +68,11 @@ test('v0.47 §2-2 the three expedition bosses each have one gimmick, and the rai
  for(let i=0;i<2;i++){const c={uid:'k'+i,key:'d_strike',owner:'durin'};k.battle.hand.push(c);k.battle.ap=6;go(k,{type:'play',uid:c.uid,target:kb.id});}
  const ki=k.battle.enemies[0].intent;assert.equal(ki.name,'관측된 결말');assert.equal(ki.target,'durin');assert.equal(ki.gimmick.hero,'durin');assert.equal(ki.gimmick.value,2);
  // 파수: 검출 때 결정 둘을 펼치고, 남은 결정 수만큼 「별의 심판」이 강해진다. 깨면 약해진다.
- const p=qaFixture('boss');p.battle.enemies[0].kind='sentinel';const pb=p.battle.enemies[0];pb.hp=pb.maxHp=9999999;pb.turn=0;for(const h of Object.values(p.heroes))h.shield=99999;go(p,{type:'endTurn'});
+ const p=qaFixture('boss');p.battle.enemies[0].kind='sentinel';const pb=p.battle.enemies[0];pb.hp=pb.maxHp=9999999;pb.turn=0;p.battle.hand.push({uid:'p0',key:'l_strike',owner:'lohen'});p.battle.ap=6;go(p,{type:'play',uid:'p0',target:pb.id});assert.equal(p.battle.enemies[0].intent.stars,true);for(const h of Object.values(p.heroes))h.shield=99999;go(p,{type:'endTurn'});
  const stars=()=>p.battle.enemies.filter(e=>e.kind==='star'&&e.hp>0);assert.equal(stars().length,BOSS_GIMMICK.stars);
- p.battle.enemies[0].turn=2;for(const h of Object.values(p.heroes))h.shield=99999;const c={uid:'p1',key:'l_strike',owner:'lohen'};p.battle.hand.push(c);p.battle.ap=6;const strong=p.battle.enemies[0].intent.raw;assert.equal(p.battle.enemies[0].intent.name,'별의 심판');
- stars()[0].hp=1;go(p,{type:'play',uid:'p1',target:stars()[0].id});assert.equal(stars().length,1);const weak=p.battle.enemies[0].intent.raw;assert.ok(weak<strong,weak+' < '+strong);assert.equal(p.battle.enemies[0].intent.gimmick.value,1);
+ p.battle.enemies[0].turn=2;const hit=(uid,target)=>{p.battle.hand.push({uid,key:'l_strike',owner:'lohen'});p.battle.ap=6;go(p,{type:'play',uid,target});};
+ hit('p1',p.battle.enemies[0].id);const strong=p.battle.enemies[0].intent.raw;assert.equal(p.battle.enemies[0].intent.name,'별의 심판');assert.equal(p.battle.enemies[0].intent.gimmick.value,BOSS_GIMMICK.stars);
+ stars()[0].hp=1;hit('p2',stars()[0].id);assert.equal(stars().length,BOSS_GIMMICK.stars-1);const weak=p.battle.enemies[0].intent.raw;assert.ok(weak<strong,weak+' < '+strong);assert.equal(p.battle.enemies[0].intent.gimmick.value,BOSS_GIMMICK.stars-1);
 });
 
 // ---------- §3 레이드 ----------
