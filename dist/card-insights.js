@@ -1,7 +1,11 @@
 import {V2_BRANCHES} from './cards-v2.js';
 /* Each insight changes a tactic; resource procs are limited by the engine per turn. */
 export const INSIGHT_NAME='전술 각성';
-export const INSIGHT_BRANCHES=['A','B','C','D'];
+// v0.45: 다섯 갈래(E 특화 추가). 한 번에 제시되는 것은 그 가운데 세 갈래.
+export const INSIGHT_BRANCHES=['A','B','C','D','E'];
+export const INSIGHT_OFFERED=3;
+export {awakenable,V2_NO_AWAKEN as NO_AWAKEN} from './cards-v2.js';
+export function branchesOf(key){return INSIGHT_BRANCHES.filter(b=>INSIGHTS[key]?.[b]);}
 // v0.36 stage 4: 56 cards × 4 branches (A 안정 / B 자원 / C 변형 / D 빌드) live in cards-v2.js.
 export const INSIGHTS=V2_BRANCHES;
 export function insightSpec(key,branch){return INSIGHTS[key]?.[branch]||null;}

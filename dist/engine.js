@@ -5,7 +5,7 @@ import {ENEMY_LOOKS,KIND_LOOKS,RAID_LOOK,pickLook,lookName} from './enemy-looks.
 import {SAVE_SLOTS,makeSaveEntry,applySaveEntry} from './savedata.js';
 export {SAVE_SLOTS,SAVE_OUTCOMES,saveValue} from './savedata.js';
 /* Teyvat: Oath of Embers — fan-game rules, independent of rendering. */
-import {INSIGHTS,INSIGHT_BRANCHES,insightSpec,compatibleSparkIds,effectDescription} from './card-insights.js';
+import {INSIGHTS,INSIGHT_BRANCHES,insightSpec,compatibleSparkIds,effectDescription,awakenable,branchesOf,INSIGHT_OFFERED} from './card-insights.js';
 export {INSIGHTS,INSIGHT_BRANCHES} from './card-insights.js';
 import {stageChoices} from './journey.js';
 import {cycleMove,STRESS_PIP,HIT_STRESS,HIT_STRESS_CAP,ELITE_MENTAL,BOSS_MENTAL} from './enemy-patterns.js';
@@ -251,9 +251,9 @@ function draw(s,n,events=[]){const b=s.battle;for(let i=0;i<n&&b.hand.length<10;
 // three of its four tactical awakenings to choose from (previewed), sometimes with an ember spark.
 export const EPIPHANY_CHANCE=.03,EPIPHANY_PER_BATTLE=1;
 function rollEpiphany(s,c){const b=s.battle;if(!b||s.tutorial?.active||s.mode==='raid'||c.epiphany)return;if((b.epiphanies||0)>=EPIPHANY_PER_BATTLE)return;const h=s.heroes[c.owner],d=CARDS[c.key];
- if(!h||!INSIGHTS[c.key]||h.upgrades[c.key]||d?.generated||d?.debuff||h.breakdown||c.blindMark)return;if(b.hand.some(x=>x!==c&&x.epiphany&&x.owner===c.owner&&x.key===c.key))return;
+ if(!h||!awakenable(c.key)||h.upgrades[c.key]||d?.generated||d?.debuff||h.breakdown||c.blindMark)return;if(b.hand.some(x=>x!==c&&x.epiphany&&x.owner===c.owner&&x.key===c.key))return;
  if(random(s)<EPIPHANY_CHANCE){c.epiphany=true;b.epiphanies=(b.epiphanies||0)+1;}}
-export function makeEpiphanyOffer(s,owner,key){const branches=shuffle(s,[...INSIGHT_BRANCHES]).slice(0,3).sort();let spark=null,sparkBranch=null;
+export function makeEpiphanyOffer(s,owner,key){const branches=shuffle(s,branchesOf(key)).slice(0,INSIGHT_OFFERED).sort();let spark=null,sparkBranch=null;
  if(random(s)<(s.party.includes('durin')?.25:.1)){sparkBranch=choose(s,branches);const form={...CARDS[key],...insightSpec(key,sparkBranch)},pool=compatibleSparkIds(form);spark=choose(s,pool);}
  return {owner,key,branches,spark,sparkBranch};}
 function danger(h){const f=h.breakdown?.failures||0;return f>=7?3:f>=4?2:1;}
@@ -402,6 +402,8 @@ function settleRaid(s,events,reason='turnLimit'){
 // The raid borrows the run's hero slots; everything outside the collection is stashed and restored.
 function stashRun(s){const keep=new Set(['collection','raidStash']);s.raidStash=clone(Object.fromEntries(Object.entries(s).filter(([k])=>!keep.has(k))));}
 function restoreRaidStash(s){const stash=s.raidStash;if(!stash)return;const collection=s.collection,result=s.lastRaidResult;for(const k of Object.keys(s))delete s[k];Object.assign(s,stash,{collection,lastRaidResult:result,phase:'lobby'});}
+// 첫 원정을 클리어한 뒤 시작하는 원정은 심화 원정이다(map.js VETERAN_SCALE).
+export function isVeteran(collection){return (collection?.clears||0)>=1||!!collection?.endings?.includes('first-front');}
 function freshRun(s,{tutorial=false,seed}={}){const collection=s.collection,next=createGame(seed??(Date.now()^s.rng),{tutorial});for(const k of Object.keys(s))delete s[k];Object.assign(s,next,{collection});s.checkpoint=snapshot(s);}
 // v0.36 stage 6: the roster is open. A normal expedition fields three picked heroes from the start;
 // until the first clear Lohen has to be one of them.
@@ -628,7 +630,7 @@ function shardInfo(s,c){const v=cardInfo(s,c);return v?.actual||v;}
 export const VERDICT_KEYS=['c_judgment','c_sin','c_dark','c_rite'];
 export const VERDICT_MAX=20,VERDICT_PCT=80;
 // 심판의 분기에 따라 죄·명계가 저절로 발동하는 조건: [죄, 명계, 턴당 횟수]
-export const VERDICT_RULES={base:['cynoCard','allyCards',2],cycle:['abilityDiscard','abilityDraw',2],aegis:['cynoHit','cynoShield',1],unbound:['apGain','costCard',2]};
+export const VERDICT_RULES={base:['cynoCard','allyCards',2],swift:['cynoCard','allyCards',3],cycle:['abilityDiscard','abilityDraw',2],aegis:['cynoHit','cynoShield',1],unbound:['apGain','costCard',2]};
 const VERDICT_TEXT={cynoCard:'사이노 카드를 쓸 때마다',allyCards:'동료 카드를 2장 쓸 때마다',abilityDiscard:'능력으로 카드를 버릴 때마다',abilityDraw:'능력으로 카드를 뽑을 때마다',cynoHit:'사이노가 피격될 때',cynoShield:'사이노가 보호막을 얻을 때',apGain:'능력으로 행동력을 얻을 때마다',costCard:'비용 1 이상 카드를 쓸 때마다'};
 function verdictForm(s){const br=s.heroes.cyno?.upgrades?.c_judgment,spec=br?V2_BRANCHES.c_judgment?.[br]:null;return {rule:VERDICT_RULES[spec?.verdictRule||'base'],pct:spec?.verdictPct||VERDICT_PCT};}
 function verdictLive(s){const h=s.heroes.cyno;return s.phase==='battle'&&!!s.battle&&active(s).includes('cyno')&&!h.retired&&!h.breakdown;}
@@ -939,12 +941,14 @@ function battleAwakening(s,owner,events){
  emit(events,'awakening',HEROES[owner].name+' · 전술 각성 — '+CARDS[key].name+' 획득',{hero:owner,card:key});
 }
 export function makeUpgradeOffer(s,source='event',returnPhase='reward'){
- const pool=s.party.flatMap(owner=>[...new Set([...ownedDeck(s,owner).map(c=>c.key),...availableDiscoveries(s,owner),...(owner==='cyno'?['c_judgment']:[])])].filter(key=>INSIGHTS[key]&&!CARDS[key].debuff&&!CARDS[key].generated&&!s.heroes[owner].upgrades[key]).map(key=>({owner,key})));
+ const pool=s.party.flatMap(owner=>[...new Set([...ownedDeck(s,owner).map(c=>c.key),...availableDiscoveries(s,owner),...(owner==='cyno'?['c_judgment']:[])])].filter(key=>awakenable(key)&&!CARDS[key].debuff&&!CARDS[key].generated&&!s.heroes[owner].upgrades[key]).map(key=>({owner,key})));
  const sparkChance=source==='elite'?100:(s.party.includes('durin')?30:15);
  const candidates=shuffle(s,pool).slice(0,3).map((c,idx)=>{
+  // v0.45: 다섯 갈래 가운데 세 갈래만 제시한다(카드마다 따로, 제시된 뒤에는 바뀌지 않는다).
+  c={...c,branches:shuffle(s,branchesOf(c.key)).slice(0,INSIGHT_OFFERED).sort()};
   const roll=Math.abs((s.rng+idx*37+s.node*13))%100;
   if(idx===0&&roll<sparkChance){
-   const sparkBranch=INSIGHT_BRANCHES[Math.abs(s.rng+idx)%4],base=CARDS[c.key],form={...base,...insightSpec(c.key,sparkBranch)},pool=compatibleSparkIds(form),spark=pool[Math.abs(s.rng+idx)%pool.length];
+   const sparkBranch=c.branches[Math.abs(s.rng+idx)%c.branches.length],base=CARDS[c.key],form={...base,...insightSpec(c.key,sparkBranch)},pool=compatibleSparkIds(form),spark=pool[Math.abs(s.rng+idx)%pool.length];
    return {...c,spark,sparkBranch};
   }
   return c;
@@ -1045,7 +1049,7 @@ function perform(s,a,events){
   case 'leaveCamp':if(s.phase!=='camp')reject('야영 중이 아닙니다.');s.phase='reward';s.lastReward=null;break;
   case 'removeCard':{if(!['base','camp'].includes(s.phase))reject('상점에서 카드를 제거할 수 있습니다.');if(!s.party.includes(a.hero))reject('편성된 전투원을 선택하세요.');const deck=ownedDeck(s,a.hero),c=deck.find(c=>c.uid===a.uid);if(!c)reject('보유한 카드를 선택하세요.');if(deck.length<=3)reject('전투원마다 최소 3장의 카드를 유지해야 합니다.');const cost=removalCost(s);if(s.gold<cost)reject('모라가 부족합니다.');s.gold-=cost;(s.heroes[a.hero].removedCards??=[]).push(c.uid);s.removalCount=(s.removalCount||0)+1;saveCheckpoint(s);emit(events,'removeCard',`${CARDS[c.key].name} 한 장을 제거했습니다.`,{hero:a.hero,uid:c.uid,cost});break;}
   case 'upgrade':{
-   const o=s.upgradeOffer;if(!o||!['base','camp','refine'].includes(s.phase)||!o.candidates.some(c=>c.owner===a.hero&&c.key===a.card)||!s.party.includes(a.hero)||!insightSpec(a.card,a.branch))reject('제시된 세 카드 중 하나를 선택하세요.');if(s.heroes[a.hero].upgrades[a.card])reject('이미 강화한 카드입니다.');if(availableDiscoveries(s,a.hero).includes(a.card))learnCard(s,a.hero,a.card);s.heroes[a.hero].upgrades[a.card]=a.branch;const picked=o.candidates.find(c=>c.owner===a.hero&&c.key===a.card);if(picked?.spark&&picked.sparkBranch===a.branch){(s.heroes[a.hero].sparks??={})[a.card]=picked.spark;emit(events,'spark',`${HEROES[a.hero].name} · ${CARDS[a.card].name} ${SPARK_EFFECTS[picked.spark].name}`,{hero:a.hero,card:a.card,spark:picked.spark});}s.upgradeOffer=null;if(s.phase==='refine')s.phase=o.returnPhase;saveCheckpoint(s);emit(events,'upgrade',`${CARDS[a.card].name} · 강화 ${a.branch}`,{hero:a.hero,card:a.card});break;
+   const o=s.upgradeOffer;if(!o||!['base','camp','refine'].includes(s.phase)||!o.candidates.some(c=>c.owner===a.hero&&c.key===a.card)||!s.party.includes(a.hero)||!insightSpec(a.card,a.branch))reject('제시된 세 카드 중 하나를 선택하세요.');{const offered=o.candidates.find(c=>c.owner===a.hero&&c.key===a.card)?.branches;if(offered&&!offered.includes(a.branch))reject('제시된 세 갈래 중 하나를 고르세요.');}if(s.heroes[a.hero].upgrades[a.card])reject('이미 강화한 카드입니다.');if(availableDiscoveries(s,a.hero).includes(a.card))learnCard(s,a.hero,a.card);s.heroes[a.hero].upgrades[a.card]=a.branch;const picked=o.candidates.find(c=>c.owner===a.hero&&c.key===a.card);if(picked?.spark&&picked.sparkBranch===a.branch){(s.heroes[a.hero].sparks??={})[a.card]=picked.spark;emit(events,'spark',`${HEROES[a.hero].name} · ${CARDS[a.card].name} ${SPARK_EFFECTS[picked.spark].name}`,{hero:a.hero,card:a.card,spark:picked.spark});}s.upgradeOffer=null;if(s.phase==='refine')s.phase=o.returnPhase;saveCheckpoint(s);emit(events,'upgrade',`${CARDS[a.card].name} · 강화 ${a.branch}`,{hero:a.hero,card:a.card});break;
   }
   case 'epiphany':case 'skipEpiphany':{
    const o=s.epiphanyOffer;if(!o)reject('정할 번뜩임이 없습니다.');
@@ -1176,7 +1180,7 @@ function perform(s,a,events){
    const tutorial=!s.collection.tutorialDone,runs=(s.collection.runs||0)+1;
    if(!tutorial){const error=formationError(s,a.party);if(error)reject(error);}
    // 원정 난수 = 시드 + 원정 회차. 같은 시드의 같은 회차는 같은 지도와 같은 난수로 시작한다.
-   freshRun(s,{tutorial,seed:Number.isFinite(a.seed)?a.seed:isSeed(s.collection.seed)?expeditionSeed(s.collection.seed,runs):undefined});s.collection.runs=runs;if(!tutorial)deploy(s,a.party);s.runActive=true;if(tutorial&&a.prologue){s.phase='prologue';s.prologueLine=0;}else enterNode(s,events);emit(events,'newExpedition',tutorial?'새 원정을 시작합니다.':`${s.party.map(id=>HEROES[id].name).join(' · ')} 출전. 새 원정을 시작합니다.`);break;
+   freshRun(s,{tutorial,seed:Number.isFinite(a.seed)?a.seed:isSeed(s.collection.seed)?expeditionSeed(s.collection.seed,runs):undefined});s.collection.runs=runs;s.veteran=!tutorial&&isVeteran(s.collection);if(!tutorial)deploy(s,a.party);s.runActive=true;if(tutorial&&a.prologue){s.phase='prologue';s.prologueLine=0;}else enterNode(s,events);emit(events,'newExpedition',tutorial?'새 원정을 시작합니다.':`${s.party.map(id=>HEROES[id].name).join(' · ')} 출전. ${s.veteran?'심화 원정을 시작합니다. 적이 더 단단하고 매섭습니다.':'새 원정을 시작합니다.'}`);break;
   }
   case 'resumeExpedition':{
    if(s.phase!=='lobby')reject('로비에서 원정으로 출발할 수 있습니다.');if(!s.runActive)reject('진행 중인 원정이 없습니다. 새 원정을 시작하세요.');

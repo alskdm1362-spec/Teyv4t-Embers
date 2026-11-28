@@ -3,7 +3,7 @@
  "sampleRate": 24000,
  "channels": 1,
  "encoding": "PCM signed 16-bit little endian WAV",
- "provenance": "Original DSP waveforms for the base set; v0.35 adds user-supplied effects (source noted per asset), trimmed and level-matched. v0.38 adds Lumina SFX (LuminaBench/lumina-sfx v1.5, royalty-free in-game use, no audio credit required; collection redistribution not permitted) renders; recipe and seed noted per asset.",
+ "provenance": "Original DSP waveforms for the base set; v0.35 adds user-supplied effects (source noted per asset), trimmed and level-matched. v0.38 adds Lumina SFX (LuminaBench/lumina-sfx v1.5, royalty-free in-game use, no audio credit required; collection redistribution not permitted) renders; recipe and seed noted per asset. v0.45 removes the synthesized resource and card_discard cues; card_slide and windup are cut from Lumina renders already in the set.",
  "references": [
   "https://kenney.nl/assets/impact-sounds",
   "https://kenney.nl/assets/rpg-audio",
@@ -180,24 +180,6 @@
     "sha256": "c35eea26d3e25a3918c6b25b3745d96d4ea74a83f09ae9b6c72401fcb591310e"
    }
   ],
-  "card_discard": [
-   {
-    "src": "assets/audio/sfx/card_discard-1.wav",
-    "duration": 0.145,
-    "peakDbFS": -7.71,
-    "rmsDbFS": -23.0,
-    "bytes": 7004,
-    "sha256": "c881eaea99e24351c734ac5a15a81289967f4b2d82e6ddc498ea03746cdb7a22"
-   },
-   {
-    "src": "assets/audio/sfx/card_discard-2.wav",
-    "duration": 0.145,
-    "peakDbFS": -8.07,
-    "rmsDbFS": -23.0,
-    "bytes": 7004,
-    "sha256": "a17e995a077629eafad02853cec565d929f43ab0ecae0c1624cbe0f0ec87db52"
-   }
-  ],
   "card_morph": [
    {
     "src": "assets/audio/sfx/card_morph.wav",
@@ -206,16 +188,6 @@
     "rmsDbFS": -23.0,
     "bytes": 21644,
     "sha256": "5c6b8ce734db3b6fcb64674ef66cd9f8dd3eeee47bfbbfab5edf1f56c9a5ff6a"
-   }
-  ],
-  "resource": [
-   {
-    "src": "assets/audio/sfx/resource.wav",
-    "duration": 0.3,
-    "peakDbFS": -7.25,
-    "rmsDbFS": -20.5,
-    "bytes": 14444,
-    "sha256": "3109692805622c158eaef6ff4242d3c52d28090c827b68e79811e0af569aca60"
    }
   ],
   "heal": [
@@ -1202,6 +1174,40 @@
     "sha256": "6e32d197347af1f8bcb243d0de31ee173211caf23c4dd76b0e2920b4ce89733d",
     "source": "Lumina SFX v1.5 / distant-blast-roll (seed 104729)",
     "processing": "24 kHz 모노, 앞 무음 제거, RMS 맞춤(피크 -4 dB 제한)"
+   }
+  ],
+  "card_slide": [
+   {
+    "src": "assets/audio/sfx/card_slide-1.wav",
+    "duration": 0.203,
+    "peakDbFS": -11.52,
+    "rmsDbFS": -25.49,
+    "bytes": 9806,
+    "sha256": "3c15a60ffd67467cbf6c69faf8409fd55ced3188ec8db8dbc632428ce8c126b2",
+    "source": "Lumina SFX v1.5 / linen-page-wipe (seed 104729)",
+    "processing": "enemy_cloth-1의 0.07~0.31초 구간, 1.18배속, 앞 12ms·끝 50ms 페이드, 활성 구간 RMS -25 dB(피크 -6 dB 제한)"
+   },
+   {
+    "src": "assets/audio/sfx/card_slide-2.wav",
+    "duration": 0.218,
+    "peakDbFS": -10.15,
+    "rmsDbFS": -25.44,
+    "bytes": 10516,
+    "sha256": "40d613aa4957f6e47ee109b4308cba0bf60b1502df88d2d2892b68e3faf465d3",
+    "source": "Lumina SFX v1.5 / linen-page-wipe (seed 104729)",
+    "processing": "enemy_cloth-2의 0.07~0.31초 구간, 1.1배속, 앞 12ms·끝 50ms 페이드, 활성 구간 RMS -25 dB(피크 -6 dB 제한)"
+   }
+  ],
+  "windup": [
+   {
+    "src": "assets/audio/sfx/windup.wav",
+    "duration": 0.325,
+    "peakDbFS": -6.0,
+    "rmsDbFS": -27.82,
+    "bytes": 15644,
+    "sha256": "bfcfcc3470501955259994b324507bef7b226061ea605493babd859206615135",
+    "source": "Lumina SFX v1.5 / rotary-selector-crosses-one-stop (seed 104729)",
+    "processing": "roulette_tick 세 조각을 0·85·155·215ms에 차례로 놓고 점점 크게, 피크 -6 dB, 끝 30ms 페이드"
    }
   ]
  }

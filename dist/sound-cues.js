@@ -26,3 +26,8 @@ export function prologueCue(lines,index){const line=lines[index],prev=lines[inde
  if(line.scene==='radio'&&line.noise)return prev?.scene==='radio'?{key:'radio_noise',gain:.8,ui:true}:{key:'radio_glitch',gain:.85,ui:true};
  if(prev?.scene==='radio'&&line.scene!=='radio')return {key:'radio_release',gain:.8,ui:true};
  return null;}
+// v0.45: 합성음이던 resource(행동력·버프)와 card_discard(카드가 손을 떠날 때)를 뺐다. 그 자리는 녹음에서 잘라 낸 소리가 맡는다.
+// 야호다의 행동력은 태엽 감는 소리(windup), 다른 전투원의 행동력 회복은 빛(recover), 공격 준비는 빛(spark).
+export function resourceCue(owner){return owner==='jahoda'?{key:'windup',gain:.9}:{key:'recover',gain:.4};}
+export const FOCUS_CUE=Object.freeze({key:'spark',gain:.4});
+export function cardLeaveCue(played){return {key:'card_slide',gain:played?.5:.75,ui:true};}
