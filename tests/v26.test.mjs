@@ -29,8 +29,8 @@ test('camp allows exactly one choice; a talk lowers one hero by 30 without clear
  const broken=qaFixture('care');broken.phase='camp';broken.campActions=[];go(broken,{type:'camp',choice:'calm',hero:'lohen'});assert.ok(broken.heroes.lohen.breakdown);
 });
 
-test('a won battle offers three distinct party cards; picking adds one copy, skipping adds none, offers survive saves',()=>{
- const s=qaFixture('battle');for(const e of s.battle.enemies){e.hp=1;e.echo=true;e.ward=0;e.hitWard=0;}
+test('a won elite battle offers three distinct party cards; picking adds one copy, skipping adds none, offers survive saves',()=>{
+ const s=qaFixture('battle');s.mode='challenge';for(const e of s.battle.enemies){e.hp=1;e.echo=true;e.ward=0;e.hitWard=0;}
  for(let i=0;i<8&&s.phase==='battle';i++){const c=s.battle.hand.find(c=>CARDS[c.key].type==='attack');if(!c)break;act(s,{type:'play',uid:c.uid,target:s.battle.enemies.find(e=>e.hp>0)?.id});}
  assert.equal(s.phase,'reward');const offer=s.lastReward.cardOffer;assert.equal(offer.candidates.length,3);
  assert.equal(new Set(offer.candidates.map(c=>c.owner+c.key)).size,3);assert.ok(offer.candidates.every(c=>s.party.includes(c.owner)&&REWARD_POOL[c.owner].includes(c.key)));

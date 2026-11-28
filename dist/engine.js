@@ -215,7 +215,7 @@ export function tutorialBlocked(s,a){
   if(a.type==='ultimate')return '필살기는 튜토리얼을 마친 뒤 사용할 수 있습니다.';
   if(a.type==='support'&&!(t.step==='partner-use'&&a.hero==='lohen'||t.step==='free'&&t.chapter===2))return '파트너 안내 순서에서 바르카의 카드를 선택하세요.';
   if(a.type==='play'&&!['attack-use','defense-use','free'].includes(t.step))return '강조된 안내부터 확인하세요.';
-  if(a.type==='play'&&t.step!=='free'){const c=s.battle.hand.find(c=>c.uid===a.uid),key=t.step==='attack-use'?'l_pierce':'l_guard';if(c?.key!==key)return '안내 중인 카드를 사용하세요.';}
+  if(a.type==='play'&&t.step!=='free'){const c=s.battle.hand.find(c=>c.uid===a.uid),key=t.step==='attack-use'?'l_strike':'l_guard';if(c?.key!==key)return '안내 중인 카드를 사용하세요.';}
   if(a.type==='endTurn'&&!['end-turn','free'].includes(t.step))return '공격 카드와 방어 카드를 먼저 사용하세요.';
  }
  return '';
@@ -335,7 +335,7 @@ function beginBattle(s,kinds,events){
  for(const id of s.party){const item=EQUIPMENT[s.heroes[id].equipment.accessory];if(item?.startShield)addShield(s,id,item.startShield,events,{label:`${item.name} · 보호막`});}
  if(teaching){s.tutorial.chapter=s.node===0?1:2;s.tutorial.step=s.node===0?'cost':'partner-select';if(s.node===2){s.support=Math.max(2,s.support);for(const e of s.battle.enemies)e.hp=e.maxHp=22*ENEMY_HP_SCALE;}}
  if(teaching&&s.node===0){
-  for(const [index,key] of ['l_pierce','l_guard','l_strike','l_strike','l_strike'].entries()){
+  for(const [index,key] of ['l_strike','l_strike','l_guard','l_pierce'].entries()){
    const at=s.battle.draw.findIndex(c=>c.key===key);
    const c=at<0?makeCard(s,'lohen',key,'lesson-'+index):s.battle.draw.splice(at,1)[0];
    s.battle.hand.push(c);emit(events,'draw','훈련 카드를 받았습니다.',{uid:c.uid,hero:c.owner});
@@ -424,7 +424,7 @@ const FULL_OPENING={0:['hound','wanderer'],2:['wanderer','wanderer','hound']};
 export function saveEntries(s,hero){return s.collection.saveData?.[hero]||[];}
 function defeat(s,events){if(s.mode==='raid'&&s.raidRun){settleRaid(s,events,'defeat');return;}s.phase='defeat';emit(events,'defeat','더는 전선을 유지할 수 없습니다. 시간의 흐름이 흔들립니다.');}
 function damageEnemy(s,e,amount,owner,events,extraWard=0,opts={}){
- if(!e||e.hp<=0)return;const st=heroStats(owner),atk=opts.base??(HEROES[owner]?(opts.stat==='def'?st.def:st.atk+(opts.atkAdd||0)):100),crit=!!HEROES[owner]&&!s.battle?.forecast&&!s.battle?.noCrit&&random(s)<st.cr+(opts.crBonus||0);
+ if(!e||e.hp<=0)return;const st=heroStats(owner),atk=opts.base??(HEROES[owner]?(opts.stat==='def'?st.def:st.atk)+(opts.atkAdd||0):100),crit=!!HEROES[owner]&&!s.battle?.forecast&&!s.battle?.noCrit&&random(s)<st.cr+(opts.crBonus||0);
  let value=Math.max(0,Math.round(amount*atk*ATK_PER_POINT*(1+(opts.inc||0))*(crit?st.cd:1)*defMitigation((e.def||0)*(opts.defMul??1))*(1+CRACK_PER_STACK*Math.min(CRACK_MAX,e.crack||0))));extraWard=Math.round(extraWard*atk*ATK_PER_POINT);
  if(s.mode==='raid'&&e.kind==='keeper'&&owner){if(e.observed===owner)e.observedCount++;else{e.observed=owner;e.observedCount=1;}if(e.observedCount>=3)value=Math.ceil(value*.7);}
  if(e.hitWard>0&&!opts.pierceWard){e.hitWard--;value=Math.max(1,Math.floor(value*.35));if(!e.hitWard){e.stun=1;emit(events,'break',`${e.name}의 장막이 벗겨집니다.`,{enemy:e.id});}}
@@ -445,7 +445,7 @@ function checkVictory(s,events){
  if(s.phase!=='battle'||livingEnemies(s).length)return;for(const h of Object.values(s.heroes))h.scar=0;
  if(s.mode==='raid'&&s.raidRun){settleRaid(s,events,'victory');return;}
  const reward=12+(s.party.includes('jahoda')?4:0)+(s.mode==='challenge'?8:0);s.battlesWon++;s.support=Math.min(6,s.support+1);
- const elite=currentNode(s).type==='elite'||s.mode==='challenge',loot=s.tutorial?.active?{}:rollLoot(s,elite);s.phase='reward';s.lastReward={gold:reward+(elite?12:0),xp:10,pending:true,...loot,cardOffer:s.tutorial?.active?null:makeCardOffer(s,elite?'elite':'battle','travel')};emit(events,'victory',`전투 승리 · 보급품을 수령하거나 넘어갈 수 있습니다.`);if(s.tutorial?.active){settleReward(s,false,events);s.node=s.tutorial.chapter===1?1:3;s.selectedStage=null;s.battle=null;s.tutorial.step='recruit';enterNode(s,events);}
+ const elite=currentNode(s).type==='elite'||s.mode==='challenge',loot=s.tutorial?.active?{}:rollLoot(s,elite);s.phase='reward';s.lastReward={gold:reward+(elite?12:0),xp:10,pending:true,...loot};emit(events,'victory',`전투 승리 · 보급품을 수령하거나 넘어갈 수 있습니다.`);if(s.tutorial?.active){settleReward(s,false,events);s.node=s.tutorial.chapter===1?1:3;s.selectedStage=null;s.battle=null;s.tutorial.step='recruit';enterNode(s,events);}
 }
 function attackBonus(s,id){const h=s.heroes[id],item=EQUIPMENT[h.equipment.weapon];let value=(h.level-1)*2+(item?.attack||0)+(h.buffs.firstAttack?(item?.firstAttack||0):0);value=Math.floor(value*armEffectRate(h));return value;}
 function pushUndo(s){
@@ -530,7 +530,7 @@ function play(s,a,events){
  }
  // The UI opens the choice at once; engine callers may resolve it later. One offer is pending at a time.
  if(c.epiphany&&!info.breakdown&&!view.blind&&!s.epiphanyOffer){delete c.epiphany;if(!s.heroes[c.owner].upgrades[key]){s.epiphanyOffer=makeEpiphanyOffer(s,c.owner,key);emit(events,'epiphany',`${HEROES[c.owner].name} · ${CARDS[key].name} 번뜩임`,{hero:c.owner,card:key});}}
- if(s.tutorial?.active){if(s.tutorial.step==='attack-use')s.tutorial.step='defense-select';else if(s.tutorial.step==='defense-use')s.tutorial.step='end-turn';}
+ if(s.tutorial?.active){if(s.tutorial.step==='attack-use'){s.tutorial.attacks=(s.tutorial.attacks||0)+1;s.tutorial.step=s.tutorial.attacks<2&&s.battle.hand.some(c=>c.key==='l_strike')&&livingEnemies(s).length?'attack-select':'defense-select';}else if(s.tutorial.step==='defense-use')s.tutorial.step='end-turn';}
  if(b.spent>=3&&!b.supportCharged){s.support=Math.min(6,s.support+1);b.supportCharged=true;}
  if(!info.breakdown&&s.phase==='battle')chainTriggers(s,c,info,events);
  if(s.hp<=0)defeat(s,events);else{plans(s);checkVictory(s,events);}
@@ -576,23 +576,27 @@ function dmgInc(s,id,info){const h=s.heroes[id],b=s.battle,item=EQUIPMENT[h.equi
 function kinichMode(b,m){return !!b&&(b.bothModes||(b.kmode||'chase')===m);}
 function addTracks(s,n,events){const b=s.battle,before=b.tracks||0;b.tracks=Math.max(0,Math.min(10,before+n));if(b.tracks!==before)emit(events,'track',`추적흔 ${b.tracks}`,{hero:'kinich',amount:b.tracks});}
 function lastTarget(s){const live=livingEnemies(s);return live.find(e=>e.id===s.battle.lastTarget)||live[0]||null;}
-function giveShield(s,owner,ids,pct,events,label=''){ids=ids.filter(id=>s.party.includes(id)&&!s.heroes[id].retired);if(!ids.length||pct<=0)return 0;const each=Math.max(1,Math.round(heroStats(owner).def*pct/100));for(const id of ids)s.heroes[id].shield=(s.heroes[id].shield||0)+each;syncShield(s);emit(events,'shield',`${label||(HEROES[owner]?.name||'')+' 보호막'} +${each}${ids.length>1?' · 파티 전원':''}`,{hero:owner,amount:each*ids.length,each,targets:ids});if(ids.includes('cyno'))verdictHook(s,'cynoShield',events);return each;}
+function giveShield(s,owner,ids,pct,events,label='',basis='def'){ids=ids.filter(id=>s.party.includes(id)&&!s.heroes[id].retired);if(!ids.length||pct<=0)return 0;const st=heroStats(owner),each=Math.max(1,Math.round((basis==='atk'?st.atk:st.def)*pct/100));for(const id of ids)s.heroes[id].shield=(s.heroes[id].shield||0)+each;syncShield(s);emit(events,'shield',`${label||(HEROES[owner]?.name||'')+' 보호막'} +${each}${ids.length>1?' · 파티 전원':''}`,{hero:owner,amount:each*ids.length,each,targets:ids});if(ids.includes('cyno'))verdictHook(s,'cynoShield',events);return each;}
 function gainAp(s,owner,n,events){const b=s.battle;if(n>0){b.ap=Math.min(6,b.ap+n);b.apRestored=true;emit(events,'resource',`행동력 +${n}`,{hero:owner,amount:n});verdictHook(s,'apGain',events);if(owner==='jahoda'&&active(s).includes('jahoda')){const e=[...livingEnemies(s)].sort((x,y)=>y.hp-x.hp)[0];if(e)addCrack(e,1,events);}}else b.ap=Math.max(0,b.ap+n);}
 function drawN(s,n,events){const b=s.battle,before=new Set(b.hand.map(c=>c.uid));if(n>0)draw(s,n,events);const drawn=b.hand.filter(c=>!before.has(c.uid));b.drawnThisTurn=(b.drawnThisTurn||0)+drawn.length;if(drawn.length)verdictHook(s,'abilityDraw',events);return drawn;}
-function createCard(s,owner,key,events,o={}){const b=s.battle;if(!CARDS[key])return null;if(key==='l_frost'&&!o.force&&b.hand.filter(c=>c.key==='l_frost').length>=3)return null;if(!o.force&&b.hand.length>=HAND_LIMIT)return null;
- b.genSeq=(b.genSeq||0)+1;const c={owner,key,uid:`gen-${key}-${b.turn}-${b.genSeq}`,gen:true};if(o.retain)c.keepRetain=true;bindBlind(s,c,true);b.hand.push(c);emit(events,'createCard',`${CARDS[key].name} 생성`,{hero:owner,uid:c.uid});return c;}
+function createCard(s,owner,key,events,o={}){const b=s.battle;if(!CARDS[key])return null;if(o.to!=='draw'&&!o.force&&b.hand.length>=HAND_LIMIT)return null;
+ b.genSeq=(b.genSeq||0)+1;const c={owner,key,uid:`gen-${key}-${b.turn}-${b.genSeq}`,gen:true};if(o.retain)c.keepRetain=true;
+ // v0.43: 'draw' shuffles the new card into the draw pile instead of the hand.
+ if(o.to==='draw'){b.draw.splice(Math.floor(random(s)*(b.draw.length+1)),0,c);emit(events,'createCard',`${CARDS[key].name} · 뽑을 카드 더미에 추가`,{hero:owner,uid:c.uid,pile:'draw'});return c;}
+ bindBlind(s,c,true);b.hand.push(c);emit(events,'createCard',`${CARDS[key].name} 생성`,{hero:owner,uid:c.uid});return c;}
 // A card leaves the hand without being played. Returns 'frost' for 서리 파편 so callers can batch the follow-up.
 function discardCard(s,c,events,o={}){const b=s.battle;b.discardedThisTurn=(b.discardedThisTurn||0)+1;delete c.retained;delete c.initiative;const view=cardInfo(s,c),info=view?.actual||view;
  emit(events,'discard',`${CARDS[c.key]?.name||'카드'} 버림`,{uid:c.uid,hero:c.owner});
  if(!VERDICT_KEYS.includes(c.key))verdictHook(s,'abilityDiscard',events);
- if(c.key==='l_frost'){b.exhaust.push(c);return 'frost';}
+ if(c.key==='l_frost'){b.discard.push(c);return 'frost';}
  if(c.parts){b.discard.push(...c.parts);return 'ok';}
  if(o.toTop)b.draw.push(c);else if(o.toBottom)b.draw.unshift(c);else if(o.returnShards&&info?.shard&&b.hand.length<HAND_LIMIT)b.hand.push(c);else toDiscard(s,c,events);
  if(info?.onDiscard&&!info.breakdown&&livingEnemies(s).length)runOps(s,{c,info,owner:c.owner,h:s.heroes[c.owner],target:null,rate:info.injuryRate||1,mark:events.length,followUp:true,apSpent:0},info.onDiscard,events);
  return 'ok';}
-function frostBurst(s,n,events,o={}){const b=s.battle;if(!n||!livingEnemies(s).length)return;const aoe=!!o.aoe||n>=3,pct=30+(o.pct||0)+(b.frostBoost||0),h=s.heroes.lohen;
+export const FROST_PCT=120;
+function frostBurst(s,n,events,o={}){const b=s.battle;if(!n||!livingEnemies(s).length)return;const aoe=!!o.aoe||n>=3,pct=FROST_PCT+(o.pct||0)+(b.frostBoost||0),h=s.heroes.lohen;
  emit(events,'frost',`서리 파편 ${n}장 · 추가공격${aoe?' (전체)':''}`,{hero:'lohen',amount:n});
- for(let i=0;i<n;i++){const targets=aoe?[...livingEnemies(s)]:[lastTarget(s)].filter(Boolean);for(const e of targets)damageEnemy(s,e,pct*PT,'lohen',events,0,{inc:levelInc(h)+(aoe?0:.3)});}}
+ for(let i=0;i<n;i++){const targets=aoe?[...livingEnemies(s)]:[lastTarget(s)].filter(Boolean);for(const e of targets)damageEnemy(s,e,pct*PT,'lohen',events,0,{inc:levelInc(h)});}}
 function lynetteStrike(s,events){const b=s.battle;if(b.lynetteUsed||!active(s).includes('lyney')||!livingEnemies(s).length)return;b.lynetteUsed=true;emit(events,'assist','리넷 · 깜짝 조수',{hero:'lyney'});for(const e of [...livingEnemies(s)])damageEnemy(s,e,20*PT,'lyney',events,0,{inc:levelInc(s.heroes.lyney)});}
 function durinAssist(s,c,events){const b=s.battle;if(c.owner==='durin'||b.forecast||!active(s).includes('durin')||s.heroes.durin.breakdown||!livingEnemies(s).length)return;
  if((b.assists||0)>=3+(b.assistCap||0)||random(s)>=.5+(b.assistChance||0))return;b.assists=(b.assists||0)+1;const strong=!!b.solarReady;delete b.solarReady;emit(events,'assist',`두린 · 협공${strong?' (태양화)':''}`,{hero:'durin'});
@@ -639,14 +643,14 @@ function tryCombine(s,events){const b=s.battle;if(!verdictLive(s)||b.chooseDisca
 function fixedDamage(s,e,n,owner,events){if(!e||e.hp<=0||n<=0)return;e.hp=Math.max(0,e.hp-n);emit(events,'damage',`${e.name}에게 고정 피해 ${n}`,{hero:owner,enemy:e.id,amount:n,crit:false,fixed:true});if(e.hp===0)emit(events,'kill',`${e.name} 제압`,{enemy:e.id});plans(s);}
 export {VERDICT_TEXT};
 function startDiscard(s,ctx,o,events){const b=s.battle,eligible=b.hand.filter(c=>o.filter!=='nonShard'||!shardInfo(s,c)?.shard),n=Math.min(o.n||1,eligible.length);
- b.discardCtx={owner:ctx.owner,filter:o.filter||null,optional:!!o.optional,allyAp:o.allyAp||0,toTop:!!o.toTop,toBottom:!!o.toBottom,returnShards:!!o.returnShards,thenDrawEqual:!!o.thenDrawEqual,extraDraw:o.extraDraw||0,apAt:o.apAt||0,then:o.then||null,count:0};
+ b.discardCtx={owner:ctx.owner,filter:o.filter||null,optional:!!o.optional,allyAp:o.allyAp||0,toTop:!!o.toTop,toBottom:!!o.toBottom,returnShards:!!o.returnShards,thenDrawEqual:!!o.thenDrawEqual,createEqual:o.createEqual||null,createTimes:o.createTimes||1,extraDraw:o.extraDraw||0,apAt:o.apAt||0,then:o.then||null,count:0};
  b.chooseDiscard=n;if(!n)finishDiscard(s,events);}
 function finishDiscard(s,events){const b=s.battle,d=b.discardCtx;b.chooseDiscard=0;delete b.discardCtx;if(!d)return;
  if(d.count>0&&d.owner==='lyney')lynetteStrike(s,events);
- if(d.thenDrawEqual&&d.count>0)drawN(s,d.count+d.extraDraw,events);if(d.apAt&&d.count>=d.apAt)gainAp(s,d.owner,1,events);
+ if(d.thenDrawEqual&&d.count>0)drawN(s,d.count+d.extraDraw,events);if(d.createEqual&&d.count>0)for(let i=0;i<d.count*d.createTimes;i++)createCard(s,CARDS[d.createEqual].owner,d.createEqual,events);if(d.apAt&&d.count>=d.apAt)gainAp(s,d.owner,1,events);
  if(d.then)runOps(s,{c:{owner:d.owner,key:'',uid:'after-discard'},info:{},owner:d.owner,h:s.heroes[d.owner],target:null,rate:1,mark:events.length,apSpent:0},d.then,events);
  tryCombine(s,events);}
-function opCond(s,ctx,cond){const b=s.battle;if(cond==='frostInHand2')return b.hand.filter(c=>c.key==='l_frost').length>=2;if(cond==='track5')return (b.tracks||0)>=5;if(cond==='aimTarget')return !!ctx.target?.aim;return false;}
+function opCond(s,ctx,cond){const b=s.battle;if(cond==='frostInHand2')return b.hand.filter(c=>c.key==='l_frost').length>=2;if(cond==='frostInHand1')return b.hand.some(c=>c.key==='l_frost');if(cond==='track5')return (b.tracks||0)>=5;if(cond==='aimTarget')return !!ctx.target?.aim;return false;}
 function runOps(s,ctx,ops,events){
  const b=s.battle,{c,info,h}=ctx,key=info?.effectiveKey||c?.key;
  for(const o of ops||[]){
@@ -657,7 +661,7 @@ function runOps(s,ctx,ops,events){
     if(o.retainPct&&c.retained)pct+=o.retainPct;if(o.perRetain)pct+=o.perRetain*Math.min(o.perMax||9,c.retained||0);
     if(o.perUse)pct+=o.perUse*Math.min(o.perMax||9,b.useCount?.[key]||0);
     if(o.perGraveAttack)pct+=o.perGraveAttack*Math.min(o.perMax||9,b.discard.filter(x=>x.owner===ctx.owner&&x.uid!==c.uid&&CARDS[x.key]?.type==='attack').length);
-    if(o.perHand)pct+=o.perHand*b.hand.length;if(o.perDrawn)pct+=o.perDrawn*(b.drawnThisTurn||0);
+    if(o.perHand)pct+=o.perHand*b.hand.length;if(o.perFrost)pct+=o.perFrost*b.hand.filter(x=>x.key==='l_frost').length;if(o.perDrawn)pct+=o.perDrawn*(b.drawnThisTurn||0);
     if(o.chainGrow){b.chainGrow??={};pct+=o.chainGrow*Math.min(o.perMax||9,b.chainGrow[c.uid]||0);b.chainGrow[c.uid]=(b.chainGrow[c.uid]||0)+1;}
     if(o.perTrack){pct+=o.perTrack*tracks;used=o.trackUse==='half'?Math.ceil(tracks/2):o.trackUse==='none'?0:tracks;}
     if(o.perTrackBonus)pct+=o.perTrackBonus*tracks;
@@ -669,7 +673,7 @@ function runOps(s,ctx,ops,events){
     if(o.ifShield&&(h.shield||0)>0)opts.inc+=o.ifShield/100;
     if(o.basis==='def')opts.stat='def';
     if(o.basis==='shield'){const sh=h.shield||0;opts.base=sh;h.shield=Math.round(sh*(o.keepShield||0));syncShield(s);}
-    else if(h.buffs?.atkBonus&&o.basis!=='def')opts.atkAdd=h.buffs.atkBonus;
+    else if(h.buffs?.atkBonus)opts.atkAdd=h.buffs.atkBonus;
     if(ctx.owner==='kinich'&&kinichMode(b,'crush')){opts.defMul=.7;opts.wardMul=2;}
     if(o.pierceWard)opts.pierceWard=true;
     for(let i=0;i<hits&&s.phase==='battle';i++){
@@ -685,13 +689,13 @@ function runOps(s,ctx,ops,events){
     break;}
    case 'shield':{
     let pct=o.pct+(o.retainPct&&c.retained?o.retainPct:0)+(o.perHand?o.perHand*b.hand.length:0);pct*=(ctx.rate||1)*(1+levelInc(h)+(h.buffs.awaken?.3:0)+(info?.spark==='ember_bastion'?.5:0));
-    const ids=o.who==='party'?active(s):[ctx.owner];giveShield(s,ctx.owner,ids,pct,events);
+    const ids=o.who==='party'?active(s):[ctx.owner];giveShield(s,ctx.owner,ids,pct,events,'',o.basis);
     if(o.scarDouble){const top=[...active(s)].sort((x,y)=>(s.heroes[y].scar||0)-(s.heroes[x].scar||0))[0];if(top&&(s.heroes[top].scar||0)>0)giveShield(s,ctx.owner,[top],pct,events,'상흔이 깊은 동료 보호막');}
     break;}
    case 'create':{
     if(o.battleCap){b.createCount??={};if((b.createCount[key]||0)>=o.battleCap)break;b.createCount[key]=(b.createCount[key]||0)+1;}
     let n=o.n||1;if(ctx.owner==='lyney'&&CARDS[o.card]?.generated&&!b.forecast&&random(s)<.3)n++;
-    for(let i=0;i<n;i++)createCard(s,CARDS[o.card].owner,o.card,events,{force:o.force,retain:o.retain});break;}
+    for(let i=0;i<n;i++)createCard(s,CARDS[o.card].owner,o.card,events,{force:o.force,retain:o.retain,to:o.to});break;}
    case 'draw':{const drawn=drawN(s,o.n||1,events);
     if(o.bonusIfGenerated&&drawn.some(x=>x.gen||CARDS[x.key]?.generated))drawN(s,o.bonusIfGenerated,events);
     if(o.discardNonShard){let frost=0;for(const x of drawn)if(!shardInfo(s,x)?.shard){const at=b.hand.indexOf(x);if(at>=0){b.hand.splice(at,1);if(discardCard(s,x,events)==='frost')frost++;}}if(frost)frostBurst(s,frost,events);}
@@ -712,7 +716,9 @@ function runOps(s,ctx,ops,events){
    case 'frostBoost':b.frostBoost=(b.frostBoost||0)+o.pct;break;
    case 'ifKill':runOps(s,ctx,events.slice(ctx.mark).some(x=>x.type==='kill')?o.ops:o.else,events);break;
    case 'if':if(opCond(s,ctx,o.cond))runOps(s,ctx,o.ops,events);break;
-   case 'shatter':{const fr=b.hand.filter(x=>x.key==='l_frost');if(!fr.length)break;b.hand=b.hand.filter(x=>x.key!=='l_frost');for(const x of fr){b.exhaust.push(x);emit(events,'discard','서리 파편 버림',{uid:x.uid,hero:x.owner});}b.discardedThisTurn=(b.discardedThisTurn||0)+fr.length;frostBurst(s,fr.length,events,{pct:o.pct,aoe:o.aoe});if(o.drawEach)drawN(s,fr.length,events);break;}
+   case 'shatter':{const fr=b.hand.filter(x=>x.key==='l_frost');if(!fr.length)break;b.hand=b.hand.filter(x=>x.key!=='l_frost');for(const x of fr){delete x.retained;b.discard.push(x);emit(events,'discard','서리 파편 버림',{uid:x.uid,hero:x.owner});}b.discardedThisTurn=(b.discardedThisTurn||0)+fr.length;frostBurst(s,fr.length,events,{pct:o.pct,aoe:o.aoe});if(o.drawEach)drawN(s,fr.length,events);break;}
+   case 'frostSpend':{const fr=b.hand.filter(x=>x.key==='l_frost').slice(0,o.n||1);if(!fr.length)break;b.hand=b.hand.filter(x=>!fr.includes(x));let n=0;for(const x of fr)if(discardCard(s,x,events)==='frost')n++;frostBurst(s,n,events);for(let i=0;i<(o.each?fr.length:1)&&s.phase==='battle';i++)runOps(s,ctx,o.ops,events);break;}
+   case 'hunt':{const keys=o.both||b.bothModes?['k_shot','k_cannon']:[(b.kmode||'chase')==='chase'?'k_shot':'k_cannon'];for(let i=0;i<(o.n||1);i++)for(const k of keys)createCard(s,'kinich',k,events,{to:o.to});break;}
    case 'javelin':{const n=Math.min(o.max,b.discardedThisTurn||0);let made=0;for(let i=0;i<n;i++)if(createCard(s,'lohen','l_frost',events))made++;if(o.drawHalf)drawN(s,Math.floor(n/2),events);break;}
    case 'costNext':b.costNext=(b.costNext||0)+(o.count||1);break;
    case 'assistBoost':b.assistChance=(b.assistChance||0)+(o.chance||0);b.assistCap=(b.assistCap||0)+(o.cap||0);break;
@@ -751,7 +757,7 @@ function cardInfoV2(s,c,h,key,blind){
  if(!form.xCost){if(c.initiative&&keywords.includes('initiative'))cost=Math.max(0,cost-1);if(sparkId==='ember_cost')cost=Math.max(0,cost-1);if(b?.costNext>0&&cost>0){cost--;discounted=true;}}
  const first=form.ops.find(o=>o.op==='dmg')||form.ops.find(o=>o.op==='shield'),st=heroStats(c.owner),dp=first?.op==='dmg'?((first.pct||0)+(first.perTrack||0)*tracks+(first.judgment?first.perAp*(b?.ap||0)+first.perShard*(c.shards||0)+(c.coef||0):0))*(first.hits||1):0;
  const amount=first?Math.round((first.op==='dmg'?dp*9/100:first.pct*7/200)*rate):1;
- const numbers=first?.op==='dmg'&&!first.basis?{damage:Math.round(dp*st.atk/100*rate),crit:st.cr,critDamage:Math.round(dp*st.atk/100*rate*st.cd)}:first?.op==='shield'?{shield:Math.round(first.pct*st.def/100*rate),party:first.who==='party'}:null;
+ const numbers=first?.op==='dmg'&&!first.basis?{damage:Math.round(dp*st.atk/100*rate),crit:st.cr,critDamage:Math.round(dp*st.atk/100*rate*st.cd)}:first?.op==='shield'?{shield:Math.round(first.pct*(first.basis==='atk'?st.atk:st.def)/100*rate),party:first.who==='party'}:null;
  let desc=(keywords.length?keywordLine(keywords)+'. ':'')+form.text;if(c.parts)desc+=` 지금 쓰면 피해 ${Math.round(dp)}% (편린 ${c.shards}${c.coef?`, 계수 +${c.coef}%`:''}).`;if(rate<1)desc+=` (팔 결손: 효과 ${Math.round(rate*100)}%)`;if(armTax)desc+=' (팔 부상: 비용 +1)';if(sparkInfo)desc+=' '+sparkInfo.desc;
  const actual={...form,name:base.name,title:spec?.title||null,amount,numbers,keywords,cost:c.epiphany&&!blind?0:cost,baseCost:cost,discounted,epiphany:!!c.epiphany&&!blind,desc,effects:{},exhaust:keywords.includes('exhaust'),upgraded:!!branch,branch,spark:sparkId,sparkName:sparkInfo?.name||null,effectiveKey:key,injuryRate:rate,blurred:isBlurred(s,c),armTax,v2:true};
  if(form.xCost)actual.displayCost='X';
@@ -808,7 +814,9 @@ function ultimate(s,a,events){
  if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<3)reject('필살기는 지원 게이지 3이 필요합니다.');
  const target=livingEnemies(s).find(e=>e.id===a.target);if(['lohen','cyno'].includes(id)&&!target)reject('필살기로 공격할 적을 선택하세요.');
  pushUndo(s);s.support-=3;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
- if(id==='lohen')damageEnemy(s,target,34,id,events,10);
+ if(id==='lohen'){ // v0.43: 뽑을 더미와 버린 더미의 서리 파편을 모두 손으로 모은 뒤 600%.
+  let got=0;for(const pile of ['draw','discard']){const keep=[];for(const c of b[pile]){if(c.key==='l_frost'&&b.hand.length<HAND_LIMIT){bindBlind(s,c,true);b.hand.push(c);got++;emit(events,'createCard','서리 파편 · 손으로',{hero:'lohen',uid:c.uid});}else keep.push(c);}b[pile]=keep;}
+  if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,600*PT,id,events,10);}
  if(id==='durin')for(const e of [...livingEnemies(s)])damageEnemy(s,e,22,id,events);
  if(id==='illuga'){addShield(s,id,25,events,{party:true,label:'일루가 필살기 · 보호막'});for(const ally of active(s)){const ah=s.heroes[ally];ah.buffs.reflect=Math.max(ah.buffs.reflect||0,12);ah.buffs.reflectBy='illuga';}emit(events,'reflectReady','파티 전원 · 되비춤 준비',{hero:id});}
  if(id==='jahoda'){b.ap=Math.min(6,b.ap+2);draw(s,Math.max(0,2-[h.body.leftArm,h.body.rightArm].filter(n=>n===3).length),events);emit(events,'resource','행동력 +2 · 카드 드로우',{hero:id});}
@@ -921,7 +929,9 @@ export function makeUpgradeOffer(s,source='event',returnPhase='reward'){
  return candidates.length?{id:`${source}-${s.node}-${s.rng}`,source,returnPhase,candidates}:null;
 }
 function gearDrop(s,elite=false){const keys=Object.keys(EQUIPMENT).filter(key=>(EQUIPMENT[key].rarity==='elite')===elite);return choose(s,keys);}
-export function rollLoot(s,elite=false){return {elite,equipment:random(s)<(elite?LOOT_RULES.eliteEquipment:LOOT_RULES.normalEquipment)?[gearDrop(s,elite&&random(s)<LOOT_RULES.eliteRarity)]:[],upgradeOffer:random(s)<(elite?LOOT_RULES.eliteUpgrade:LOOT_RULES.normalUpgrade)?makeUpgradeOffer(s,elite?'elite':'loot','travel'):null};}
+export function rollLoot(s,elite=false){return {elite,equipment:random(s)<(elite?LOOT_RULES.eliteEquipment:LOOT_RULES.normalEquipment)?[gearDrop(s,elite&&random(s)<LOOT_RULES.eliteRarity)]:[],upgradeOffer:random(s)<(elite?LOOT_RULES.eliteUpgrade:LOOT_RULES.normalUpgrade)?makeUpgradeOffer(s,elite?'elite':'loot','travel'):null,
+  // v0.43: a new card is loot too — rolled last so the older rolls keep their order.
+  cardOffer:random(s)<(elite?LOOT_RULES.eliteCard:LOOT_RULES.normalCard)?makeCardOffer(s,elite?'elite':'battle','travel'):null};}
 function returnFromFarm(s){const loc=s.farmReturn||{node:7,mode:'route',selectedStage:null};s.mode=loc.mode;s.node=loc.node;if(loc.lane!==undefined)s.lane=loc.lane;s.selectedStage=loc.selectedStage;s.farmReturn=null;s.phase='base';s.healUsed=false;s.battle=null;s.upgradeOffer=null;}
 function finishRecruit(s,events){s.recruitNotice=null;s.battle=null;if(s.tutorial?.active){s.selectedStage=null;if(s.party.length<3){s.node=2;beginBattle(s,['trainingSlime','trainingSlime'],events);}else{s.tutorial={...s.tutorial,step:'lobby-guide'};s.node=7;enterNode(s,events);}}else{s.phase='reward';s.lastReward=null;}}
 // 튜토리얼의 끝: 거점에서 로비로 갔다가 돌아오면 마친다. 안내를 따르지 않고 길을 떠나도 거기서 마친다.
@@ -949,7 +959,7 @@ function perform(s,a,events){
  const blocked=tutorialBlocked(s,a);if(blocked)reject(blocked);
  switch(a.type){
   case 'tutorialNext':if(!s.tutorial?.active||!['cost','partner-intro','refill'].includes(s.tutorial.step))reject('진행할 안내가 없습니다.');s.tutorial.step=s.tutorial.step==='cost'?'attack-select':s.tutorial.step==='refill'?'free':'partner-select';break;
-  case 'tutorialSelect':{const t=s.tutorial;if(!t?.active)break;if(t.step==='attack-select'&&s.battle?.hand.some(c=>c.uid===a.uid&&c.key==='l_pierce'))t.step='attack-use';else if(t.step==='defense-select'&&s.battle?.hand.some(c=>c.uid===a.uid&&c.key==='l_guard'))t.step='defense-use';else if(t.step==='partner-select'&&a.hero==='lohen'&&a.kind==='support')t.step='partner-use';else reject('안내에 표시된 카드나 바르카를 선택하세요.');break;}
+  case 'tutorialSelect':{const t=s.tutorial;if(!t?.active)break;if(t.step==='attack-select'&&s.battle?.hand.some(c=>c.uid===a.uid&&c.key==='l_strike'))t.step='attack-use';else if(t.step==='defense-select'&&s.battle?.hand.some(c=>c.uid===a.uid&&c.key==='l_guard'))t.step='defense-use';else if(t.step==='partner-select'&&a.hero==='lohen'&&a.kind==='support')t.step='partner-use';else reject('안내에 표시된 카드나 바르카를 선택하세요.');break;}
   case 'skipTutorial':if(!s.tutorial?.active||s.phase!=='battle')reject('진행 중인 조작 튜토리얼이 아닙니다.');s.node=s.party.length===1?1:3;s.selectedStage=null;s.lastReward=null;s.phase='recruit';s.battle=null;s.recruitLine=0;s.tutorial.step='recruit';break;
   case 'skipRecruitDialogue':if(s.phase!=='recruit')reject('지금은 지원 요청 대화가 아닙니다.');s.recruitLine=4;break;
   case 'ackRecruit':if(s.phase==='arrival'&&s.recruitNotice?.flow==='story'){s.phase='joinDialogue';s.recruitNotice.line=0;break;}if(!s.recruitNotice)reject('확인할 지원 응답이 없습니다.');const hero=s.recruitNotice.hero;s.recruitNotice=null;if(s.checkpoint?.recruitNotice?.hero===hero)s.checkpoint.recruitNotice=null;break;

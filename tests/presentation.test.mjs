@@ -14,7 +14,7 @@ test('turn presentation retains targets and attack order before the next hand, e
  const events=r.events.map(e=>e.type);assert.ok(events.indexOf('enemyAttack')<events.indexOf('discard'));assert.ok(events.indexOf('discard')<events.indexOf('draw'));
 });
 test('played exhaust and recovery discard have different destinations in presentation',()=>{
- const s=createGame(9);s.heroes.lohen.acquired=['l_aim'];move(s,{type:'start'});const c=[...s.battle.hand,...s.battle.draw].find(c=>c.key==='l_aim');
+ const s=createGame(9);s.heroes.lohen.acquired=['l_javelin'];s.heroes.lohen.upgrades.l_javelin='B';move(s,{type:'start'});const c=[...s.battle.hand,...s.battle.draw].find(c=>c.key==='l_javelin'); // 자원 분기: 0코스트 소멸
  s.battle.draw=s.battle.draw.filter(x=>x.uid!==c.uid);if(!s.battle.hand.some(x=>x.uid===c.uid))s.battle.hand.push(c);
  let n=hydrate(serialize(s));let p=move(n,{type:'play',uid:c.uid}).plan;assert.equal(p.played.destination,'exhaust');
  s.heroes.lohen.stress=100;s.heroes.lohen.breakdown={type:'distrust',failures:10};

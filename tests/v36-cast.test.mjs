@@ -16,11 +16,11 @@ function arena(party,hand,{enemies=1}={}){
 const dmg=r=>r.events.filter(e=>e.type==='damage').map(e=>e.amount);
 const foe=s=>s.battle.enemies[0];
 
-test('v0.36 stage 4 (v0.37 사이노 명암): seven fighters, 64 cards (56 with four branches, 8 special) and the plan stats',()=>{
+test('v0.36 stage 4 (v0.37 사이노 명암): seven fighters, 64 cards (54 with four branches, 10 special) and the plan stats',()=>{
  assert.deepEqual(Object.keys(HEROES),['lohen','durin','illuga','jahoda','kinich','lyney','cyno']);assert.deepEqual(CAST_IDS,Object.keys(HEROES));
  assert.deepEqual(HERO_STATS.kinich,{hp:430,atk:85,def:50,cr:.2,cd:1.3});assert.deepEqual(HERO_STATS.cyno,{hp:400,atk:120,def:45,cr:.1,cd:2});assert.equal(HERO_STATS.lyney.atk,80);
  const count=id=>Object.values(V2_CARDS).filter(c=>c.owner===id).length;assert.deepEqual(CAST_IDS.map(count),[9,9,7,8,10,10,11]);
- assert.equal(Object.keys(INSIGHTS).length,56);assert.equal(SPECIAL_CARDS.length,8);for(const k of SPECIAL_CARDS)assert.ok(!INSIGHTS[k]&&CARDS[k].generated);
+ assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(SPECIAL_CARDS.length,10);for(const k of SPECIAL_CARDS)assert.ok(!INSIGHTS[k]&&CARDS[k].generated);
  for(const id of CAST_IDS){assert.equal(V2_STARTERS[id].length,4);for(const k of V2_STARTERS[id])assert.equal(CARDS[k].owner,id);}
  for(const p of ['mualani','kachina','lynette','tighnari'])assert.ok(PARTNER_PASSIVES[p].desc.length>10);assert.deepEqual(HEROES.kinich.partners,['mualani','kachina']);
 });
@@ -37,13 +37,29 @@ test('v0.36 stage 4: every card and every role of the new cast has its supplied 
  const m=JSON.parse(fs.readFileSync(new URL('../dist/assets/cast36/manifest.json',import.meta.url)));assert.equal(m.assets.length,m.total_files);for(const a of m.assets)assert.equal(fs.statSync(new URL('../dist/'+a.path,import.meta.url)).size,a.bytes);
 });
 
-test('v0.36 stage 4 로엔: 서리 파편 is made by strikes, cannot be played, and answers every discard with a follow-up',()=>{
- const s=arena(['lohen','durin','illuga'],['l_strike','l_shatter','l_javelin']);let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[110]);
- const frost=s.battle.hand.find(c=>c.key==='l_frost');assert.ok(frost);assert.equal(act(s,{type:'play',uid:frost.uid}).ok,false);
- r=go(s,{type:'play',uid:'h1'});assert.deepEqual(dmg(r),[Math.round(110*.6*1.3)]);assert.ok(s.battle.exhaust.some(c=>c.uid===frost.uid));
- r=go(s,{type:'play',uid:'h2'});assert.equal(s.battle.hand.filter(c=>c.key==='l_frost').length,1); // one card discarded this turn
- r=go(s,{type:'endTurn'});assert.deepEqual(dmg(r),[Math.round(110*.3*1.3)]);
- const t=arena(['lohen','durin','illuga'],['l_breach'],{enemies:2});r=go(t,{type:'play',uid:'h0',target:foe(t).id});assert.equal(dmg(r).length,1+3*2);assert.equal(t.battle.turn,2); // 3 shards at once spread to all (Varka); 종극 ends the turn
+test('v0.43 로엔: 서리 파편 is a playable 소멸 card that answers every trip to the discard pile and comes back from it',()=>{
+ const s=arena(['lohen','durin','illuga'],['l_pierce','l_strike','l_aim','l_guard']);let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.4)]);
+ const frost=s.battle.hand.find(c=>c.key==='l_frost');assert.ok(frost);assert.equal(cardInfo(s,frost).cost,1);assert.ok(cardInfo(s,frost).keywords.includes('exhaust'));
+ // 서리 벼리기: 2장까지 버리고 그 수만큼 생성. 서리 파편을 버리면 추가공격 120%, 파편은 버린 더미에 남는다.
+ go(s,{type:'play',uid:'h2'});assert.equal(s.battle.chooseDiscard,2);r=go(s,{type:'discard',uid:frost.uid});assert.deepEqual(dmg(r),[Math.round(110*1.2)]);assert.ok(s.battle.discard.some(c=>c.uid===frost.uid));
+ r=go(s,{type:'discard',uid:'h3'});assert.equal(s.battle.hand.filter(c=>c.key==='l_frost').length,2);assert.equal(s.battle.chooseDiscard,0);
+ // 쓰면 160%를 주고 소멸한다.
+ const made=s.battle.hand.find(c=>c.key==='l_frost');r=go(s,{type:'play',uid:made.uid,target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.6)]);assert.ok(s.battle.exhaust.some(c=>c.uid===made.uid));
+ // 턴 종료: 손에 남은 파편도 버린 더미로 가며 추가공격을 한다.
+ r=go(s,{type:'endTurn'});assert.ok(dmg(r).includes(Math.round(110*1.2)));assert.equal([...s.battle.hand,...s.battle.draw,...s.battle.discard].filter(c=>c.key==='l_frost').length,2);
+});
+
+test('v0.43 로엔: 고유 카드 네 장과 필살기는 서리 파편을 센다',()=>{
+ const frost=n=>Array.from({length:n},()=> 'l_frost');
+ let s=arena(['lohen','durin','illuga'],['l_chase',...frost(1)]);let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[242,132,110]); // 220% → 파편 추가공격 120% → 100%
+ s=arena(['lohen','durin','illuga'],['l_chase']);r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[242]);
+ s=arena(['lohen','durin','illuga'],['l_shatter',...frost(2)]);r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[110,110,110]); // 60% + 20%×2 = 100% × 3
+ s=arena(['lohen','durin','illuga'],['l_breach',...frost(2)]);assert.ok(cardInfo(s,s.battle.hand[0]).keywords.includes('retain'));r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[440,132,132]);assert.equal(s.battle.discard.filter(c=>c.key==='l_frost').length,2); // 300% + 50%×2
+ s=arena(['lohen','durin','illuga'],['l_breach',...frost(3)],{enemies:2});r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.equal(dmg(r).length,1+3*2); // 3장이 한 번에 버려지면 전체로 (바르카)
+ s=arena(['lohen','durin','illuga'],['l_javelin']);const deck=s.battle.draw.length;go(s,{type:'play',uid:'h0'});assert.equal(s.battle.draw.length+s.battle.hand.length,deck+2);
+ // 필살기: 뽑을 더미와 버린 더미의 파편을 모두 손으로, 그리고 600%.
+ s=arena(['lohen','durin','illuga'],['l_strike']);s.support=3;s.battle.draw.push({uid:'f1',owner:'lohen',key:'l_frost',gen:true});s.battle.discard.push({uid:'f2',owner:'lohen',key:'l_frost',gen:true});
+ r=go(s,{type:'ultimate',hero:'lohen',target:foe(s).id});assert.deepEqual(s.battle.hand.filter(c=>c.key==='l_frost').map(c=>c.uid).sort(),['f1','f2']);assert.deepEqual(dmg(r),[660]);
 });
 
 test('v0.36 stage 4 두린: 협공 follows an ally attack, 태양화 strengthens every third, and 공명하는 손 chains from the hand',()=>{
@@ -61,14 +77,23 @@ test('v0.36 stage 4 야호다·일루가: springs, next-turn AP, party lantern, 
  const f=arena(['illuga','lohen','durin'],['i_guard']);go(f,{type:'play',uid:'h0'});foe(f).stun=0;foe(f).intent={name:'시험',damage:100,stress:0,target:'illuga',tag:'시험'};const end=go(f,{type:'endTurn'});assert.ok(end.events.some(e=>e.text.includes('플린스')));assert.ok(dmg(end).includes(Math.round(80*.4)));
 });
 
-test('v0.36 stage 4 키니치: the ultimate button switches mode for free once a turn; 추적 builds marks and 분쇄 spends them',()=>{
- const s=arena(['kinich','lohen','durin'],['k_shot','k_cannon','k_fist']);s.support=0;
- let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[30,30,30,30]);assert.equal(s.battle.tracks,4); // 3 hits + Mualani
- r=go(s,{type:'ultimate',hero:'kinich'});assert.equal(s.battle.kmode,'crush');assert.equal(s.support,0);assert.ok(s.battle.hand.some(c=>c.key==='k_ajaw'));assert.equal(act(s,{type:'ultimate',hero:'kinich'}).ok,false);
- go(s,{type:'play',uid:s.battle.hand.find(c=>c.key==='k_ajaw').uid});assert.equal(s.battle.tracks,6);assert.equal(cardInfo(s,s.battle.hand.find(c=>c.key==='k_fist')).cost,0);
- r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(85*.45*6)]);assert.equal(s.battle.tracks,0);
+test('v0.43 키니치: deck cards work in either mode; the mode decides which special card is made (추적 사격 / 비늘 포격)',()=>{
+ assert.deepEqual(V2_STARTERS.kinich,['k_dash','k_dash','k_dodge','k_loop']);for(const k of ['k_shot','k_cannon'])assert.ok(CARDS[k].generated&&CARDS[k].keywords.includes('exhaust'));
+ for(const k of ['k_dash','k_dodge','k_loop','k_fist','k_instinct','k_blessing','k_hook'])assert.equal(CARDS[k].mode,undefined,k);
+ const s=arena(['kinich','lohen','durin'],['k_loop','k_dash','k_fist','k_loop']);s.support=0;
+ let r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[85]);assert.equal(s.battle.tracks,0); // 기본 공격 100%
+ r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[34,34,34]);assert.equal(s.battle.tracks,3); // 40% × 2 + 무알라니
+ const shot=s.battle.hand.find(c=>c.key==='k_shot');assert.ok(shot);assert.ok(!s.battle.hand.some(c=>c.key==='k_cannon'));
+ r=go(s,{type:'play',uid:shot.uid,target:foe(s).id});assert.deepEqual(dmg(r),[34,34,34,34]);assert.equal(s.battle.tracks,7);assert.ok(s.battle.exhaust.some(c=>c.uid===shot.uid)); // 40% × 3 + 무알라니
+ const gauge=s.support;r=go(s,{type:'ultimate',hero:'kinich'});assert.equal(s.battle.kmode,'crush');assert.equal(s.support,gauge);assert.ok(s.battle.hand.some(c=>c.key==='k_ajaw'));assert.equal(act(s,{type:'ultimate',hero:'kinich'}).ok,false);
+ go(s,{type:'play',uid:s.battle.hand.find(c=>c.key==='k_ajaw').uid});assert.equal(s.battle.tracks,9);assert.equal(cardInfo(s,s.battle.hand.find(c=>c.key==='k_fist')).cost,0);
+ r=go(s,{type:'play',uid:'h3',target:foe(s).id});assert.deepEqual(dmg(r),[34,34]);assert.equal(s.battle.tracks,10); // 분쇄 모드: 무알라니 없음
+ const cannon=s.battle.hand.find(c=>c.key==='k_cannon');assert.ok(cannon);r=go(s,{type:'play',uid:cannon.uid,target:foe(s).id});assert.equal(dmg(r).length,1);assert.ok(Math.abs(dmg(r)[0]-85*(.6+.35*10))<=1);assert.equal(s.battle.tracks,0);
  go(s,{type:'endTurn'});assert.ok(act(s,{type:'ultimate',hero:'kinich'}).ok);assert.equal(s.battle.kmode,'chase');
  s.heroes.kinich.breakdown={type:'panic',failures:0};assert.equal(act(s,{type:'ultimate',hero:'kinich'}).ok,false);
+ // 갈고리 도약: 뽑을 더미에 추적 사격 2장 · 비늘 포격 1장.
+ const t=arena(['kinich','lohen','durin'],['k_hook']);go(t,{type:'play',uid:'h0'});const all=[...t.battle.hand,...t.battle.draw].map(c=>c.key).sort();assert.deepEqual(all,['k_cannon','k_shot','k_shot']);
+ const u=arena(['kinich','lohen','durin'],['k_blessing']);go(u,{type:'play',uid:'h0'});assert.deepEqual(u.battle.hand.map(c=>c.key).sort(),['k_cannon','k_shot']);
 });
 
 test('v0.36 stage 4 리니: draws, chosen discards, 셔플 and 커튼콜; the hand never passes ten',()=>{
@@ -76,7 +101,7 @@ test('v0.36 stage 4 리니: draws, chosen discards, 셔플 and 커튼콜; the ha
  go(s,{type:'play',uid:'h0'});assert.equal(s.battle.hand.length,5);go(s,{type:'play',uid:'h1'});assert.equal(s.battle.chooseDiscard,1);
  let r=go(s,{type:'discard',uid:s.battle.hand.find(c=>c.owner==='lohen').uid});assert.ok(r.events.some(e=>e.text.includes('리넷')));assert.equal(s.battle.chooseDiscard,0);
  go(s,{type:'play',uid:'h2'});assert.equal(s.battle.chooseDiscard,3);go(s,{type:'discard',uid:s.battle.hand.find(c=>c.owner==='lohen').uid});const n=s.battle.hand.length;go(s,{type:'discardDone'});assert.equal(s.battle.hand.length,n+1);
- const hand=s.battle.hand.length-1;r=go(s,{type:'play',uid:'h3'});assert.equal(s.battle.hand.length,0);assert.deepEqual(dmg(r),[Math.round(80*.25*hand)]);
+ const hand=s.battle.hand.length-1;r=go(s,{type:'play',uid:'h3'});assert.equal(s.battle.hand.length,0);assert.deepEqual(dmg(r),[Math.round(80*.35*hand)]);
  const full=arena(['lyney','lohen','durin'],['y_trick',...Array(9).fill('l_guard')]);full.battle.draw=[{uid:'x1',owner:'lohen',key:'l_guard'},{uid:'x2',owner:'lohen',key:'l_guard'}];go(full,{type:'play',uid:'h0'});assert.equal(full.battle.hand.length,10);
  const pick=arena(['lyney','lohen','durin'],['y_trick']);pick.heroes.lyney.upgrades.y_trick='C';pick.battle.draw=[{uid:'p1',owner:'lohen',key:'l_guard'},{uid:'p2',owner:'lohen',key:'l_pierce'}];go(pick,{type:'play',uid:'h0'});assert.ok(pick.battle.pickDraw);assert.equal(act(pick,{type:'endTurn'}).ok,false);go(pick,{type:'pickDraw',uid:'p2'});assert.ok(pick.battle.hand.some(c=>c.uid==='p2'));
 });

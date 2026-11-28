@@ -5,10 +5,10 @@
    --vh / --vw replace dvh / vw so viewport-relative sizes are not zoomed twice. */
 
 /* ---------- 1. Large-screen scaling of pixel-designed surfaces ---------- */
-.modal.modern-surface{--vh:1dvh;--vw:1vw}
-#overlay .modal.modern-surface:not([data-surface="lobby-personnel"]):not([data-surface="status"]):not(.surface-dialogue){
- zoom:var(--uk,1);--vh:calc(1dvh / var(--uk,1));--vw:calc(1vw / var(--uk,1));
-}
+/* v0.43: one design viewport. --uk = max(1, min(viewport / 1280×720)); every overlay layer is zoomed by it,
+   and --vw / --vh (style.css) are viewport units divided by the same factor, so 2560×1440 and 1920×1080
+   show the 1280×720 layout enlarged instead of a differently proportioned one. */
+#overlay,#toast,body>.cutin-shade,body>.refine-cutin-shade{zoom:var(--uk,1)}
 #overlay .modal.modern-surface:not([data-surface="lobby-personnel"]):not([data-surface="status"]):not(.surface-dialogue):not(.surface-compact){
  width:calc(100 * var(--vw));height:calc(100 * var(--vh));max-height:calc(100 * var(--vh));
  padding:clamp(20px,calc(4 * var(--vh)),40px) max(calc(5 * var(--vw)),calc((100 * var(--vw) - 1240px) / 2));
@@ -25,7 +25,7 @@
 
 /* Full-screen readers keep a 16:9 stage on wide monitors instead of stretching sideways. */
 @media (min-aspect-ratio:16/9) and (min-height:501px){
- .personnel-file,.file-view{width:min(100%,calc(100dvh * 16 / 9));margin:0 auto}
+ .personnel-file,.file-view{width:min(100%,calc(calc(100 * var(--vh)) * 16 / 9));margin:0 auto}
 }
 
 /* ---------- 2. Pause menu ---------- */
@@ -125,17 +125,17 @@
 .personnel-file .file-roster button{clip-path:var(--ui-clip-s);background:#0a1119!important;outline:1px solid transparent;transition:opacity .15s,filter .15s}
 .personnel-file .file-roster button.current{outline:none;box-shadow:inset 0 0 0 1px var(--ui-line-strong)}
 .personnel-file .file-roster button.current:after{background:var(--ui-gold);box-shadow:0 0 12px #e3cc9799;width:3px}
-.personnel-file .file-tabs{gap:1.4vh!important}
-.personnel-file .file-tabs button{border-radius:0!important;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);border:1px solid transparent!important;border-left:2px solid transparent!important;background:#0a1119e0!important;padding:1.4vh 1vw!important;letter-spacing:.06em}
+.personnel-file .file-tabs{gap:calc(1.4 * var(--vh))!important}
+.personnel-file .file-tabs button{border-radius:0!important;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);border:1px solid transparent!important;border-left:2px solid transparent!important;background:#0a1119e0!important;padding:calc(1.4 * var(--vh)) calc(1 * var(--vw))!important;letter-spacing:.06em}
 .personnel-file .file-tabs button:hover{background:#16212dcc!important}
 .personnel-file .file-tabs button.current{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 45%,#0a1119),#0a111999)!important;border-color:var(--ui-line-dim)!important;border-left-color:var(--ui-gold)!important;color:#fff!important}
 .personnel-file .file-tabs button.current:before{content:"◆";margin-right:.5em;font-size:.6em;color:var(--ui-gold);vertical-align:.2em}
 .personnel-file .file-standing{filter:drop-shadow(0 18px 30px #000a)}
 .personnel-file .file-profile>small{color:var(--ui-gold);letter-spacing:.14em}
-.personnel-file .file-name{border-bottom:1px solid var(--ui-line-dim);padding-bottom:.8vh}
-.personnel-file .file-name span{padding:.3vh .7vw;border:1px solid var(--ui-line-dim);clip-path:var(--ui-clip-s);font-size:clamp(10px,.95vw,19px);color:var(--ui-ink-dim)}
-.personnel-file .file-profile dl{border:1px solid var(--ui-line-dim);clip-path:var(--ui-clip-s);background:#05080ec4;padding:.6vh 0}
-.personnel-file .file-profile dl>div{border-bottom:1px solid #cdb68a1a;padding:.9vh 1vw}
+.personnel-file .file-name{border-bottom:1px solid var(--ui-line-dim);padding-bottom:calc(.8 * var(--vh))}
+.personnel-file .file-name span{padding:calc(.3 * var(--vh)) calc(.7 * var(--vw));border:1px solid var(--ui-line-dim);clip-path:var(--ui-clip-s);font-size:clamp(10px,calc(.95 * var(--vw)),19px);color:var(--ui-ink-dim)}
+.personnel-file .file-profile dl{border:1px solid var(--ui-line-dim);clip-path:var(--ui-clip-s);background:#05080ec4;padding:calc(.6 * var(--vh)) 0}
+.personnel-file .file-profile dl>div{border-bottom:1px solid #cdb68a1a;padding:calc(.9 * var(--vh)) calc(1 * var(--vw))}
 .personnel-file .file-profile dl>div:last-child{border-bottom:0}
 .personnel-file .file-profile dl>div:nth-child(even){background:#ffffff06}
 .personnel-file .file-profile dt{color:var(--ui-ink-dim)}
@@ -151,10 +151,10 @@
 .file-view>h2 img{border-radius:0!important;clip-path:var(--ui-clip-s);border:1px solid var(--ui-line)}
 .file-view.is-variants>h2{background:none}
 .file-view.is-variants>h2:after{left:43%;width:14%}
-.file-terms>div{border-top:0!important;border:1px solid var(--ui-line-dim);border-left:3px solid var(--accent)!important;clip-path:var(--ui-clip-s);background:linear-gradient(100deg,#0f1822f0,#05080ee6)!important;padding:1.4vh 1.2vw!important}
+.file-terms>div{border-top:0!important;border:1px solid var(--ui-line-dim);border-left:3px solid var(--accent)!important;clip-path:var(--ui-clip-s);background:linear-gradient(100deg,#0f1822f0,#05080ee6)!important;padding:calc(1.4 * var(--vh)) calc(1.2 * var(--vw))!important}
 .file-terms strong{color:var(--ui-gold)!important;letter-spacing:.06em}
 .file-terms p{color:#d4dad7}
-.file-arrow{width:3.4vw;height:9vh;display:grid;place-items:center;justify-self:center;font-size:clamp(28px,3.4vw,64px)!important;color:var(--ui-gold)!important;border:1px solid var(--ui-line-dim)!important;clip-path:var(--ui-clip-s);background:#0a111999!important;line-height:1}
+.file-arrow{width:calc(3.4 * var(--vw));height:calc(9 * var(--vh));display:grid;place-items:center;justify-self:center;font-size:clamp(28px,calc(3.4 * var(--vw)),64px)!important;color:var(--ui-gold)!important;border:1px solid var(--ui-line-dim)!important;clip-path:var(--ui-clip-s);background:#0a111999!important;line-height:1}
 .file-arrow:hover{border-color:var(--ui-line-strong)!important;background:#16212dcc!important}
 .file-main-card .card{box-shadow:0 0 0 1px var(--ui-line),0 24px 60px #000c,0 0 40px color-mix(in srgb,var(--accent) 30%,transparent)}
 .file-view footer button,.file-view.is-variants>button{border-radius:0!important;clip-path:var(--ui-clip-s);border:1px solid var(--ui-line)!important;background:linear-gradient(180deg,#18222ee6,#0a0f17f0)!important;color:var(--ui-ink)!important;letter-spacing:.08em}
@@ -180,7 +180,7 @@
 #overlay .modal.modern-surface.surface-compact{padding-top:46px}
 @media (max-height:500px) and (orientation:landscape){
  .personnel-file .file-tabs button.current:before{display:none}
- .personnel-file .file-profile dl>div{padding:.4vh 1vw}
+ .personnel-file .file-profile dl>div{padding:calc(.4 * var(--vh)) calc(1 * var(--vw))}
  #overlay .menu-stats dt{font-size:9px;letter-spacing:0;white-space:nowrap}
  #overlay .menu-stats dd{font-size:14px;white-space:nowrap}
  #overlay .menu-stats>div{padding:3px 6px}
@@ -405,15 +405,15 @@ button.primary:hover:not(:disabled){filter:none;color:#fff3d6!important;box-shad
 @keyframes shop-open{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (max-height:500px) and (orientation:landscape){.shop-pick-hint{padding:8px 12px}.shop-pick-hint p{font-size:11px}.shop-party-open>h4{display:none}}
 /* v0.30 awakening preview inside the card viewer: same spread as 고유 카드 */
-.file-view.is-branch>h2 .file-branch-count{margin-left:auto;padding-right:1.2vw;font-size:.6em;color:var(--ui-ink-dim);letter-spacing:.1em}
-.file-branch-origin{display:flex!important;flex-direction:column;align-items:center;gap:.6vh;opacity:.78}
-.file-branch-origin>small{font-size:clamp(10px,.9vw,16px);color:var(--ui-ink-dim);letter-spacing:.14em}
+.file-view.is-branch>h2 .file-branch-count{margin-left:auto;padding-right:calc(1.2 * var(--vw));font-size:.6em;color:var(--ui-ink-dim);letter-spacing:.1em}
+.file-branch-origin{display:flex!important;flex-direction:column;align-items:center;gap:calc(.6 * var(--vh));opacity:.78}
+.file-branch-origin>small{font-size:clamp(10px,calc(.9 * var(--vw)),16px);color:var(--ui-ink-dim);letter-spacing:.14em}
 .file-terms>.file-branch-effect{border-left-color:var(--ui-gold)!important;background:linear-gradient(100deg,#2a2214f0,#0a1119e6)!important}
 .file-branch-effect p{white-space:pre-line}
-.file-branch-cost{margin-top:.6vh!important;color:var(--ui-teal)!important;font-size:.92em}
-.file-view.is-variants>h2{left:6.5%;right:7%;top:7%;height:11.5%;justify-content:flex-start;padding:0 4vw 1vh;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent 45%)}
+.file-branch-cost{margin-top:calc(.6 * var(--vh))!important;color:var(--ui-teal)!important;font-size:.92em}
+.file-view.is-variants>h2{left:6.5%;right:7%;top:7%;height:11.5%;justify-content:flex-start;padding:0 calc(4 * var(--vw)) calc(1 * var(--vh));background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent 45%)}
 .file-view.is-variants>h2:after{left:0;width:14%}
-.file-variants>div>strong{display:block!important;text-align:center;margin-top:.8vh;font-size:clamp(12px,1.1vw,20px);color:var(--ui-gold);letter-spacing:.06em;visibility:visible!important;opacity:1!important}
+.file-variants>div>strong{display:block!important;text-align:center;margin-top:calc(.8 * var(--vh));font-size:clamp(12px,calc(1.1 * var(--vw)),20px);color:var(--ui-gold);letter-spacing:.06em;visibility:visible!important;opacity:1!important}
 #overlay .modern-surface .enemy-archive-grid{grid-auto-rows:max-content!important;grid-template-rows:none!important;height:auto!important;flex:1;min-height:0;max-height:none!important;overflow:auto;align-content:start;scrollbar-width:thin}#overlay .modern-surface .enemy-archive-grid>button{height:auto!important;aspect-ratio:auto!important}
 
 /* ---------- v0.31 shop: idle stage (Kirara centred, full-width shelf) → picked item + equip ---------- */
@@ -471,7 +471,7 @@ button.primary:hover:not(:disabled){filter:none;color:#fff3d6!important;box-shad
 .breakdown-scene [data-breakdown] .skill-copy h2{color:var(--ttl);font-size:84px;letter-spacing:14px;transform:skew(-6deg);
  text-shadow:0 0 2px #fff,0 0 18px var(--ttl-glow),0 0 42px var(--ttl-glow),3px 3px 0 #000a;animation:collapse-title .7s cubic-bezier(.2,.8,.2,1) both .15s}
 .breakdown-scene [data-breakdown] .skill-copy small{color:var(--rim);letter-spacing:.3em}
-.breakdown-scene [data-breakdown] .skill-copy p{color:#e8e6f0;text-shadow:0 1px 6px #000;max-width:30vw}
+.breakdown-scene [data-breakdown] .skill-copy p{color:#e8e6f0;text-shadow:0 1px 6px #000;max-width:calc(30 * var(--vw))}
 .breakdown-scene [data-breakdown="despair"] .skill-copy h2{-webkit-mask-image:linear-gradient(115deg,#000 46%,#0006 47%,#000 49%,#000 72%,#0005 73%,#000 75%)}
 .breakdown-scene [data-breakdown="frenzy"] .skill-copy h2{animation:collapse-title .5s cubic-bezier(.2,.8,.2,1) both .1s,frenzy-shake .09s steps(2) infinite .6s}
 @keyframes collapse-title{from{opacity:0;transform:skew(-6deg) translateX(-30px);filter:blur(6px)}to{opacity:1;transform:skew(-6deg);filter:none}}
@@ -716,8 +716,88 @@ button.prologue-skip{position:absolute;right:26px;top:22px;z-index:4;opacity:.75
 .guide-shot.empty .guide-mark{display:none}
 .modern-surface .guide-tabs button.active{color:#ffb877!important}
 .lobby-lead-name{left:-22%;top:15%}.lobby-v36 .lobby-stats .lobby-seed{font-size:17px}
-@media(max-height:500px){.guide-v36{max-height:100%;overflow:hidden}.guide-tabs{gap:1px;padding:0}.modern-surface .guide-tabs button{width:34px;height:29px}.modern-surface .guide-tabs button.guide-back{margin-bottom:3px}.modern-surface .guide-tabs button .ui-icon{width:18px;height:18px}.guide-shot{width:auto;height:min(38dvh,140px)}.guide-hint .guide-shot{width:100%;height:auto}.guide-pager{padding-top:2px;min-height:26px}.modern-surface .guide-pager button{font-size:20px}}
+@media(max-height:500px){.guide-v36{max-height:100%;overflow:hidden}.guide-tabs{gap:1px;padding:0}.modern-surface .guide-tabs button{width:34px;height:29px}.modern-surface .guide-tabs button.guide-back{margin-bottom:3px}.modern-surface .guide-tabs button .ui-icon{width:18px;height:18px}.guide-shot{width:auto;height:min(calc(38 * var(--vh)),140px)}.guide-hint .guide-shot{width:100%;height:auto}.guide-pager{padding-top:2px;min-height:26px}.modern-surface .guide-pager button{font-size:20px}}
 /* ---------- v0.37: 칠흑의 심판 연출 (judgment-vfx.js) — 타격 순간의 잉크 프레임 ---------- */
 .judgment-ink{position:fixed;inset:0;z-index:78;pointer-events:none}
 .judgment-ink.on{backdrop-filter:grayscale(1) contrast(9) brightness(1.1);-webkit-backdrop-filter:grayscale(1) contrast(9) brightness(1.1)}
 .judgment-ink.on.inverted{backdrop-filter:grayscale(1) contrast(9) brightness(1.1) invert(1);-webkit-backdrop-filter:grayscale(1) contrast(9) brightness(1.1) invert(1)}
+
+/* v0.43 — 대화 장면: 스탠딩을 줄이고 대사 수 표시는 뺐다 */
+.dialogue-controls{justify-content:flex-end!important}
+@media(orientation:landscape){
+ .visual-dialogue .dialogue-actor,[data-surface="care-dialogue"] .dialogue-actor,.tutorial-conversation .dialogue-actor,[data-surface="care-dialogue"] .partner-left .actor-partner,[data-surface="care-dialogue"] .partner-right .actor-partner,.tutorial-conversation.partner-left .actor-partner{height:78%!important;top:9%!important}
+ .prologue-alice{height:80%;bottom:-2%}
+}
+
+/* v0.43 — 전투 화면 정리 */
+/* 초상화 아래 강화 표시 칸 */
+.in-battle .buff-strip{display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:560px;min-height:22px;pointer-events:auto}
+.modern-surface .buff-chip,.buff-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px 0 0;border:0;border-left:2px solid var(--accent);background:#060b12c7;color:#eef3f1;font-size:12px;font-weight:700;letter-spacing:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%);cursor:pointer}
+.buff-chip img{width:17px;height:22px;object-fit:cover;object-position:center 18%;opacity:.92}
+.buff-chip svg{width:13px;height:13px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-left:3px;filter:brightness(1.35)}
+.buff-chip b{font-variant-numeric:tabular-nums}
+/* 손패 수는 안내 문구 위에 */
+.in-battle .hand-hint{display:flex;flex-direction:column;align-items:center;gap:1px}
+.in-battle .hand-hint .hand-count{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;color:#dfe8ea}
+.in-battle .hand-hint .hand-count.warn{color:#ff9a62}
+/* 카드 비율 고정: 손패가 늘면 좁아지지 않고 겹친다 */
+.in-battle .hand{--card-w:150px;gap:0!important}
+.in-battle .hand .card-frame{width:var(--card-w)!important;flex:none;margin-left:min(3px,calc((100% - var(--card-w) * var(--hand-size)) / max(1,var(--hand-size) - 1)))}
+.in-battle .hand .card-frame:first-child{margin-left:0}
+.in-battle .hand .card-frame:hover,.in-battle .hand .card-frame.inspected,.in-battle .hand .card-frame.selected{z-index:36}
+@media(max-height:500px) and (orientation:landscape){.in-battle .hand{--card-w:124px}}
+/* 쓸 수 없는 카드(심판 · 의식 등)는 흐리게, 낮게 */
+.in-battle .hand .card-frame.unplayable-card{filter:saturate(.25) brightness(.62)}
+.in-battle .hand .card-frame.unplayable-card.inspected{filter:saturate(.6) brightness(.9)}
+/* 카드 설명: 키워드 금색 · 숫자 하늘색 · 각성으로 바뀐 글 녹색 · 강조는 굵게 */
+.ct-kw{display:block;color:#f2b65a;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+.ct-num{color:#7fd4ff;font-weight:700}
+.ct-new{color:#7be08f}.ct-new .ct-num,.ct-new b{color:inherit}
+.ct-body b{font-weight:800;color:#fff}
+.card-desc .ct-kw{font-size:.95em}
+.in-battle .hand-hint{bottom:150px!important;top:auto!important}
+@media(max-height:500px) and (orientation:landscape){.in-battle .hand-hint{bottom:120px!important}}
+
+/* v0.43 — 카드 정보: 키워드 설명 옆에 관련 카드 */
+.keyword-strip{transform:scale(var(--uk,1));transform-origin:0 0}
+.keyword-strip.with-related{display:flex;align-items:flex-end;gap:10px}
+.keyword-rows{display:flex;flex-direction:column;gap:3px}
+.strip-related{display:flex;gap:6px;pointer-events:none}
+.strip-related .card-frame{zoom:.62;margin:0}
+.related-cards{margin:14px 0 6px}.related-cards>small{display:block;font-size:11px;letter-spacing:.2em;color:#f2b65a;margin-bottom:6px}
+.related-row{display:flex;gap:10px;flex-wrap:wrap}
+.modern-surface .related-card,.related-card{padding:0;border:0;background:none;cursor:pointer}.related-card .card-frame{zoom:.7}
+.skill-terms{margin:10px 0 0;display:grid;gap:4px}.skill-terms p{margin:0;font-size:12.5px;color:#b9c8cf;line-height:1.6}.skill-terms b{color:#f2b65a;margin-right:6px}
+.card-desc-full{line-height:1.85}
+.modern-surface .skill-card-button,.skill-card-button{padding:0!important;border:0!important;background:none!important;display:block;width:auto!important;height:auto!important;aspect-ratio:auto!important}
+.skill-as-card .card-desc{font-size:11px}
+/* 인물: 왼쪽 목록은 상세 정보 창 높이 안에서 굴리고, 넘치는 쪽을 흐리게 뺀다 */
+.personnel-file .file-roster{bottom:4%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:2px 0 34px 2px;touch-action:pan-y;cursor:grab;
+ -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 var(--fade-top,0px),#000 calc(100% - var(--fade-bottom,56px)),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 var(--fade-top,0px),#000 calc(100% - var(--fade-bottom,56px)),transparent 100%)}
+.personnel-file .file-roster::-webkit-scrollbar{display:none}
+.personnel-file .file-roster.scrolled{--fade-top:44px}.personnel-file .file-roster.at-end{--fade-bottom:0px}
+.personnel-file .file-roster.dragging{cursor:grabbing}.personnel-file .file-roster.dragging button{pointer-events:none}
+.personnel-file .file-roster button{flex:none}
+.personnel-file .file-profile dl>div{display:grid;grid-template-columns:1fr auto;align-items:baseline}
+.personnel-file .file-roster button.current:after{right:-36%}
+.file-related .related-label{display:block;font-size:11px;letter-spacing:.2em;color:#f2b65a;margin-bottom:6px;text-align:center}
+.file-related.many{display:flex;flex-direction:column;align-items:center;gap:6px}.file-related.many .card-frame{zoom:.6}
+
+/* v0.43 — 가이드 화면 밖에서 뜨는 간략 안내: 제목 → 화면 → 설명, 배경은 반쯤 어둡게 흐림 */
+.modal-shade:has([data-surface="guide-hint"]){background:#00000080!important;backdrop-filter:blur(8px)!important}
+#overlay .modal.modern-surface[data-surface="guide-hint"]{background:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;width:min(680px,calc(100 * var(--vw) - 32px))!important;max-height:calc(96 * var(--vh));padding:0!important}
+[data-surface="guide-hint"] .surface-head,[data-surface="guide-hint"] .surface-close,[data-surface="guide-hint"] .modal-close{display:none!important}
+.guide-brief{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;cursor:pointer}
+.guide-brief header small{display:block;font-size:12px;letter-spacing:.3em;color:#f2b65a}
+.guide-brief header h2{margin:4px 0 0;font-size:26px;letter-spacing:.04em;text-shadow:0 2px 10px #000}
+.guide-brief .guide-shot{width:min(100%,600px)}
+.guide-brief p{max-width:600px;margin:0;font-size:16px;line-height:1.8;color:#e8eef0;text-shadow:0 1px 6px #000;word-break:keep-all}
+.guide-brief p b{color:#ffb877}
+.guide-brief-hint{font-size:11px;letter-spacing:.14em;color:#9fb0b8}
+@media(max-height:500px){.guide-brief{gap:6px}.guide-brief header h2{font-size:18px}.guide-brief .guide-shot{width:auto;height:min(46dvh,180px)}.guide-brief p{font-size:12.5px;line-height:1.55}}
+
+/* v0.43 도감 렉: 화면을 다 덮는 도감 뒤에서 배경 블러가 매 프레임 다시 계산됐다(스크롤 프레임 시간의 약 2/3).
+   불투명 배경으로 바꾸고 가려진 게임 화면은 그리지 않는다. */
+.modal-shade.modern-shade:has([data-surface="codex"],[data-surface="codex-ally"]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(110deg,#060d15,#09131d 58%,#101a22)!important}
+body:has(.modal-shade [data-surface="codex"],.modal-shade [data-surface="codex-ally"]) #game{visibility:hidden}
+[data-surface="codex"] .ally-archive-rail>button{contain:layout paint}
