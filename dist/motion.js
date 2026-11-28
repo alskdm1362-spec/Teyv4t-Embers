@@ -67,7 +67,7 @@ export class BattleMotion{
   const lit=p=>{for(const node of n.querySelectorAll('[data-part]'))node.classList.toggle('lit',node.dataset.part===p);},steps=fast?[40,60,90]:[55,55,60,65,75,90,110,140,150];
   let i=(Math.max(0,open.indexOf(e.part))-steps.length%open.length+open.length)%open.length;
   try{for(const ms of steps){lit(open[i++%open.length]);void this.sound('roulette_tick',{gain:.55,ui:true});await wait(ms);}lit(e.part);n.classList.add('landed');n.querySelector('b').textContent=`${PART_NAMES[e.part]} ${BODY_STAGES[e.stage]}`;n.querySelector(`[data-part="${e.part}"]`)?.setAttribute('data-stage',e.stage);void this.sound('hero_hit',{gain:.3});void this.sound(e.stage>=3?'injury_loss':e.stage===2?'injury_snap':'injury_crack',{gain:e.stage>=3?.9:.75});await wait(fast?260:720);n.classList.add('leaving');await wait(180);}finally{n.remove();this.rouletteSlots[e.hero]=Math.max(0,(this.rouletteSlots[e.hero]||1)-1);}}
- hudDamage(hp,shield){const label=$('[data-hp-number]'),bar=$('.team-health .party-hp>i'),sh=$('[data-shield-number]');if(label)label.innerHTML=`${hp}<small> / ${this.getState().maxHp}</small>`;if(bar)bar.style.width=(hp/this.getState().maxHp*100)+'%';if(sh)sh.textContent='◇ '+shield;const sb=$('.shared-shield');if(sb)sb.style.width=Math.min(100,shield/this.getState().maxHp*100)+'%';}
+ hudDamage(hp,shield){const label=$('[data-hp-number]'),bar=$('.team-health .party-hp>i'),sh=$('[data-shield-number]');if(label)label.innerHTML=`${hp}<small> / ${this.getState().maxHp}</small>`;if(bar)bar.style.width=(hp/this.getState().maxHp*100)+'%';void sh;void shield;}
  async enemyStep(group,live){
   const actor=$(`[data-enemy="${group.enemy}"]`),target=group.hostile?$(`[data-ally="${group.hero}"]`):null;if(!actor)return;
   const celestial=actor.dataset.realm==='celestial'||['keeper','sentinel','star'].includes(actor.dataset.kind),heroName=HEROES[group.hero]?.name||'파티',line=$(`[data-threat="${group.enemy}"]`);
@@ -162,6 +162,7 @@ export class BattleMotion{
    if(e.type==='friendlyFire'){this.callout('불신이 아군을 겨눕니다',true);void this.float($('[data-hp-number]'),'아군 피해 −'+e.amount,'stress');}
    if(e.type==='injury'&&e.roulette)void this.roulette($(`[data-ally="${e.hero}"]`),e);
    if(e.type==='collapseFail')void this.float(actor,'극복 실패','stress');
+   if(e.type==='raidPhase'){void this.sound('collapse',{gain:.8});this.callout(`PHASE ${e.phase}`,true);const boss=$(`[data-enemy="${e.enemy}"]`);if(boss){void this.effect('guard-hit',this.unit(boss),{enemy:true,celestial:true,shield:true,scale:1.2});void this.float(boss,`${e.phase}페이즈`,'label');}this.camera.hit(1.2);}
    if(e.type==='break'){void this.sound('ward_break',{gain:.85});void this.effect('guard-hit',this.unit($(`[data-enemy="${e.enemy}"]`)),{enemy:true,celestial:$(`[data-enemy="${e.enemy}"]`)?.dataset.realm==='celestial',shield:true,scale:.8});void this.float($(`[data-enemy="${e.enemy}"]`),'장막 파괴','label');}
    if(e.type==='cardHeal'){void this.sound('recover',{gain:.65});void this.effect('recover',source);void this.float($('[data-hp-number]'),'+'+e.amount,'heal');}
    if(e.type==='resource'){const cue=resourceCue(e.hero||owner);void this.sound(cue.key,cue);void this.effect(owner==='jahoda'&&action.type==='ultimate'?'jahoda-aura':'rally',source,{hero:owner,card:playedKey});void this.float($('.ap-meter'),'+'+(e.amount||2)+' AP','heal');}

@@ -21,7 +21,7 @@ export const ENEMY_LOOKS=Object.freeze({
  'sky-crescent':{kind:'keeper',realm:'celestial',name:'초승달의 관측자',size:1.45,boss:true,note:'자신을 거듭 벤 자를 기억하고 결말을 내린다.'},
  'sky-throne':{kind:'sentinel',realm:'celestial',name:'좌천사 · 별의 파수',size:1.55,boss:true,note:'별을 펼쳐 심판을 준비하는 여섯 날개의 파수.'},
  'sky-prism':{kind:'star',realm:'celestial',name:'관측의 결정',size:.48,note:'파수가 심판에 쓰는 빛의 결정.'},
- 'cherubim':{kind:'nightmare',realm:'celestial',name:'천공의 사도·케루빔',size:1.6,boss:true,raid:true,note:'보스 레이드에서만 만나는 천공의 사도. 금서를 불러내 장막을 두른다.'},
+ 'cherubim':{kind:'cherubim',realm:'celestial',name:'천공의 사도·케루빔',size:1.6,boss:true,raid:true,note:'보스 레이드에서만 만나는 천공의 사도. 장막을 두르고, 금서를 부르고, 끝에는 광폭한다.'},
 });
 export const KIND_LOOKS=Object.freeze({
  trainingSlime:{abyss:['abyss-slime']},
@@ -32,6 +32,7 @@ export const KIND_LOOKS=Object.freeze({
  mimic:{abyss:['abyss-maw'],celestial:['sky-serpent']},
  breacher:{abyss:['abyss-cocoon'],celestial:['sky-bladewing']},
  nightmare:{abyss:['abyss-womb']},
+ cherubim:{celestial:['cherubim']},
  keeper:{celestial:['sky-crescent']},
  sentinel:{celestial:['sky-throne']},
  star:{celestial:['sky-prism']},

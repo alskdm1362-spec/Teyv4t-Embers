@@ -2,7 +2,7 @@
 // 설명은 한두 줄. **굵게** 표시한 말만 강조색(잔불색)으로 칠한다.
 // shot: 스크린샷 파일(dist/assets/guide/<shot>.webp). 화면이 확정되면 찍어 넣는다. 그 전에는 틀만 보인다.
 // marks: 스크린샷 위에 따로 얹는 손가락·원 표시. x·y·r 은 틀 기준 백분율이라 스크린샷을 다시 찍어도 남는다.
-import {HEROES,HERO_STATS,SCAR_RATE,PARTY_SIZE} from './engine.js';
+import {HEROES,HERO_STATS,HERO_CRIT,SCAR_RATE,PARTY_SIZE,RAID_RULES} from './engine.js';
 import {KEYWORDS,HAND_LIMIT,CRACK_MAX} from './keywords.js';
 import {SAVE_SLOTS} from './savedata.js';
 
@@ -22,7 +22,7 @@ const HERO_TIPS={
 export const GUIDE=[
  {id:'battle',name:'전투',icon:'sword',items:[
   item('ap','AP와 카드 사용',page('턴마다 **행동력(AP) 3**을 받습니다. 카드 왼쪽 위 숫자만큼 쓰고, 남은 행동력은 다음 턴으로 넘어가지 않습니다.',[ring(50,93,7)]),page('카드를 눌러 펼친 뒤 **적에게 끌거나** 적을 누르면 사용합니다. 대상이 없는 카드는 위로 끌어 올립니다.',[tap(36,84)])),
-  item('hand','손패 10장 규칙',page(`손패가 **${HAND_LIMIT}장**이면 더 뽑지 못합니다. 드로우와 카드 생성이 모두 멈춥니다. 9장부터 손패 수가 경고색으로 바뀝니다.`,[ring(88,76,6)])),
+  item('hand','손패 10장 규칙',page(`손패가 **${HAND_LIMIT}장**이면 더 뽑지 못합니다. 드로우와 카드 생성이 모두 멈춥니다. 9장부터 손패 수가 경고색으로 바뀝니다.`,[ring(50,74.500,6)])),
   item('intent','적의 의도',page('적 머리 위에 **다음 행동과 대상**이 보입니다. 누가 얼마나 맞는지 보고 보호막을 줄 동료를 정하세요.',[ring(62,34,10)]),page('정예와 보스는 보호막을 무시하는 **정신공격**을 섞습니다. 보스는 그다음 행동까지 예고합니다.')),
   item('shield','보호막',page('보호막은 **전투원 개인**의 것입니다. 그 전투원이 맞을 때 먼저 깎이고, 턴이 끝나면 사라집니다.',[ring(22,52,8)]),page('방어 카드는 **본인에게만** 보호막을 줍니다. 일루가만 파티 전원에게 줍니다.')),
   item('scar','상흔 게이지와 부상',page(`막지 못한 피해는 맞은 전투원의 **상흔 게이지**에 쌓입니다. 개인 최대 체력의 ${pct}%에 닿으면 부위 룰렛이 돕니다.`,[ring(20,71,7)]),page('룰렛에 걸린 부위는 **경상 → 중상 → 결손**으로 한 단계씩 오릅니다. 치유를 받으면 상흔이 줄고, 전투가 끝나면 0이 됩니다.'),page('눈은 손패를 흐리고, 팔은 카드 비용을 올리고, 다리는 **파티 행동력**을 깎습니다. 부상은 거점에서 낫습니다.')),
@@ -38,20 +38,20 @@ export const GUIDE=[
   item('ember','잔불 각성',page('전투 중 카드가 **빛나면** 그 카드는 0코스트가 됩니다. 쓰고 나면 세 가지 잔불 각성 중 하나를 고릅니다.'),page('잔불 각성은 전술 각성과 **따로** 붙습니다. 세이브 기록에도 남습니다.')),
  ]},
  {id:'heroes',name:'전투원',icon:'people',items:[
-  item('stats','능력치',page('**체력**은 세 명의 합이 파티 체력이 됩니다. **공격력**은 피해, **방어력**은 받는 피해와 보호막의 기준입니다.'),page(`**치명확률**과 **치명피해**는 전투원마다 다릅니다. 균열이 붙은 적은 스택당 피해를 더 받습니다(최대 ${CRACK_MAX}).`)),
+  item('stats','능력치',page('**체력**은 세 명의 합이 파티 체력이 됩니다. **공격력**은 피해, **방어력**은 받는 피해와 보호막의 기준입니다.'),page(`**치명확률**은 모두 ${Math.round(HERO_CRIT*100)}%이고, **치명피해**는 전투원마다 다릅니다. 균열이 붙은 적은 스택당 피해를 더 받습니다(최대 ${CRACK_MAX}).`)),
   ...Object.keys(HEROES).map(id=>item('hero-'+id,HEROES[id].name,page(`**${HEROES[id].role}.** ${HERO_TIPS[id]||HEROES[id].summary}`),page(`체력 **${HERO_STATS[id].hp}** · 공격 **${HERO_STATS[id].atk}** · 방어 **${HERO_STATS[id].def}** · 치명 ${Math.round(HERO_STATS[id].cr*100)}% / ${Math.round(HERO_STATS[id].cd*100)}%<br>파트너 ${Object.values(HEROES[id].partnerNames||{}).join(' · ')||HEROES[id].partnerName}`))),
  ]},
  {id:'expedition',name:'원정',icon:'map',items:[
-  item('map','분기 지도',page('거점을 떠나면 **지도에서 다음 지점**을 고릅니다. 전투 · 정예 · 사건 · 야영이 갈림길로 놓여 있습니다.',[ring(55,45,12)]),page('정예는 위험하지만 **전리품**이 좋습니다. 길은 다음 거점에서 다시 만납니다.')),
-  item('reward','전투 보상',page('전투에서 이기면 모라와 경험치, 그리고 **카드 세 장 중 한 장**을 얻습니다. 건너뛰어도 됩니다.',[ring(50,55,14)])),
-  item('event','사건',page('사건의 선택지는 **얻는 것과 대가**가 함께 적혀 있습니다. 돋보기를 누르면 자세히 보입니다.',[ring(79,77,5)]),page('주사위가 붙은 선택지는 **d20 판정**입니다. 다리를 잃은 동료가 있으면 이동이 필요한 선택지가 잠깁니다.')),
+  item('map','분기 지도',page('거점을 떠나면 **지도에서 다음 지점**을 고릅니다. 전투 · 정예 · 사건 · 야영이 갈림길로 놓여 있습니다.',[ring(79,60,12)]),page('정예는 위험하지만 **전리품**이 좋습니다. 길은 다음 거점에서 다시 만납니다.')),
+  item('reward','전투 보상',page('전투에서 이기면 모라와 경험치, 그리고 **카드 세 장 중 한 장**을 얻습니다. 건너뛰어도 됩니다.',[ring(80,46,14)])),
+  item('event','사건',page('사건의 선택지는 **얻는 것과 대가**가 함께 적혀 있습니다. 돋보기를 누르면 자세히 보입니다.',[ring(61.400,77,5)]),page('주사위가 붙은 선택지는 **d20 판정**입니다. 다리를 잃은 동료가 있으면 이동이 필요한 선택지가 잠깁니다.')),
   item('base','거점과 야영',page('거점에서는 **생명의 불꽃**으로 부상을 고치고 체력을 30% 회복합니다. 거점마다 한 번입니다.',[ring(50,60,9)]),page('야영에서는 **휴식**(체력 +20% · 전원 정신 -8)과 한 명과의 **대화**(정신 -30) 중 하나만 고릅니다.')),
   item('copy','카드 복제 · 제거',page('상점과 사건에서 카드를 **제거**해 덱을 가볍게 만들 수 있습니다. 전투원마다 세 장은 남아야 합니다.'),page('사건과 전리품에서 덱의 카드 한 장을 **복제**할 수 있습니다. 「유일」 카드는 복제되지 않습니다.')),
  ]},
  {id:'lobby',name:'로비',icon:'home',items:[
   item('formation','편성',page(`원정을 떠날 때 전투원 **${PARTY_SIZE}명**을 고릅니다. 파트너는 함께 따라옵니다.`,[ring(50,42,16)]),page('첫 클리어 전에는 **로엔이 고정**입니다. 클리어한 뒤에는 누구든 셋을 고를 수 있습니다.')),
   item('records','세이브 기록',page(`원정이 끝나면 전투원마다 그때의 덱과 장비를 **세이브 기록**으로 남길 수 있습니다. 전투원당 ${SAVE_SLOTS}개까지입니다.`)),
-  item('raid','레이드',page('세이브 기록 **1~3개**로 팀을 짜 보스에게 도전합니다. 준 피해는 누적됩니다.',[ring(70,40,10)]),page('레이드는 진행 중인 원정에 **영향을 주지 않습니다.** 끝나면 원정은 그대로 돌아옵니다.')),
+  item('raid','레이드',page('세이브 기록 **1~3개**로 파티를 짜 케루빔에게 도전합니다. 케루빔은 **3페이즈**이고, 파티가 바뀌어도 **남은 체력과 페이즈가 이어집니다.**',[ring(21,37,13)]),page('전멸하거나 **철수**하면 다음 파티로 교대합니다. 턴 제한은 없습니다. 한 번 출격한 세이브 기록은 **「재도전」 전까지 다시 쓸 수 없습니다.**',[ring(50,6,9)]),page(`「재도전」은 케루빔을 1페이즈 처음으로 되돌리고 잠금을 풉니다. 토벌하면 **다음 난이도**가 열립니다(체력 ×${RAID_RULES.tierHp} · 공격력 ×${RAID_RULES.tierAtk}, 최대 ${RAID_RULES.maxTier}단계). 레이드는 진행 중인 원정에 영향을 주지 않습니다.`)),
   item('codex','도감',page('만난 적, 본 컷인, 전투원과 파트너의 일러스트가 **도감**에 모입니다.')),
  ]},
  {id:'save',name:'저장',icon:'check',items:[
@@ -85,4 +85,16 @@ export function guideDue(state,events=[]){
  for(const [key,test] of GUIDE_TRIGGERS){if(seen.has(key))continue;try{if(test(state,events))return key;}catch{}}
  return null;
 }
+// v0.47 §6: 쪽마다 쓸 스크린샷(dist/assets/guide/<이름>.webp). 이름은 그 화면을 처음 쓰는 쪽의 <항목id>-<쪽번호>.
+// 같은 화면을 여러 쪽이 함께 쓴다. 화면을 바꾸는 작업은 tools/guide-shots.py로 그 화면의 스크린샷을 같은 PR에서 다시 찍는다.
+const HERO_SHOTS=Object.fromEntries(Object.keys(HEROES).map(id=>['hero-'+id,[`hero-${id}-1`,`hero-${id}-2`]]));
+export const GUIDE_SHOTS=Object.freeze({
+ ap:['ap-1','ap-2'],hand:['hand-1'],intent:['ap-1','intent-2'],shield:['shield-1','shield-2'],scar:['scar-1','scar-2','scar-3'],stress:['ap-1','stress-2'],support:['support-1'],ultimate:['ultimate-1','ultimate-2'],
+ notation:['notation-1','ap-2'],keywords:['keywords-1','keywords-1','keywords-1'],special:['special-1','special-1'],branch:['branch-1','branch-2'],ember:['ember-1','ember-2'],
+ stats:['stats-1','stats-1'],...HERO_SHOTS,
+ map:['map-1','map-2'],reward:['reward-1'],event:['event-1','event-2'],base:['base-1','base-2'],copy:['copy-1','copy-2'],
+ formation:['formation-1','formation-2'],records:['records-1'],raid:['raid-1','raid-2','raid-1'],codex:['codex-1'],
+ seed:['seed-1','seed-1'],autosave:['autosave-1'],'round-trip':['base-1'],transfer:['autosave-1','seed-1','transfer-3'],
+});
+for(const c of GUIDE)for(const it of c.items)it.pages.forEach((p,i)=>{p.shot=GUIDE_SHOTS[it.id]?.[i]??p.shot;});
 export function guideMarks(marks=[]){return marks.map(m=>m.kind==='tap'?`<i class="guide-mark guide-tap" style="left:${m.x}%;top:${m.y}%"></i>`:`<i class="guide-mark guide-ring" style="left:${m.x}%;top:${m.y}%;width:${m.r*2}%"></i>`).join('');}

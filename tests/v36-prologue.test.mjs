@@ -67,7 +67,7 @@ test('v0.36 stage 8: the guide has six categories with the planned items, short 
  assert.deepEqual(titles('lobby'),['편성','세이브 기록','레이드','도감']);assert.deepEqual(titles('save'),['시드','자동 저장','로비 왕복','다른 기기로 옮기기']);
  assert.equal(Object.keys(KEYWORDS).length,12);const kw=guideItem('cards/keywords').pages.map(p=>p.text).join(' ');for(const k of Object.values(KEYWORDS))assert.ok(kw.includes(`**${k.name}**`),k.name);
  assert.equal(new Set(GUIDE_ITEMS.map(i=>guideKey(i.category,i.id))).size,GUIDE_ITEMS.length);
- for(const it of GUIDE_ITEMS){assert.ok(it.pages.length>=1&&it.pages.length<=4,it.title);for(const p of it.pages){assert.ok(/\*\*.+?\*\*/.test(p.text),it.title+': every page marks its key words');if(it.id!=='keywords')assert.ok(p.text.replace(/\*\*|`|<br>/g,'').length<=130,it.title+' stays one or two lines');assert.equal(p.shot,null,'screenshots come after the screens are final');}}
+ for(const it of GUIDE_ITEMS){assert.ok(it.pages.length>=1&&it.pages.length<=4,it.title);for(const p of it.pages){assert.ok(/\*\*.+?\*\*/.test(p.text),it.title+': every page marks its key words');if(it.id!=='keywords')assert.ok(p.text.replace(/\*\*|`|<br>/g,'').length<=130,it.title+' stays one or two lines');assert.ok(p.shot,'v0.47: 모든 쪽에 스크린샷이 등록돼 있다');}}
  assert.equal(guideText('**불** & `EMBR` <b>'),'<b>불</b> &amp; <code>EMBR</code> &lt;b&gt;');
  assert.equal(guideMarks([{kind:'ring',x:10,y:20,r:5},{kind:'tap',x:1,y:2}]).split('guide-mark').length-1,2);
 });

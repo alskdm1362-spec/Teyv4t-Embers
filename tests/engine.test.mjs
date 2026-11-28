@@ -2,7 +2,7 @@ import {completeJoin,finishCare,botTurn as turn,botExpedition} from './flow-help
 const createGame=(seed)=>createLegacyFixture(seed,{tutorial:false});
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame as createLegacyFixture, act, cardInfo, serialize, hydrate, applyStress, applyInjury, newCampaign, readiness, HEROES, CARDS, healingNeeds,ROUTE,travelOptions } from '../dist/engine.js';
+import { createGame as createLegacyFixture, act, cardInfo, serialize, hydrate, applyStress, applyInjury, newCampaign, readiness, HEROES, CARDS, healingNeeds,ROUTE,travelOptions ,partyMaxHp} from '../dist/engine.js';
 
 function action(s,a){const r=act(s,a);assert.equal(r.ok,true,r.error);return r;}
 
@@ -85,6 +85,8 @@ test('all three parties can finish post-base challenge with modest preparation',
   for(let n=0;n<2;n++){action(s,{type:'farm'});for(let k=0;k<400&&s.phase==='battle';k++)turn(s);assert.equal(s.phase,'reward',s.history.slice(-6).join(' / '));action(s,{type:'advance'});action(s,{type:'heal'});for(const hero of s.party)if(s.heroes[hero].breakdown&&!s.careUsed)finishCare(s,hero);}
   s.upgradeOffer={candidates:[{owner:'lohen',key:'l_pierce'}],returnPhase:'base'};action(s,{type:'upgrade',hero:'lohen',card:'l_pierce',branch:'A'});
   if(s.gold>=30)action(s,{type:'equip',hero:'lohen',slot:'weapon',item:'plainSpear'});
+  // v0.47: 보스전이 4~6턴으로 길어졌다. 마지막 도전은 원정을 다 돈 준비(레벨 5, 전투원마다 각성 하나와 무기)를 전제로 한다.
+  for(const id of s.party){const h=s.heroes[id];h.level=5;h.upgrades={...h.upgrades,[{lohen:'l_pierce',durin:'d_wave',illuga:'i_counter',jahoda:'j_wind'}[id]]:'A'};h.equipment.weapon='plainSpear';}s.maxHp=partyMaxHp(s);s.hp=s.maxHp;
   s.node=ROUTE.length-1;action(s,{type:'challenge'});
   for(let k=0;k<1200&&!['ending','defeat'].includes(s.phase);k++){
    if(s.phase==='battle')turn(s);else if(s.phase==='reward')action(s,{type:'advance'});else throw new Error(s.phase);

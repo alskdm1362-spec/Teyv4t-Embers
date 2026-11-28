@@ -1,0 +1,5 @@
+embers-symbols-regular.woff / embers-symbols-bold.woff
+12 symbol glyphs (U+21BB U+21E1 U+21E3 U+2302 U+25B1 U+25B4 U+25BE U+2694 U+2713 U+2726 U+2727 U+2738)
+subset from DejaVu Sans 2.37 (Regular and Bold) and renamed "Embers Symbols".
+DejaVu fonts are based on Bitstream Vera (c) 2003 Bitstream, Inc. and are free to use, copy, modify and distribute;
+modified versions must not use the names "Bitstream" or "Vera". Full licence: https://dejavu-fonts.github.io/License.html

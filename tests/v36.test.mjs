@@ -5,7 +5,7 @@ import {qaFixture} from '../dist/qa-fixtures.js';
 const go=(s,a)=>{const r=act(s,a);assert.ok(r.ok,r.error);return r;};
 
 test('v0.36 stage 1: hero stats follow the plan table and party HP is the sum of deployed heroes',()=>{
- assert.deepEqual(HERO_STATS.lohen,{hp:420,atk:110,def:40,cr:.15,cd:1.5});assert.equal(HERO_STATS.illuga.def,80);
+ assert.deepEqual(HERO_STATS.lohen,{hp:420,atk:110,def:40,cr:.25,cd:1.5});for(const st of Object.values(HERO_STATS))assert.equal(st.cr,.25,'v0.47: 치명 확률 25% 통일');assert.equal(HERO_STATS.illuga.def,80);
  const s=qaFixture('base');assert.equal(s.maxHp,s.party.reduce((n,id)=>n+heroStats(id).hp,0));assert.equal(partyMaxHp(s),s.maxHp);
  assert.equal(createGame(3).maxHp,420);
 });

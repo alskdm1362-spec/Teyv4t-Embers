@@ -1,6 +1,6 @@
 // Describes the implemented attack cycles, not hypothetical monster skills.
 import {ENEMY_CYCLES,STRESS_PIP,ELITE_MENTAL,BOSS_MENTAL} from './enemy-patterns.js';
-const BOSSES=new Set(['nightmare','keeper','sentinel']);
+const BOSSES=new Set(['nightmare','keeper','sentinel','cherubim']);
 // v0.36: generated from the same cycle table the engine uses. Damage is before the target's DEF.
 export const ENEMY_MOVES=Object.fromEntries(Object.entries(ENEMY_CYCLES).map(([kind,cycle])=>[kind,cycle.map((m,i)=>[m.name,[
  `${i+1}번째 순서.`,m.damage?`피해 ${m.damage*17}(방어력 적용 전).`:'직접 공격하지 않습니다.',
@@ -9,5 +9,5 @@ export const ENEMY_MOVES=Object.fromEntries(Object.entries(ENEMY_CYCLES).map(([k
 
 // Look-specific move names (same rules as the kind, different creature).
 export const LOOK_MOVES={
- cherubim:[['사도의 부름','날개 달린 금서를 불러내며 피해 170 · 정신 부담 8.'],['내리꽂는 광휘','피해 170 · 정신 부담 8.'],['천공의 파도','세 번째 순서의 강공격. 피해 306 · 정신 부담 20. 금서를 쓰러뜨리면 사도의 장막도 약해집니다.']]
+ cherubim:[['1페이즈 · 장막의 사도','장막을 두른다. 장막을 깨면 1턴 행동을 멈추고, 「장막 재전개」로 다시 두른다. 사도의 부름 → 내리꽂는 광휘 → 천공의 파도(정신 부담 +20).'],['2페이즈 · 금서의 부름','「금서의 부름」마다 날개 달린 금서를 불러낸다(최대 2). 짧고 몰아치는 구간.'],['3페이즈 · 광폭','행동할 때마다 공격력이 오른다. 파티가 바뀌어도 유지된다. 버티며 끝내는 경주.'],['파티 교대','전멸하거나 철수하면 다음 파티가 남은 체력과 페이즈를 이어받는다. 한 번 출격한 세이브 데이터는 「재도전」 전까지 다시 쓸 수 없다.']]
 };
