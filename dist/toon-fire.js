@@ -4,7 +4,7 @@
 // 덩어리끼리 녹아 붙고 갈라지면서, 위로 늘어난 덩어리 끝이 뾰족한 불꽃 혀가 된다 — 손으로 그린 애니메이션 불의 모양.
 // 버퍼는 화면의 절반 해상도라 휴대전화에서도 가볍다(효과 하나에 많아야 240×200 화소 정도).
 
-import {spikeStar,brushStroke,quadPoints} from './fx-brush.js';
+import {spikeStar,brushStroke,quadPoints,inkStroke} from './fx-brush.js';
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),out3=t=>1-Math.pow(1-clamp(t),3),out5=t=>1-Math.pow(1-clamp(t),5),sm=(a,b,t)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x);},in2=t=>clamp(t)*clamp(t),bell=t=>Math.sin(Math.PI*clamp(t));
 const hash=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x);};
 
@@ -75,34 +75,46 @@ export function durinFX(H){const {flash,ring,rnd,burst}=H;const P=o=>new H.Parti
     if(!boomed&&t>=T){boomed=true;blast(fire,0,-6*s,s,R,{n:34,big:1.2});embers(sys,0,-6*s,s,R,20,640);}if(boomed&&t<T+.6)groundLine(fire,0,0,120*s,s,R,90,dt);fire.step(dt);},
    draw(c,t,s){if(!fire)return;if(t<T){const k=in2(t/T)*.6+t/T*.4;glowAt(c,sx*s*(1-k),sy*s*(1-k),70*s,1);}else{const u=t-T;glowAt(c,0,-20*s,200*s,1-sm(0,.55,u));if(u<.07)H.flash(c,0,-10*s,90*s,'#ffe6ff',1-u/.07);}fire.draw(c);if(t>=T)flare(c,t-T,s*.8);}};},
   // 잿빛 소나기: 날카로운 불 바늘이 여럿 떨어져(적마다 열 개, 넓게) 닿는 자리에서 톡톡 터진다
-  fireRain(cols){const drops=Array.from({length:10},(_,i)=>({x:(hash(i,1)-.5)*240,t0:hash(i,2)*.28,y:(hash(i,3)-.5)*70,hit:false}));let fire=null;const tk=ticker();return {dur:1.4,spawn(sys,t,R,s){fire??=new ToonFire({x0:-170*s,y0:-200*s,w:340*s,h:320*s});const dt=tk(t);
+  fireRain(cols){const drops=Array.from({length:10},(_,i)=>({x:(hash(i,1)-.5)*240,t0:hash(i,2)*.28,y:44+(hash(i,3)-.5)*24,hit:false}));/* v0.41: 떨어지는 바늘은 곧게 세우고, 닿는 자리는 발 쪽으로 */let fire=null;const tk=ticker();return {dur:1.4,spawn(sys,t,R,s){fire??=new ToonFire({x0:-170*s,y0:-200*s,w:340*s,h:320*s});const dt=tk(t);
     for(const d of drops){const u=(t-d.t0)/.15;if(u>=1&&!d.hit){d.hit=true;blast(fire,d.x*s,d.y*s,s,R,{n:7,big:.5});}}fire.step(dt);},
-   draw(c,t,s){glowAt(c,0,0,150*s,.5*bell(t/1));for(const d of drops){const u=(t-d.t0)/.15;if(u<0||u>=1)continue;const y=-320*s*(1-u)+d.y*s,x=d.x*s+30*s*(1-u);
-     brushStroke(c,[[x+36*s,y-80*s],[x,y]],{w:5*s,alpha:1,cols:{core:'#f6e0ff',main:'#c050c0',deep:'#5a0a30'},tail:'soft',head:'sharp',belly:.8,glow:2});}fire?.draw(c);}};},
+   draw(c,t,s){glowAt(c,0,0,150*s,.5*bell(t/1));for(const d of drops){const u=(t-d.t0)/.15;if(u<0||u>=1)continue;const y=-320*s*(1-u)+d.y*s,x=d.x*s;
+     brushStroke(c,[[x,y-90*s],[x,y]],{w:5*s,alpha:1,cols:{core:'#f6e0ff',main:'#c050c0',deep:'#5a0a30'},tail:'soft',head:'sharp',belly:.8,glow:2});}fire?.draw(c);}};},
   // 두린 필살기: 두린을 중심으로 어두워짐 → 날개가 펼쳐져 한 번 펄럭 → 위에서 곧게 떨어지는 불덩이 → 적의 발 앞에서 폭발 (발 기준)
-  durinUlt(cols,{from}){const f=from||{x:-360,y:-60},FIRE=.7,HIT=1.02;let ball=null,boom=null,boomed=false;const tk=ticker(),wing=this.durinWing(cols,{big:true,hold:.9});
+  durinUlt(cols,{from}){const f=from||{x:-360,y:-60},FIRE=.7,HIT=1.02;let ball=null,boom=null,boomed=false;const tk=ticker();
    return {dur:2.3,spawn(sys,t,R,s){ball??=new ToonFire({x0:-120*s,y0:-560*s,w:240*s,h:600*s,rise:200});boom??=new ToonFire({x0:-280*s,y0:-330*s,w:560*s,h:400*s,rise:560});const dt=tk(t);
      if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE)),y=-520*s*(1-in2(k)),grow=sm(FIRE-.08,FIRE,t);let n=260*dt;while(n-->0)ball.add({x:(R()-.5)*16*s,y:y+(R()-.5)*10*s,vx:(R()-.5)*50*s,vy:-(260+R()*160)*s,r:(8+R()*10)*s*grow,life:.1+R()*.16,str:.42,up:.6,shrink:.02});ball.add({x:0,y,vx:0,vy:0,r:22*s*grow,life:.04,str:.75,up:0,shrink:1});}
      ball.step(dt);if(!boomed&&t>=HIT){boomed=true;blast(boom,0,-8*s,s,R,{n:48,big:1.45});embers(sys,0,-8*s,s,R,30,760);}if(boomed&&t<HIT+.75)groundLine(boom,0,0,180*s,s,R,130,dt);boom.step(dt);},
     draw(c,t,s){if(!ball)return;
      // 두린 쪽을 중심으로 어두워진다 (가운데가 덜 어둡다)
      {const a=.62*sm(0,.2,t)*(1-sm(HIT+.15,HIT+.6,t));if(a>0){c.save();const m=c.getTransform();c.setTransform(1,0,0,1,0,0);const cx=m.e+f.x*m.a,cy=m.f+f.y*m.a,W=c.canvas.width,Hh=c.canvas.height,g=c.createRadialGradient(cx,cy,60*m.a,cx,cy,Math.max(W,Hh)*.7);g.addColorStop(0,`rgba(12,2,10,${a*.5})`);g.addColorStop(1,`rgba(12,2,10,${a})`);c.fillStyle=g;c.fillRect(0,0,W,Hh);c.restore();}}
-     c.save();c.translate(f.x,f.y);wing.draw(c,t,s);c.restore();
      if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE));glowAt(c,0,-520*s*(1-in2(k)),90*s,1);}ball.draw(c);
      if(t>=HIT){const u=t-HIT;glowAt(c,0,-30*s,260*s,1-sm(0,.7,u));if(u<.08){H.flash(c,0,-20*s,130*s,'#ffffff',1-u/.08);spikeStar(c,0,-20*s,200*s*(1-u/.08),{alpha:1,cols:{core:'#ffffff',main:'#e0a0ff',deep:'#9a2a7a'},rot:.2,seed:5,thick:.12,extra:4});}}
      boom.draw(c);if(t>=HIT)flare(c,t-HIT,s*1.1);}};},
-  // 두린 날개 (나모 님 참고 gif): 몸 옆에 접힌 초승달 둘 → 크게 펼침 → 아래로 한 번 펄럭 → 다시 펼친 채 → 사라짐.
-  // 막은 검정, 앞쪽 뼈대(날개 윗선)는 굵은 분홍 획, 아래 가장자리는 손가락 끝 셋으로 패인다. 이 이펙트는 두린의 몸(body) 기준.
-  durinWing(cols,{big=false,hold=.25}={}){const OPEN=.22,DOWN=OPEN+.16,UP=DOWN+.16,END=UP+hold,FADE=END+.18;
-   const K={fold:{w:[.16,-.62],t:[.2,.4],f1:[.13,.28],f2:[.08,.14]},open:{w:[.56,-.62],t:[1.08,-.08],f1:[.8,.12],f2:[.5,.14]},down:{w:[.6,-.22],t:[.98,.42],f1:[.72,.46],f2:[.45,.32]}};
+  // 두린 날개 v0.41 (나모 님 참고 그림·영상 0:01): 반투명한 막(검정→와인→보라 그라데이션) + 어두운 뼈대와 손가락 + 가장자리 보랏빛 + 흰 점.
+  // 접힘 → 펼침 → 한 번 아래로 펄럭 → 다시 펼침 → 사라짐. 두린을 따라 움직인다(실행 단계 follow).
+  durinWing(cols,{big=false,hold=.25}={}){const OPEN=.24,DOWN=OPEN+.16,UP=DOWN+.18,END=UP+hold,FADE=END+.2;
+   const K={fold:{w:[.14,-.6],t:[.22,-.22],f1:[.2,.1],f2:[.14,.2],f3:[.08,.23]},open:{w:[.45,-.62],t:[1.12,-.44],f1:[.92,-.02],f2:[.66,.16],f3:[.36,.22]},down:{w:[.5,-.32],t:[1.02,.22],f1:[.78,.4],f2:[.52,.42],f3:[.28,.32]}};
    const mix=(a,b,k)=>Object.fromEntries(Object.keys(a).map(n=>[n,[a[n][0]+(b[n][0]-a[n][0])*k,a[n][1]+(b[n][1]-a[n][1])*k]]));
    const shape=t=>t<OPEN?mix(K.fold,K.open,out3(t/OPEN)):t<DOWN?mix(K.open,K.down,sm(OPEN,DOWN,t)):t<UP?mix(K.down,K.open,sm(DOWN,UP,t)):K.open;
-   const edge={core:'#ffe0ef',main:'#e2457f',deep:'#7a1040'};
-   return {dur:FADE+.05,spawn(sys,t,R,s){if(t>OPEN*.6&&t<END&&R()<.35){const side=R()<.5?-1:1,L=(big?92:70)*s,sh=shape(t);sys.add(P({x:side*(sh.t[0]*L+6*s),y:-20*s+sh.t[1]*L,vx:(R()-.5)*30*s,vy:-(20+R()*40)*s,drag:1.5,life:.5+R()*.4,size:(2+R()*2.5)*s,color:R()<.5?'#ff5a9a':'#c050c0',kind:'glow'}));}},
-    draw(c,t,s){if(t>FADE)return;const a=sm(0,.05,t)*(1-sm(END,FADE,t)),L=(big?92:70)*s,sh=shape(t);
-     for(const side of [-1,1]){const S=([x,y])=>[side*(x*L+6*s),-20*s+y*L],root=S([0,0]),w=S(sh.w),tp=S(sh.t),f1=S(sh.f1),f2=S(sh.f2),base=S([.06,.2]);
-      c.save();c.globalCompositeOperation='source-over';c.globalAlpha=.94*a;c.fillStyle='#0a0306';c.beginPath();c.moveTo(...root);c.quadraticCurveTo((root[0]+w[0])/2,w[1]-12*s,...w);c.quadraticCurveTo((w[0]+tp[0])/2+side*4*s,(w[1]+tp[1])/2-8*s,...tp);
-       c.quadraticCurveTo((tp[0]+f1[0])/2-side*2*s,(tp[1]+f1[1])/2-14*s,...f1);c.quadraticCurveTo((f1[0]+f2[0])/2,(f1[1]+f2[1])/2-12*s,...f2);c.quadraticCurveTo((f2[0]+base[0])/2,(f2[1]+base[1])/2-10*s,...base);c.closePath();c.fill();
-       c.globalCompositeOperation='lighter';c.globalAlpha=.35*a;c.strokeStyle=edge.main;c.lineWidth=2*s;c.stroke();c.restore();
-      brushStroke(c,[...quadPoints(root[0],root[1],(root[0]+w[0])/2,w[1]-12*s,w[0],w[1],8),...quadPoints(w[0],w[1],(w[0]+tp[0])/2+side*4*s,(w[1]+tp[1])/2-8*s,tp[0],tp[1],10).slice(1)],{w:6.5*s*(big?1.2:1),alpha:a,cols:edge,tail:'soft',head:'sharp',belly:.32,glow:2.2,core:.35});}}};},
+   const edge={core:'#f2d6ff',main:'#b058e0',deep:'#4a1060'};
+   return {dur:FADE+.05,spawn(sys,t,R,s){if(t>OPEN*.6&&t<END&&R()<.3){const side=R()<.5?-1:1,L=(big?104:80)*s,sh=shape(t),q=R();sys.add(P({x:side*((sh.f1[0]*(1-q)+sh.f3[0]*q)*L+6*s),y:-18*s+(sh.f1[1]*(1-q)+sh.f3[1]*q)*L,vx:(R()-.5)*20*s,vy:(10+R()*30)*s,drag:1.5,life:.6+R()*.4,size:(1.6+R()*2)*s,color:R()<.5?'#c070f0':'#ffffff',kind:'glow'}));}},
+    draw(c,t,s){if(t>FADE)return;const a=sm(0,.06,t)*(1-sm(END,FADE,t)),L=(big?104:80)*s,sh=shape(t);
+     for(const side of [-1,1]){const S=([x,y])=>[side*(x*L+6*s),-18*s+y*L],root=S([0,0]),w=S(sh.w),tp=S(sh.t),f1=S(sh.f1),f2=S(sh.f2),f3=S(sh.f3),base=S([.05,.14]);
+      // 막: 이웃한 손가락 끝 사이는 손목 쪽으로 오목하게 파인다
+      const cave=(p,q,k=.22)=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;return [mx+(w[0]-mx)*k,my+(w[1]-my)*k];};
+      const path=()=>{c.beginPath();c.moveTo(...root);c.quadraticCurveTo(root[0]+side*6*s,w[1]-6*s,...w);c.quadraticCurveTo((w[0]+tp[0])/2,Math.min(w[1],tp[1])-10*s,...tp);c.quadraticCurveTo(...cave(tp,f1),...f1);c.quadraticCurveTo(...cave(f1,f2),...f2);c.quadraticCurveTo(...cave(f2,f3),...f3);c.quadraticCurveTo(...cave(f3,base,.15),...base);c.closePath();};
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.35*a;path();c.lineWidth=7*s;c.strokeStyle='#8a2ad0';c.stroke();c.globalAlpha=.6*a;c.lineWidth=2.4*s;c.strokeStyle='#d58cff';c.stroke();
+      c.globalCompositeOperation='source-over';c.globalAlpha=.6*a;const g=c.createRadialGradient(w[0],w[1],2*s,w[0],w[1],L*.95);g.addColorStop(0,'#14030e');g.addColorStop(.45,'#3e0a30');g.addColorStop(1,'#6a2096');c.fillStyle=g;path();c.fill();
+      // v0.41: 반투명 막의 가장자리 쪽만 은은히 빛나게 (참고: 반투명 박쥐 날개)
+      c.globalCompositeOperation='lighter';c.globalAlpha=.45*a;const g2=c.createRadialGradient(w[0],w[1],L*.45,w[0],w[1],L*1.05);g2.addColorStop(0,'rgba(150,60,220,0)');g2.addColorStop(1,'rgba(190,110,255,.55)');c.fillStyle=g2;path();c.fill();
+      // 막 결: 손목에서 파인 곳으로 옅은 줄
+      c.globalCompositeOperation='lighter';c.globalAlpha=.28*a;c.strokeStyle='#c27aff';c.lineWidth=1.2*s;for(const p of [cave(tp,f1),cave(f1,f2),cave(f2,f3)]){c.beginPath();c.moveTo(...w);c.lineTo(p[0]+(w[0]-p[0])*.15,p[1]+(w[1]-p[1])*.15);c.stroke();}
+      // 흰 점
+      c.globalCompositeOperation='source-over';c.globalAlpha=.85*a;c.fillStyle='#ffffff';for(const [p,q,k] of [[tp,f1,.75],[f1,f2,.7],[f2,f3,.66]]){const x=p[0]+(q[0]-p[0])*.5,y=p[1]+(q[1]-p[1])*.5;c.beginPath();c.arc(x+(w[0]-x)*.12,y+(w[1]-y)*.12,1.6*s,0,TAU);c.fill();}
+      c.restore();
+      // 뼈대: 팔뼈(굵게) + 손가락 넷, 검정에 보랏빛 윗선
+      const arm=[...quadPoints(root[0],root[1],root[0]+side*6*s,w[1]-6*s,w[0],w[1],8),...quadPoints(w[0],w[1],(w[0]+tp[0])/2,Math.min(w[1],tp[1])-10*s,tp[0],tp[1],10).slice(1)];
+      inkStroke(c,arm,{w:7*s*(big?1.15:1),alpha:a,color:'#0c0310',head:'sharp',tail:'soft',belly:.3});
+      brushStroke(c,arm,{w:2.6*s,alpha:a*.9,cols:edge,tail:'soft',head:'sharp',belly:.3,glow:1.6,core:.3});
+      for(const p of [f1,f2,f3])inkStroke(c,[w,p],{w:3.4*s,alpha:a*.95,color:'#0c0310',head:'sharp',tail:'soft',belly:.25});}}};},
  };}

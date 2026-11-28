@@ -1,3 +1,4 @@
+import {maskCards} from './vfx-mask.js';
 // v0.33 battle effects: soft, natural 2D VFX drawn in code — additive glow sprites, particles with drag
 // and gravity, motion-blurred streaks, gradient slash trails, shockwaves, flames, lightning and glints.
 // Continuous time (no stepped frames). One canvas per layer: under cut-ins (47) and above them (80).
@@ -185,27 +186,29 @@ export class BattleVFX{
  has(kind,o){return !!vfxPlan(kind,o);}
  unit(){return 1.55*(parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1);}
  layer(top){const k=top?'top':'base';let L=this.layers[k];if(L?.canvas.isConnected)return L;const c=document.createElement('canvas');c.className='battle-vfx '+k;c.setAttribute('aria-hidden','true');Object.assign(c.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:top?'80':'47'});document.body.append(c);
-  L=this.layers[k]={canvas:c,ctx:c.getContext('2d'),fx:[],sys:new System(),running:false};return L;}
+  L=this.layers[k]={top:!!top,canvas:c,ctx:c.getContext('2d'),fx:[],sys:new System(),running:false};return L;}
  // v0.40: 아군 전투 그림은 몸이 그림 가운데에 있지 않다 → 발 위치(--foot-x)를 세로선으로 쓴다 (이름표 가운데와 같은 선).
  // 'from'(쏘는 자리)은 아군이면 몸 가운데(body)에서 나간다.
- point(el,at){const r=el.getBoundingClientRect();let fx=.5;if(el.classList?.contains('sprite')&&el.closest?.('[data-ally]')){const v=parseFloat(getComputedStyle(el).getPropertyValue('--foot-x'));if(v>0&&v<1)fx=v;if(at==='from')at='body';}else if(at==='from')at='center';
-  const x=r.left+r.width*fx;return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-Math.min(r.height,r.width)*.45:r.top+r.height*.55};}
+ // v0.41: 세로선은 발 위치에서 자리 미세 조정(--nudge)을 뺀 곳 = 이름표·발판 고리 가운데. 높이는 그림 캔버스가 아니라 전투원 키(칸 너비 ≒ 키)로 잰다.
+ point(el,at){const r=el.getBoundingClientRect();if(el.classList?.contains('sprite')&&el.closest?.('[data-ally]')){const cs=getComputedStyle(el),fx=parseFloat(cs.getPropertyValue('--foot-x'))||.5,cp=parseFloat(cs.getPropertyValue('--cast-px'))||Math.min(r.width,r.height),nudge=parseFloat(cs.getPropertyValue('--nudge'))||0,sc=parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1,H=cp*sc;
+   const x=r.left+r.width*fx-nudge*cp*sc;if(at==='from')at='body';return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-H*.48:r.bottom-H*.55};}
+  if(at==='from')at='center';const x=r.left+r.width/2;return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-Math.min(r.height,r.width)*.45:r.top+r.height*.55};}
  /** Plays a kind on an element; resolves at the moment of contact, the rest plays on. */
  async play(kind,anchor,options={}){
   const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan||!anchor?.isConnected||document.hidden)return;
   const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),speed=this.short()?1.8:1,s=this.unit()*(kind==='victory'?1:1)*(options.scale>1.15?1.12:1);let hold=0;
   for(const step of plan){const p=this.point(anchor,step.at),src=options.from?.isConnected?this.point(options.from,'from'):null;const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
-   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,x:p.x,y:p.y,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
+   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,x:p.x,y:p.y,follow:step.follow?{el:anchor,at:step.at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
    hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35)));}
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
  async run(L){if(L.running)return;L.running=true;let last=performance.now();
   while(L.fx.length){await new Promise(r=>requestAnimationFrame(r));const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const dpr=Math.min(1.25,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
    if(L.canvas.width!==W||L.canvas.height!==H){L.canvas.width=W;L.canvas.height=H;}const c=L.ctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
-   for(const e of L.fx){const t=(now-e.born)/1000*e.speed;if(t<0)continue;e.t=t;c.setTransform(dpr,0,0,dpr,0,0);c.translate(e.x,e.y);if(e.flip)c.scale(-1,1);
+   for(const e of L.fx){const t=(now-e.born)/1000*e.speed;if(t<0)continue;e.t=t;if(e.follow?.el?.isConnected){const q=this.point(e.follow.el,e.follow.at);e.x=q.x;e.y=q.y;}c.setTransform(dpr,0,0,dpr,0,0);c.translate(e.x,e.y);if(e.flip)c.scale(-1,1);
     // 이펙트 하나가 오류를 내도 같은 층의 다른 이펙트와 다음 프레임은 계속 그린다 (v0.39)
     try{e.fx.spawn?.(e.sys,t,e.R,e.s);e.sys.step(dt*e.speed);c.save();e.sys.under(c);c.restore();c.save();e.fx.draw(c,t,e.s);c.restore();c.save();e.sys.over(c);c.restore();}catch(err){e.t=1e9;e.sys.list=[];console.error('[vfx]',err);}c.globalAlpha=1;c.globalCompositeOperation='source-over';}
-   L.fx=L.fx.filter(e=>!(e.t>e.fx.dur&&!e.sys.list.length));}
+   if(!L.top)maskCards(c);L.fx=L.fx.filter(e=>!(e.t>e.fx.dur&&!e.sys.list.length));}
   L.ctx.setTransform(1,0,0,1,0,0);L.ctx.clearRect(0,0,L.canvas.width,L.canvas.height);L.running=false;}
  /** QA: run a kind headlessly up to time t and draw that frame. */
  still(kind,anchor,options={},t=.2){const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan)return false;const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),dpr=Math.min(2,devicePixelRatio||1),c=L.ctx,s=this.unit();L.canvas.width=Math.round(innerWidth*dpr);L.canvas.height=Math.round(innerHeight*dpr);

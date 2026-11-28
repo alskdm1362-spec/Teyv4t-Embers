@@ -47,8 +47,12 @@ export function castFX2(H){const {Particle,burst,motes,flash,ring,streak,rays,dr
    if(t>D-.05){const u=t-D+.05;spikeStar(c,p[0],p[1],80*s*(1-u/.2),{alpha:1-u/.2,cols,rot:.3,seed:4,thick:.12});}}}},
  // ===== 로엔 · 파트너 =====
  // 바르카: 0.3초 동안 바람이 모여드는 충전
- chargeUp(cols){return {dur:.38,spawn(sys,t,R,s){if(t<.28&&R()<.9){const a=R()*TAU,d=(90+R()*60)*s;sys.add(P({x:Math.cos(a)*d,y:Math.sin(a)*d*.7,vx:-Math.cos(a)*d*3.2,vy:-Math.sin(a)*d*2.2,drag:.5,life:.28,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'spark',stretch:.05}));}},
-  draw(c,t,s){const k=clamp(t/.3);flash(c,0,0,(30+60*k)*s,cols.main,.55*k);brushRing(c,0,0,(150-110*out3(k))*s,.6,{w:6*s,alpha:.8*(1-sm(.28,.38,t)),cols,pieces:3,front:Math.PI/2,seed:3,gap:.3,rot:t*5});if(t>.26)spikeStar(c,0,0,90*s*bell((t-.26)/.12),{alpha:1,cols,rot:.2,seed:2,thick:.13});}}},
+ // v0.41: 충전은 로엔 쪽에서(from), 그다음 바람 칼날이 앞으로 빠르게 전진해 적을 벤다
+ chargeUp(cols,{from}){const f=from||{x:0,y:0};return {dur:.38,spawn(sys,t,R,s){if(t<.28&&R()<.9){const a=R()*TAU,d=(80+R()*50)*s;sys.add(P({x:f.x+Math.cos(a)*d,y:f.y+Math.sin(a)*d*.7,vx:-Math.cos(a)*d*3.2,vy:-Math.sin(a)*d*2.2,drag:.5,life:.28,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'spark',stretch:.05}));}},
+  draw(c,t,s){const k=clamp(t/.3);flash(c,f.x,f.y,(30+60*k)*s,cols.main,.55*k);brushRing(c,f.x,f.y,(130-95*out3(k))*s,.6,{w:6*s,alpha:.8*(1-sm(.28,.38,t)),cols,pieces:3,front:Math.PI/2,seed:3,gap:.3,rot:t*5});if(t>.26)spikeStar(c,f.x,f.y,80*s*bell((t-.26)/.12),{alpha:1,cols,rot:.2,seed:2,thick:.13});}}},
+ varkaRush(cols,{from}){const f=from||{x:-380,y:0},T=.13,gs=this.greatsword(cols,{});return {dur:T+gs.dur,spawn(sys,t,R,s){if(t<T&&R()<.9){const k=t/T;sys.add(P({x:f.x*(1-k),y:f.y*(1-k)+(R()-.5)*60*s,vx:-200*s,vy:(R()-.5)*30*s,drag:3,life:.3,size:(3+R()*3)*s,color:cols.main,kind:'spark',stretch:.06}));}if(t>=T)gs.spawn?.(sys,t-T,R,s);},
+  draw(c,t,s){if(t<T+.04){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k),fade=1-sm(T,T+.04,t);crescent(c,x-20*s,y,90*s,110*s,-1.2,1.2,{w:20*s*fade,alpha:fade,cols,glow:2.4});brushStroke(c,[[f.x,f.y],[x-60*s,y]],{w:30*s*fade,alpha:.35*fade,cols,tail:'soft',head:'soft',belly:.7,glow:2});}
+   if(t>=T)gs.draw(c,t-T,s);}};},
  // ===== 일루가 파트너 플린스 =====
  // 화면이 어두워지고, 번개 창 다섯 자루 둘레에 가는 잔번개가 튀고, 또렷한 원형 파동
  flinsSpears(cols){const sp=[[0,-60,-.5],[.05,46,.45],[.1,-8,-.12],[.15,84,.7],[.2,-96,-.78]];let n=0;return {dur:1.5,spawn(sys,t,R,s){while(n<sp.length&&t>=sp[n][0]+.08){const [,x]=sp[n];burst(sys,x*s,40*s,cols,R,{n:10,speed:420*s,size:4*s,up:120*s});n++;}if(t>.35&&t<.5&&R()<.6)sys.add(P({x:(R()-.5)*180*s,y:30*s,vx:(R()-.5)*40*s,vy:-(20+R()*30)*s,drag:1,life:.9+R()*.4,size:(16+R()*14)*s,size1:30*s,color:cols.smoke,kind:'smoke',alpha:.55}));},
@@ -105,9 +109,13 @@ export function castFX2(H){const {Particle,burst,motes,flash,ring,streak,rays,dr
  // ===== 리니 =====
  // 필살기: 어두워짐 → 위에서 리니에게 스포트라이트 → (0.7초쯤) 어둠이 걷힌다
  lyneySpot(cols){return {dur:1.3,spawn(sys,t,R,s){if(t>.2&&t<1&&R()<.5){sys.add(P({x:(R()-.5)*100*s,y:-120*s+R()*160*s,vx:(R()-.5)*10*s,vy:20*s,drag:.5,life:.8,size:(2+R()*2.5)*s,color:'#ffffff',kind:'glint',rot:R()}));}},
-  draw(c,t,s){dim(c,.72*sm(0,.15,t)*(1-sm(.7,1,t)));const o=sm(.15,.3,t)*(1-sm(.75,1.15,t));if(o<=0)return;const top=origin(c),k=top.k||1,topY=-(top.y/k)-10*s;
-   c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(0,topY,0,70*s);g.addColorStop(0,rgba('#dfefff',.26*o));g.addColorStop(1,rgba('#bcd8ff',.1*o));c.fillStyle=g;c.beginPath();c.moveTo(-40*s,topY);c.lineTo(40*s,topY);c.lineTo(110*s,62*s);c.lineTo(-110*s,62*s);c.closePath();c.fill();
-   const fl=c.createRadialGradient(0,62*s,4*s,0,62*s,120*s);fl.addColorStop(0,rgba('#ffffff',.3*o));fl.addColorStop(1,rgba('#9cc4ff',0));c.fillStyle=fl;c.beginPath();c.ellipse(0,62*s,120*s,28*s,0,0,TAU);c.fill();c.restore();}}},
+  // v0.41: 어둠에 스포트라이트 모양 구멍을 뚫어 리니는 원래 밝기 그대로 또렷하게. 빛기둥은 가장자리만 옅게.
+  draw(c,t,s){const D=.72*sm(0,.15,t)*(1-sm(.7,1,t)),o=sm(.15,.3,t)*(1-sm(.75,1.15,t));const top=origin(c),k=top.k||1,topY=-(top.y/k)-10*s;
+   const cone=()=>{c.beginPath();c.moveTo(-34*s,topY);c.lineTo(34*s,topY);c.lineTo(100*s,62*s);c.quadraticCurveTo(0,92*s,-100*s,62*s);c.closePath();};
+   if(D>0){c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle=`rgba(4,2,10,${D})`;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
+    if(o>0){c.save();c.globalCompositeOperation='destination-out';const g=c.createLinearGradient(-100*s,0,100*s,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.18,`rgba(0,0,0,${o})`);g.addColorStop(.82,`rgba(0,0,0,${o})`);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;cone();c.fill();c.restore();}}
+   if(o<=0)return;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.5*o;c.strokeStyle='#dfefff';c.lineWidth=1.5*s;c.beginPath();c.moveTo(-34*s,topY);c.lineTo(-100*s,62*s);c.moveTo(34*s,topY);c.lineTo(100*s,62*s);c.stroke();
+   c.globalAlpha=1;const fl=c.createRadialGradient(0,66*s,4*s,0,66*s,110*s);fl.addColorStop(0,rgba('#ffffff',.32*o));fl.addColorStop(1,rgba('#9cc4ff',0));c.fillStyle=fl;c.beginPath();c.ellipse(0,66*s,110*s,24*s,0,0,TAU);c.fill();c.restore();}}},
  // 리넷(뽑기 지원): 리니 둘레를 카드 여러 장이 돌고, 발밑에 바람이 감돈다
  lynetteCards(cols){return {dur:1.4,spawn(){},draw(c,t,s){const o=sm(0,.2,t),f=1-sm(1,1.4,t);
    for(let i=0;i<2;i++){const a0=t*6+i*Math.PI;crescent(c,0,56*s,(78+i*16)*s,(20+i*4)*s,a0,a0+2.2,{w:7*s*f,alpha:.85*f*o,cols,glow:2});}
@@ -122,7 +130,7 @@ export function castFX2(H){const {Particle,burst,motes,flash,ring,streak,rays,dr
   const arc=(k,off)=>[f.x*(1-k),f.y*(1-k)-Math.sin(Math.PI*k)*(120+off)*1-0];
   return {dur:1.4,spawn(sys,t,R,s){const T=CH+FLY;while(n<blooms.length&&t>=T+blooms[n][0]){const [,x,y]=blooms[n];burst(sys,x*s,y*s,cols,R,{n:8,speed:300*s,size:4*s});n++;}if(t<CH&&R()<.9){const a=R()*TAU,d=50*s;sys.add(P({x:f.x+Math.cos(a)*d,y:f.y+Math.sin(a)*d,vx:-Math.cos(a)*d*6,vy:-Math.sin(a)*d*6,drag:.5,life:.15,size:3*s,color:cols.main,kind:'spark',stretch:.05}));}},
   draw(c,t,s){if(t<CH+.1){const k=clamp(t/CH);flash(c,f.x,f.y,(20+40*k)*s,cols.main,.6*k);if(t>=CH-.02){const u=t-CH+.02;clover(c,f.x,f.y,40*s*out5(u/.06),cols,1-u/.12,u*3);}}
-   const T=CH;for(const [t0,off] of arrows){const k=clamp((t-T-t0)/FLY);if(k<=0||k>=1.05)continue;const pts=[];for(let i=10;i>=0;i--){const kk=Math.max(0,k-i*.04);pts.push([f.x*(1-kk),f.y*(1-kk)-Math.sin(Math.PI*kk)*(120+off)*s+off*s*.3*Math.sin(Math.PI*kk)]);}
+   const T=CH;for(const [t0,off] of arrows){const k=clamp((t-T-t0)/FLY);if(k<=0||t-T-t0>=FLY)continue;/* v0.41: 꽃이 터지면 화살 줄기는 사라진다 */const pts=[];for(let i=10;i>=0;i--){const kk=Math.max(0,k-i*.04);pts.push([f.x*(1-kk),f.y*(1-kk)-Math.sin(Math.PI*kk)*(120+off)*s+off*s*.3*Math.sin(Math.PI*kk)]);}
     brushStroke(c,pts,{w:4*s,alpha:1,cols,tail:'soft',head:'sharp',belly:.85,glow:2});
     // 덩굴: 화살 줄기를 감아 도는 가는 선
     const vine=pts.map(([x,y],i)=>{const q=i/pts.length,a=t*30+i*1.1+off;return [x+Math.cos(a)*7*s*q,y+Math.sin(a)*7*s*q];});brushStroke(c,vine,{w:2*s,alpha:.8,cols:{core:'#f6ffd0',main:'#7fd23a',deep:'#2c6a10'},tail:'soft',head:'soft',belly:.9,glow:1.4});}
