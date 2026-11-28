@@ -1,4 +1,5 @@
 import {expeditionSeed,isSeed} from './seed.js';
+import {localDate} from './version.js';
 import {STARTERS,DISCOVERIES,NEW_CARDS,REWARD_POOL} from './awakening.js';
 import {ensureMap,depthScale} from './map.js';
 import {ENEMY_LOOKS,KIND_LOOKS,RAID_LOOK,pickLook,lookName} from './enemy-looks.js';
@@ -744,7 +745,7 @@ function runOps(s,ctx,ops,events){
    case 'costNext':b.costNext=(b.costNext||0)+(o.count||1);break;
    case 'assistBoost':b.assistChance=(b.assistChance||0)+(o.chance||0);b.assistCap=(b.assistCap||0)+(o.cap||0);break;
    case 'bigNext':b.bigNext=o.pct;break;
-   case 'persist':{(b.persist??=[]).push({owner:ctx.owner,key,name:CARDS[key]?.name||'',ops:o.ops||null,lock:o.lock||null,watch:o.watch||null});const at=b.discard.indexOf(c);if(at>=0){b.discard.splice(at,1);b.exhaust.push(c);}emit(events,'persist',`${CARDS[key]?.name||'카드'} · 지속 효과`,{hero:ctx.owner});break;}
+   case 'persist':{if(!(b.persist??=[]).some(p=>p.owner===ctx.owner&&p.key===key))b.persist.push({owner:ctx.owner,key,name:CARDS[key]?.name||'',ops:o.ops||null,lock:o.lock||null,watch:o.watch||null});const at=b.discard.indexOf(c);if(at>=0){b.discard.splice(at,1);b.exhaust.push(c);}emit(events,'persist',`${CARDS[key]?.name||'카드'} · 지속 효과`,{hero:ctx.owner});break;}
    case 'reflect':h.buffs.reflect=Math.max(h.buffs.reflect||0,Math.round(o.pct*(ctx.rate||1)*PT*100)/100);h.buffs.reflectBy=ctx.owner;if(o.aoe)h.buffs.reflectAoe=true;if(o.ap)h.buffs.reflectAp=o.ap;if(ctx.owner==='illuga')b.flinsEdge=true;emit(events,'reflectReady',`${HEROES[ctx.owner].name} · 되비춤 준비`,{hero:ctx.owner});break;
    case 'cover':{for(const id of o.all?active(s):[ctx.ally].filter(x=>s.party.includes(x))){const t=s.heroes[id];t.buffs.cover=o.stress;if(o.shieldPct)giveShield(s,ctx.owner,[id],o.shieldPct*(ctx.rate||1),events);if(o.buff)t.buffs.nextPct=(t.buffs.nextPct||0)+o.buff;emit(events,'cover',`${HEROES[id].name}에게 길잡이 불빛`,{hero:id});}break;}
    case 'heal':{const want=Math.round(hpPts(s,o.pct)*(ctx.rate||1)),n=Math.min(want,s.maxHp-s.hp);s.hp+=n;for(const id of o.scarAll?active(s):[ctx.owner])s.heroes[id].scar=Math.max(0,(s.heroes[id].scar||0)-want);emit(events,'cardHeal',`공용 체력 +${n}`,{hero:ctx.owner,amount:n});if(o.overShield&&want>n){h.shield=(h.shield||0)+(want-n);syncShield(s);emit(events,'shield',`넘친 온기 · 보호막 +${want-n}`,{hero:ctx.owner,amount:want-n,each:want-n,targets:[ctx.owner]});}break;}
@@ -850,6 +851,7 @@ function ultimate(s,a,events){
 }
 function endTurn(s,events){
  if(s.phase!=='battle')reject('전투 중이 아닙니다.');const b=s.battle;if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.pickDraw)reject('먼저 가져올 카드를 고르세요.');
+ b.costNext=0; // v0.47 §1-1: 「다음 카드 비용 -1」은 그 턴 안에서만 유효하다
  {const early=b.hand.filter(c=>{const i=shardInfo(s,c);return c.key==='l_frost'||(i?.onDiscard&&!(i.keywords||[]).includes('retain')&&!i.breakdown);});
   if(early.length){b.hand=b.hand.filter(c=>!early.includes(c));let frost=0;for(const c of early)if(discardCard(s,c,events)==='frost')frost++;if(frost)frostBurst(s,frost,events);checkVictory(s,events);if(s.phase!=='battle')return;}}
  for(const e of [...livingEnemies(s)]){
@@ -1116,7 +1118,7 @@ function perform(s,a,events){
    const rec={
     id:`rec-${Date.now()}-${s.rng}`,
     label:a.label||`${s.party.map(id=>HEROES[id].name).join(' · ')} (${s.phase==='ending'?'클리어':'거점'})`,
-    savedAt:new Date().toISOString().slice(0,10),
+    savedAt:localDate(),
     party:[...s.party],
     battlesWon:s.battlesWon||0,
     heroes:Object.fromEntries(s.party.map(id=>{

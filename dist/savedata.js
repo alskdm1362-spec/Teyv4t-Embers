@@ -1,3 +1,4 @@
+import {localDate} from './version.js';
 /* v0.27 per-combatant Save Data. An expedition is a run; when it ends (clear, defeat or
    retreat) each combatant who took part may keep a snapshot of the build they made.
    Snapshots live in collection.saveData, outside the run, and are used by the raid. */
@@ -11,7 +12,7 @@ export function saveValue(entry,cards,equipment){
 }
 export function makeSaveEntry(s,hero,outcome,{cards,equipment,ownedDeck}){
  const h=s.heroes[hero];
- const entry={id:`save-${hero}-${s.seed}-${s.rng}-${s.battlesWon||0}`,hero,outcome,savedAt:new Date().toISOString().slice(0,10),level:h.level,battlesWon:s.battlesWon||0,node:s.node,
+ const entry={id:`save-${hero}-${s.seed}-${s.rng}-${s.battlesWon||0}`,hero,outcome,savedAt:localDate(),level:h.level,battlesWon:s.battlesWon||0,node:s.node,
   legacyLoadout:!!h.legacyLoadout,acquired:clone(h.acquired||[]),removedCards:clone(h.removedCards||[]),curses:clone(h.curses||[]),upgrades:clone(h.upgrades||{}),sparks:clone(h.sparks||{}),equipment:clone(h.equipment||{weapon:null,accessory:null})};
  entry.deck=ownedDeck(s,hero).map(c=>c.key);entry.value=saveValue(entry,cards,equipment);return entry;
 }
