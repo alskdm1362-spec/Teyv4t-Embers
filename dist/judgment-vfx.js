@@ -129,7 +129,7 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
   if(struck&&!shardsOut&&T>=BEATS.shards)spawnShards(g);
   frame(T,dt,g);maskCards(cv.getContext('2d'));if(T<BEATS.end||parts.length)requestAnimationFrame(tick);else finish();};
  function finish(){if(cut)return;cut=true;cv.remove();strikeDone();doneDone();}
- sound('abyss_cast',{gain:.7});requestAnimationFrame(tick);
+ sound('enemy_blast',{gain:.6});requestAnimationFrame(tick);
  // QA: 정해진 시각의 한 장면만 그린다
  const still=T=>{cut=true;const g=geoOf(target);if(T>=BEATS.strike)spawnStrike(g);if(T>=BEATS.shards)spawnShards(g);for(const p of parts)p.t=Math.max(0,Math.min(p.life*.5,T-(p.kind==='shard'?BEATS.shards:BEATS.strike)));frame(T,0,g);};
  return {strike,done,still,stop:finish};

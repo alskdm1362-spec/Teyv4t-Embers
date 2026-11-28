@@ -36,6 +36,8 @@
 인물 상세 → 파트너에서 말라니(「추적」 모드)·카치나(「분쇄」 모드)를 탭으로 오갑니다. `cznPartnerPick`, 액션 `czn-partner`, 스타일 `.file-partner-head`·`.file-partner-tabs`. 초상·패시브·지원 스킬 카드·카드 열람 화면이 고른 파트너를 따릅니다(`skillCopyFor(id,kind,partner)`).
 
 ## 3. 전장 조명 (`dist/post-fx.js`)
+> v0.46에서 바뀜: 조명은 전투 계열이 아니라 배경 그림(배경A·배경B)을 따르고, 천공 조명의 빛줄기는 뺐습니다. docs/V046-SFX-RECORDINGS.md 참고.
+
 v0.44의 비네트는 차이가 보이지 않았으므로 전장 계열에 따라 갈랐습니다. `uSky`(0 심연 · 1 천공), `lighting(realm)`.
 - **심연**: 가장자리와 위쪽을 어둡게 누르고 검은 안개가 흐르며, 바닥에 보랏빛 잔광.
 - **천공**: 오른쪽 위에서 내려오는 빛줄기와 옅은 금빛 대기, 가장자리 어둠은 거의 없음.
@@ -56,7 +58,7 @@ v0.44의 비네트는 차이가 보이지 않았으므로 전장 계열에 따�
 - `windup`은 판정 룰렛의 톱니 녹음 세 조각을 점점 빠르고 크게 이은 것, `card_slide`는 종이 닦는 녹음의 가운데 구간입니다. 둘 다 이미 들어 있던 녹음에서 잘랐고 합성음은 없습니다. 매니페스트에 출처와 가공을 적었습니다.
 - 선택 함수: `resourceCue(owner)`, `FOCUS_CUE`, `cardLeaveCue(played)`(`dist/sound-cues.js`).
 - 카드를 뽑을 때의 `card_flip`은 제공 녹음(카드1)이라 그대로 두었습니다.
-- 아직 남은 초기 합성음: `spear_whoosh` `spear_hit` `heavy_whoosh` `heavy_hit` `arcane_cast` `arcane_hit` `abyss_cast` `abyss_hit` `shield_hit` `counter` `dagger` `card_deal` `card_morph` `heal` `victory` `ui_click`.
+- (v0.46에서 모두 교체함) 당시 남아 있던 초기 합성음: `spear_whoosh` `spear_hit` `heavy_whoosh` `heavy_hit` `arcane_cast` `arcane_hit` `abyss_cast` `abyss_hit` `shield_hit` `counter` `dagger` `card_deal` `card_morph` `heal` `victory` `ui_click`.
 
 ## 확인
 - 자동 테스트 293개, 전투 퍼즈 60전.

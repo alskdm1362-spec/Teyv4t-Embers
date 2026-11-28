@@ -18,11 +18,9 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;vec2 c=uv-.5;float d=length(c);
  float fog=fbm(vec2(uv.x*2.3-uTime*.018,uv.y*1.9)+fbm(uv*1.6-uTime*.015));
  float darkA=clamp(.12+smoothstep(.2,.86,d)*.46+fog*.18,0.,.8);
  vec3 glowA=uTint*pow(flow,2.2)*low*.3;
- // 천공: 위에서 빛이 쏟아진다. 빛줄기와 위쪽의 밝은 번짐, 가장자리는 거의 어두워지지 않는다.
- vec2 dir=uv-vec2(.64,1.28);float ang=atan(dir.x,-dir.y);
- float shafts=pow(.5+.5*sin(ang*24.+fbm(vec2(ang*5.,uTime*.045))*4.2),3.)*smoothstep(1.45,.25,length(dir));
- float darkC=smoothstep(.5,.98,d)*.16;
- vec3 glowC=uTint*(shafts*.2+smoothstep(.15,1.,uv.y)*.13)+vec3(1.,.97,.9)*pow(flow,3.)*.07+vec3(.045,.042,.032);
+ // 천공: 그냥 밝다. 빛줄기 없이 화면 전체가 고르게 환해지고 위쪽이 조금 더 밝다(v0.46).
+ float darkC=smoothstep(.6,1.,d)*.06;
+ vec3 glowC=uTint*(.075+smoothstep(0.,1.,uv.y)*.085)+vec3(.04,.038,.03);
  float g=hash(gl_FragCoord.xy+fract(uTime*.37)*97.3)-.5;
  float a=clamp(mix(darkA,darkC,uSky)+max(-g,0.)*.045,0.,1.);
  vec3 glow=mix(glowA,glowC,uSky)+max(g,0.)*.03;

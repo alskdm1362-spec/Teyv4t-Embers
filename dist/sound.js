@@ -1,12 +1,12 @@
-/* Original sound assets, mixed independently from music and gameplay RNG. */
+/* Recorded sound assets only (v0.46: the synthesized base set is gone), mixed independently from music and gameplay RNG. */
 export const gainFromSlider=value=>Math.max(0,Math.min(1,Number(value)||0))**2;
 // [cue at swing start, cue at impact (+90 ms)]. v0.35 uses the supplied recordings, trimmed so their
 // attack sits at the start of the file and levelled to each other.
 export const ATTACK_SOUNDS={
  spear:['swing_light','strike'],'frost-finisher':['swing_heavy','strike'],
- 'arcane-wave':['fire_weak','arcane_hit'],'arcane-wave:ult':['fire_strong','heavy_hit'],counter:['swing_light','slash'],feint:['kick','strike'],
- 'wind-cleave':['swing_heavy','slash'],'night-thrust':['abyss_cast','heavy_hit'],'venom-mark':['kick','dagger'],
- 'abyss-hit':['abyss_cast','abyss_hit'],'celestial-hit':['spark','celestial_hit'],
+ 'arcane-wave':['fire_weak','fire_hit'],'arcane-wave:ult':['fire_strong','heavy_hit'],counter:['swing_light','slash'],feint:['kick','strike'],
+ 'wind-cleave':['swing_heavy','slash'],'night-thrust':['polearm_swing','heavy_hit'],'venom-mark':['kick','stab'],
+ 'abyss-hit':['enemy_wet','hero_hit'],'celestial-hit':['spark','celestial_hit'],
 };
 // v0.38: per-character recordings from the user's second sound pack. [swing/cast, impact, optional extra layer].
 export const OWNER_SOUNDS={
@@ -14,22 +14,23 @@ export const OWNER_SOUNDS={
  'kinich:play':['kinich_attack','strike'],'kinich:ultimate':['kinich_attack','heavy_hit'],
  'cyno:play':['polearm_swing','slash'],
  'illuga:ultimate':['swing_light','slash','illuga_light'],
- 'lohen:support':['varka_skill','slash'],'cyno:support':['tighnari_skill','dagger'],
- 'lohen:ultimate':['heavy_whoosh','heavy_hit'],'cyno:ultimate':['polearm_swing','heavy_hit','thunder'],'jahoda:play':['kick','dagger'],'illuga:play':['swing_light','slash','illuga_light'],
+ 'lohen:support':['varka_skill','slash'],'cyno:support':['tighnari_skill','stab'],
+ 'lohen:ultimate':['swing_heavy','heavy_hit','ice_chip'],'cyno:ultimate':['polearm_swing','heavy_hit','thunder'],'jahoda:play':['kick','stab'],'illuga:play':['swing_light','slash','illuga_light'],
 };
 // v0.44: 기본 효과음(창 휘두르기)으로 떨어지던 공격에 제 소리를 준다. 카드 → [휘두름/시전, 타격, 덧소리].
-// 표에 없는 카드는 OWNER_SOUNDS → ATTACK_SOUNDS 순으로 찾는다. 모두 제공 녹음이며 합성음은 없다.
+// 표에 없는 카드는 OWNER_SOUNDS → ATTACK_SOUNDS 순으로 찾는다.
+// v0.46: v0.44에서 여기에 넣었던 spear_whoosh·spear_hit·heavy_whoosh·arcane_*·dagger는 초기 합성음이었다. 모두 녹음으로 바꿨다.
 export const CARD_SOUNDS={
- l_strike:['spear_whoosh','spear_hit'],l_pierce:['spear_whoosh','spear_hit'],l_chase:['spear_whoosh','spear_hit'],l_shatter:['spear_whoosh','slash'],l_breach:['heavy_whoosh','heavy_hit'],l_frost:['swing_light','spear_hit'],
- d_strike:['swing_heavy','slash'],d_wave:['fire_weak','burn_impact'],d_cinder:['fire_weak','arcane_hit'],d_furnace:['arcane_cast','arcane_hit'],d_comet:['fire_strong','burn_impact'],d_hand:['arcane_cast','arcane_hit'],d_resonance:['fire_weak','burn_impact'],
+ l_strike:['swing_light','strike'],l_pierce:['swing_light','stab'],l_chase:['swing_light','stab'],l_shatter:['swing_light','slash'],l_breach:['swing_heavy','heavy_hit','ice_chip'],l_frost:['swing_light','ice_chip'],
+ d_strike:['swing_heavy','slash'],d_wave:['fire_weak','burn_impact'],d_cinder:['fire_weak','fire_hit'],d_furnace:['fire_weak','fire_hit'],d_comet:['fire_strong','burn_impact'],d_hand:['fire_weak','heavy_hit'],d_resonance:['fire_weak','burn_impact'],
  i_strike:['swing_light','strike','illuga_light'],i_riposte:['swing_heavy','heavy_hit','illuga_light'],
- j_strike:['kick','dagger'],j_dart:['swing_light','dagger'],
- k_dash:['kinich_attack','strike'],k_loop:['kinich_attack','slash'],k_shot:['kinich_attack','dagger'],k_cannon:['heavy_whoosh','heavy_hit'],k_fist:['kinich_attack','heavy_hit'],
+ j_strike:['kick','stab'],j_dart:['swing_light','stab'],
+ k_dash:['kinich_attack','strike'],k_loop:['kinich_attack','slash'],k_shot:['kinich_attack','stab'],k_cannon:['swing_heavy','heavy_hit'],k_fist:['kinich_attack','heavy_hit'],
  y_arrow:['lyney_throw','strike'],y_cane:['lyney_throw','slash'],y_show:['lyney_throw','burn_impact'],y_curtain:['lyney_throw','burn_impact'],
- c_thrust:['polearm_swing','spear_hit'],c_claw:['polearm_swing','slash'],
+ c_thrust:['polearm_swing','stab'],c_claw:['polearm_swing','slash'],
 };
 // 파트너 지원 · 필살기 가운데 표가 비어 기본음이 나던 것들. 키: 파트너 id 또는 '전투원:ultimate'.
-export const PARTNER_SOUNDS={flins:['heavy_whoosh','slash'],nefer:['arcane_cast','arcane_hit'],mualani:['heavy_whoosh','heavy_hit'],kachina:['swing_heavy','ward_break'],albedo:['shield_cast','shield_cast'],lynette:['card_flip','card_deal']};
+export const PARTNER_SOUNDS={flins:['swing_heavy','slash'],nefer:['swing_light','slash','spark'],mualani:['swing_heavy','heavy_hit'],kachina:['swing_heavy','ward_break'],albedo:['shield_cast','shield_cast'],lynette:['card_flip','slash']};
 export function attackCue({owner,type,card,partner,kind,repeat}){
  if(!repeat){if(type==='play'&&CARD_SOUNDS[card])return CARD_SOUNDS[card];if(type==='support'&&PARTNER_SOUNDS[partner])return PARTNER_SOUNDS[partner];if(OWNER_SOUNDS[owner+':'+type])return OWNER_SOUNDS[owner+':'+type];}
  return (type==='ultimate'&&ATTACK_SOUNDS[kind+':ult'])||ATTACK_SOUNDS[kind]||ATTACK_SOUNDS.spear;}
