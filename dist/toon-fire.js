@@ -92,29 +92,43 @@ export function durinFX(H){const {flash,ring,rnd,burst}=H;const P=o=>new H.Parti
      boom.draw(c);if(t>=HIT)flare(c,t-HIT,s*1.1);}};},
   // 두린 날개 v0.41 (나모 님 참고 그림·영상 0:01): 반투명한 막(검정→와인→보라 그라데이션) + 어두운 뼈대와 손가락 + 가장자리 보랏빛 + 흰 점.
   // 접힘 → 펼침 → 한 번 아래로 펄럭 → 다시 펼침 → 사라짐. 두린을 따라 움직인다(실행 단계 follow).
+  // v0.42 두린 날개 (나모 님 리터칭 기준): 어깨뼈 높이 등 뒤에서 돋아 위로 솟았다가 바깥으로 비스듬히 내려가는 각진 M자.
+  // 위쪽 가장자리는 굵고 검은 팔뼈(손목 마디가 가장 높은 점), 손가락뼈는 손목에서 아래 물결 끝으로.
+  // 빛은 아래 물결 가장자리에만, 흰 점 없음. 스프라이트에 이미 날개가 있어 몸 위에 그리되, 몸 쪽 막은 거의 투명하게.
   durinWing(cols,{big=false,hold=.25}={}){const OPEN=.24,DOWN=OPEN+.16,UP=DOWN+.18,END=UP+hold,FADE=END+.2;
-   const K={fold:{w:[.14,-.6],t:[.22,-.22],f1:[.2,.1],f2:[.14,.2],f3:[.08,.23]},open:{w:[.45,-.62],t:[1.12,-.44],f1:[.92,-.02],f2:[.66,.16],f3:[.36,.22]},down:{w:[.5,-.32],t:[1.02,.22],f1:[.78,.4],f2:[.52,.42],f3:[.28,.32]}};
+   const K={fold:{w:[.12,-.34],t:[.2,-.52],f1:[.18,-.22],f2:[.13,-.06],f3:[.08,.08],b:[.04,.2]},
+    open:{w:[.4,-.44],t:[1.32,.1],f1:[1.04,.4],f2:[.74,.48],f3:[.44,.44],b:[.07,.3]},
+    down:{w:[.44,-.26],t:[1.18,.46],f1:[.88,.64],f2:[.6,.62],f3:[.34,.5],b:[.07,.32]}};
    const mix=(a,b,k)=>Object.fromEntries(Object.keys(a).map(n=>[n,[a[n][0]+(b[n][0]-a[n][0])*k,a[n][1]+(b[n][1]-a[n][1])*k]]));
    const shape=t=>t<OPEN?mix(K.fold,K.open,out3(t/OPEN)):t<DOWN?mix(K.open,K.down,sm(OPEN,DOWN,t)):t<UP?mix(K.down,K.open,sm(DOWN,UP,t)):K.open;
-   const edge={core:'#f2d6ff',main:'#b058e0',deep:'#4a1060'};
-   return {dur:FADE+.05,spawn(sys,t,R,s){if(t>OPEN*.6&&t<END&&R()<.3){const side=R()<.5?-1:1,L=(big?104:80)*s,sh=shape(t),q=R();sys.add(P({x:side*((sh.f1[0]*(1-q)+sh.f3[0]*q)*L+6*s),y:-18*s+(sh.f1[1]*(1-q)+sh.f3[1]*q)*L,vx:(R()-.5)*20*s,vy:(10+R()*30)*s,drag:1.5,life:.6+R()*.4,size:(1.6+R()*2)*s,color:R()<.5?'#c070f0':'#ffffff',kind:'glow'}));}},
+   const rim={core:'#e6b8ff',main:'#a040e0',deep:'#3a0c58'};
+   return {dur:FADE+.05,spawn(sys,t,R,s){if(t>OPEN*.6&&t<END&&R()<.25){const side=R()<.5?-1:1,L=(big?104:80)*s,sh=shape(t),q=R();sys.add(P({x:side*((sh.f1[0]*(1-q)+sh.f3[0]*q)*L+4*s),y:-34*s+(sh.f1[1]*(1-q)+sh.f3[1]*q)*L,vx:(R()-.5)*20*s,vy:(10+R()*30)*s,drag:1.5,life:.6+R()*.4,size:(1.4+R()*1.8)*s,color:R()<.5?'#b060f0':'#7a2ab0',kind:'glow'}));}},
     draw(c,t,s){if(t>FADE)return;const a=sm(0,.06,t)*(1-sm(END,FADE,t)),L=(big?104:80)*s,sh=shape(t);
-     for(const side of [-1,1]){const S=([x,y])=>[side*(x*L+6*s),-18*s+y*L],root=S([0,0]),w=S(sh.w),tp=S(sh.t),f1=S(sh.f1),f2=S(sh.f2),f3=S(sh.f3),base=S([.05,.14]);
-      // 막: 이웃한 손가락 끝 사이는 손목 쪽으로 오목하게 파인다
-      const cave=(p,q,k=.22)=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;return [mx+(w[0]-mx)*k,my+(w[1]-my)*k];};
-      const path=()=>{c.beginPath();c.moveTo(...root);c.quadraticCurveTo(root[0]+side*6*s,w[1]-6*s,...w);c.quadraticCurveTo((w[0]+tp[0])/2,Math.min(w[1],tp[1])-10*s,...tp);c.quadraticCurveTo(...cave(tp,f1),...f1);c.quadraticCurveTo(...cave(f1,f2),...f2);c.quadraticCurveTo(...cave(f2,f3),...f3);c.quadraticCurveTo(...cave(f3,base,.15),...base);c.closePath();};
-      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.35*a;path();c.lineWidth=7*s;c.strokeStyle='#8a2ad0';c.stroke();c.globalAlpha=.6*a;c.lineWidth=2.4*s;c.strokeStyle='#d58cff';c.stroke();
-      c.globalCompositeOperation='source-over';c.globalAlpha=.6*a;const g=c.createRadialGradient(w[0],w[1],2*s,w[0],w[1],L*.95);g.addColorStop(0,'#14030e');g.addColorStop(.45,'#3e0a30');g.addColorStop(1,'#6a2096');c.fillStyle=g;path();c.fill();
-      // v0.41: 반투명 막의 가장자리 쪽만 은은히 빛나게 (참고: 반투명 박쥐 날개)
-      c.globalCompositeOperation='lighter';c.globalAlpha=.45*a;const g2=c.createRadialGradient(w[0],w[1],L*.45,w[0],w[1],L*1.05);g2.addColorStop(0,'rgba(150,60,220,0)');g2.addColorStop(1,'rgba(190,110,255,.55)');c.fillStyle=g2;path();c.fill();
-      // 막 결: 손목에서 파인 곳으로 옅은 줄
-      c.globalCompositeOperation='lighter';c.globalAlpha=.28*a;c.strokeStyle='#c27aff';c.lineWidth=1.2*s;for(const p of [cave(tp,f1),cave(f1,f2),cave(f2,f3)]){c.beginPath();c.moveTo(...w);c.lineTo(p[0]+(w[0]-p[0])*.15,p[1]+(w[1]-p[1])*.15);c.stroke();}
-      // 흰 점
-      c.globalCompositeOperation='source-over';c.globalAlpha=.85*a;c.fillStyle='#ffffff';for(const [p,q,k] of [[tp,f1,.75],[f1,f2,.7],[f2,f3,.66]]){const x=p[0]+(q[0]-p[0])*.5,y=p[1]+(q[1]-p[1])*.5;c.beginPath();c.arc(x+(w[0]-x)*.12,y+(w[1]-y)*.12,1.6*s,0,TAU);c.fill();}
+     for(const side of [-1,1]){const S=([x,y])=>[side*(x*L+4*s),-34*s+y*L],root=S([0,0]),w=S(sh.w),tp=S(sh.t),f1=S(sh.f1),f2=S(sh.f2),f3=S(sh.f3),base=S(sh.b);
+      // 팔뼈 곡선: 뿌리→손목은 위로 불룩, 손목→끝은 거의 곧게
+      const c1=[root[0]+side*.04*L,w[1]-.06*L],c2=[(w[0]+tp[0])/2+side*.04*L,(w[1]+tp[1])/2-.1*L];
+      // 물결: 손가락 끝 사이가 손목 쪽으로 깊게 파인다
+      const cave=(p,q,k=.3)=>{const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;return [mx+(w[0]-mx)*k,my+(w[1]-my)*k];};
+      const trail=()=>{c.moveTo(...tp);c.quadraticCurveTo(...cave(tp,f1),...f1);c.quadraticCurveTo(...cave(f1,f2),...f2);c.quadraticCurveTo(...cave(f2,f3),...f3);c.quadraticCurveTo(...cave(f3,base,.2),...base);};
+      const path=()=>{c.beginPath();c.moveTo(...root);c.quadraticCurveTo(...c1,...w);c.quadraticCurveTo(...c2,...tp);trail();c.closePath();};
+      c.save();
+      // 막: 뿌리(몸) 쪽은 거의 투명, 바깥으로 갈수록 짙은 와인-보라
+      const g=c.createRadialGradient(root[0],root[1],0,root[0],root[1],L*1.25);g.addColorStop(0,'rgba(40,6,36,0)');g.addColorStop(.2,'rgba(46,8,42,.08)');g.addColorStop(.45,'rgba(58,12,62,.5)');g.addColorStop(1,'rgba(84,24,116,.74)');
+      c.globalAlpha=a;c.fillStyle=g;path();c.fill();
+      // 아래 물결 가장자리만 빛: 넓고 옅게 + 가늘고 밝게. 몸 쪽 끝으로 갈수록 옅어짐
+      const lg=c.createLinearGradient(base[0],base[1],tp[0],tp[1]);lg.addColorStop(0,'rgba(170,80,240,0)');lg.addColorStop(.35,'rgba(170,80,240,1)');lg.addColorStop(1,'rgba(170,80,240,1)');
+      const lg2=c.createLinearGradient(base[0],base[1],tp[0],tp[1]);lg2.addColorStop(0,'rgba(214,150,255,0)');lg2.addColorStop(.35,'rgba(214,150,255,1)');lg2.addColorStop(1,'rgba(214,150,255,1)');
+      c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineCap='round';
+      c.globalAlpha=.2*a;c.lineWidth=9*s;c.strokeStyle=lg;c.beginPath();trail();c.stroke();
+      c.globalAlpha=.38*a;c.lineWidth=3.4*s;c.beginPath();trail();c.stroke();
+      c.globalAlpha=.6*a;c.lineWidth=1.3*s;c.strokeStyle=lg2;c.beginPath();trail();c.stroke();
       c.restore();
-      // 뼈대: 팔뼈(굵게) + 손가락 넷, 검정에 보랏빛 윗선
-      const arm=[...quadPoints(root[0],root[1],root[0]+side*6*s,w[1]-6*s,w[0],w[1],8),...quadPoints(w[0],w[1],(w[0]+tp[0])/2,Math.min(w[1],tp[1])-10*s,tp[0],tp[1],10).slice(1)];
-      inkStroke(c,arm,{w:7*s*(big?1.15:1),alpha:a,color:'#0c0310',head:'sharp',tail:'soft',belly:.3});
-      brushStroke(c,arm,{w:2.6*s,alpha:a*.9,cols:edge,tail:'soft',head:'sharp',belly:.3,glow:1.6,core:.3});
-      for(const p of [f1,f2,f3])inkStroke(c,[w,p],{w:3.4*s,alpha:a*.95,color:'#0c0310',head:'sharp',tail:'soft',belly:.25});}}};},
+      // 손가락뼈: 손목에서 물결 끝으로, 가늘고 검게
+      for(const p of [f1,f2,f3])inkStroke(c,[w,[(w[0]+p[0])/2,(w[1]+p[1])/2+.02*L],p],{w:2.6*s,alpha:a*.9,color:'#0c0310',head:'sharp',tail:'soft',belly:.2});
+      // 팔뼈(위쪽 가장자리): 굵고 검게, 빛 없이 어두운 보라 윗선만 살짝
+      const arm=[...quadPoints(root[0],root[1],c1[0],c1[1],w[0],w[1],8),...quadPoints(w[0],w[1],c2[0],c2[1],tp[0],tp[1],12).slice(1)];
+      inkStroke(c,arm,{w:9*s*(big?1.15:1),alpha:a,color:'#0a020c',head:'sharp',tail:'soft',belly:.35});
+      brushStroke(c,arm.map(([x,y])=>[x,y-1.6*s]),{w:1.8*s,alpha:a*.45,cols:rim,tail:'soft',head:'sharp',belly:.3,glow:0,core:0});
+      // 손목 마디의 갈고리
+      inkStroke(c,[w,[w[0]+side*.02*L,w[1]-.09*L],[w[0]-side*.03*L,w[1]-.13*L]],{w:4*s,alpha:a,color:'#0a020c',head:'sharp',tail:'soft',belly:.3});}}};},
  };}
