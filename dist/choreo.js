@@ -1,0 +1,65 @@
+// v0.40 카드별 전투원 움직임 표 (나모 님 피드백 2026-11-28 「이펙트 및 전투스프라이트 출력 관련」)
+// 근(melee): 적에게 다가가서 친다. 원: 제자리에서 쏜다. 'late': 먼저 쏘고 나서 다가가 친다(고리 선회).
+// start: 시작 포즈. steps: [이펙트 시작 뒤 ms 또는 'hit'(타격 판정 뒤)·'mid', 포즈(null이면 그대로), 움직임].
+// 움직임: recoil(쏠 때 살짝 뒤로 밀림) · lift(왼쪽 뒤로 살짝 떠오름) · liftHigh(더 높이) · home(제자리로) · homeSlow(천천히 제자리로)
+// prelude: 다가가기 전에 제자리에서 먼저 보여 줄 이펙트와 포즈. wing: 시작할 때 두린 등 뒤 날개 이펙트.
+// 포즈 이름은 그림이 있는 것만 쓴다(cast-art.js CAST_SPRITES의 poses). 없는 포즈는 가장 가까운 것으로 바꿔 쓴다.
+
+const R=(o)=>Object.freeze(o);
+export const CHOREO=Object.freeze({
+ lohen:{
+  l_strike:R({melee:true,start:'attack2'}),l_chase:R({melee:true,start:'attack2'}),
+  l_pierce:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),
+  l_breach:R({melee:true,start:'guard'}),
+  ult:R({melee:true,start:'attack1',steps:[[500,'guard']]}),
+ },
+ illuga:{
+  i_strike:R({melee:true,start:'attack1'}),
+  i_riposte:R({melee:true,start:'attack1',prelude:{fx:'illuga-mirror-rev',pose:'buff',ms:520}}),
+  i_guard:R({start:'buff'}),i_watch:R({start:'buff'}),i_counter:R({start:'buff'}),i_cover:R({start:'buff'}),
+  ult:R({start:'buff'}),
+ },
+ jahoda:{
+  j_strike:R({melee:true,start:'attack1'}),
+  j_dart:R({melee:false,start:'attack2',steps:[[0,null,'recoil']]}),
+  ult:R({start:'buff',steps:[[750,'draw']]}),
+  j_spring:R({start:'buff'}),j_wind:R({start:'buff'}),j_energy:R({start:'buff'}),j_reserve:R({start:'draw'}),j_draw:R({start:'draw'}),
+ },
+ durin:{
+  d_strike:R({melee:true,start:'attack1',steps:[[90,'guard']]}),
+  d_wave:R({melee:false,start:'attack2',wing:true,steps:[[0,null,'lift'],[160,'idle'],['hit',null,'home']]}),
+  d_cinder:R({melee:false,start:'guard'}),
+  d_comet:R({melee:false,start:'attack2',wing:true,steps:[[0,null,'lift'],[240,'guard'],['hit',null,'home']]}),
+  d_resonance:R({melee:false,start:'attack1'}),d_furnace:R({melee:false,start:'attack1'}),d_hand:R({melee:false,start:'attack1'}),
+  ult:R({melee:false,start:'attack2',steps:[[0,null,'liftHigh'],[560,'guard'],[900,'idle','homeSlow']]}),
+ },
+ kinich:{
+  k_shot:R({melee:false,start:'attack2'}),
+  k_loop:R({melee:'late',start:'attack1',steps:[['dash','guard'],['strike','attack2']]}),
+  k_dash:R({melee:true,start:'guard'}),
+  k_cannon:R({melee:false,start:'attack2'}),
+  k_fist:R({melee:false,start:'attack1',steps:[[90,'attack2']]}),
+  ult:R({start:'attack1'}),
+ },
+ lyney:{
+  y_arrow:R({melee:false,start:'attack1',steps:[[60,'attack2','recoil']]}),
+  y_cane:R({melee:true,start:'attack1'}),
+  y_show:R({melee:false,start:'attack1',steps:[[80,'draw']]}),
+  y_curtain:R({melee:false,start:'guard',steps:[[240,'attack2']]}),
+  ult:R({melee:false,start:'idle',spotlight:true,steps:[['spot+200','draw']]}),
+ },
+ cyno:{
+  c_thrust:R({melee:true,start:'attack2'}),c_claw:R({melee:true,start:'attack1'}),
+  c_judgment:R({melee:true,start:'attack2',steps:[['pre',  'attack1'],['pre+120','guard']]}),
+  ult:R({melee:false,start:'guard'}),
+  sin:R({start:'attack1'}),dark:R({start:'guard'}),
+ },
+});
+
+/** 한 행동의 움직임. key는 카드 키, 필살기는 'ult'. 없으면 예전 규칙(피해가 있으면 공격 포즈)으로 만든다. */
+export function choreoFor(hero,key,{damage=false,draw=false,shield=false}={}){
+ const c=CHOREO[hero]?.[key];if(c)return c;
+ return R({melee:false,start:damage?'attack1':draw?'draw':shield?'guard':'buff',fallback:true});
+}
+/** 그림이 없는 포즈는 가까운 것으로 */
+export function poseOr(poses,pose){if(!pose||pose==='idle')return 'idle';if(poses[pose])return pose;const alt={attack2:'attack1',attack1:'attack2',buff:'guard',draw:'buff',guard:'buff'}[pose];return poses[alt]?alt:poses.guard?'guard':'idle';}

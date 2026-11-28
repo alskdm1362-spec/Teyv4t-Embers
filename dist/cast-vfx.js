@@ -28,6 +28,9 @@ export const CAST_COLORS=Object.freeze({
  teal:{core:'#effffd',main:'#45e6d2',deep:'#0f8f86',spark:'#c4fff6'},
  fire:{core:'#fff1a8',main:'#ff7a26',deep:'#c8162a',ink:'#2a0612',glow:'#ff4a2a'},
  pixel:{core:'#f4ffb0',main:'#7dff4f',deep:'#18a84a',spark:'#ffe94a',dark:'#0b3a1c'},
+ // v0.40 분쇄 아쥬 색: 검정·초록·청록·노랑
+ crush:{core:'#fff36a',main:'#2ef0b0',deep:'#0d6a4a',spark:'#9bff3a',dark:'#06140e'},
+ durinShield:{core:'#ffe0ef',main:'#c0306e',deep:'#3a0820',spark:'#d070e0'},
  magic:{core:'#fffaf0',main:'#ff8a5c',deep:'#d4245a',spark:'#ffd06a',pink:'#ff7ac8',smoke:'#f3c9d8'},
  judge:{core:'#f6eaff',main:'#b06bff',deep:'#4a1a9e',spark:'#e0c4ff'},
  venom:{core:'#f0ffe0',main:'#4ff08a',deep:'#0c8a3e',spark:'#d6ff6a'},
@@ -42,20 +45,30 @@ export const CAST_COLORS=Object.freeze({
 /** 어떤 이펙트를 어디에 그릴지. null이면 battle-vfx.js의 예전 계획을 쓴다. */
 export function castPlan(kind,o,C0){
  const K=CAST_COLORS,ult=!!o.ultimate,h=o.hero,st=cardStyle(h,o.card),late=o.index>0;
+ // ---- v0.40 ----
+ if(kind==='wind-cleave')return [{fx:'chargeUp',at:'center',cols:C0.gale,hold:0},{fx:'greatsword',at:'center',cols:C0.gale,delay:300,scale:1.4,hold:520}];
+ if(kind==='partner-self'&&o.partner==='lynette')return [{fx:'lynetteCards',at:'body',cols:K.wind,hold:500}];
+ if(kind==='durin-wing')return [{fx:'durinWing',at:'body',cols:K.fire,hold:200}];
+ if(kind==='illuga-mirror-rev')return [{fx:'goldDomeRev',at:'body',cols:K.gold,hold:400}];
+ if(kind==='illuga-ult')return [{fx:'illugaUlt',at:'body',cols:K.gold,hold:1000}];
+ if(kind==='illuga-bird-orbit')return [{fx:'birdOrbit',at:'body',cols:K.gold,opts:{span:o.span||300},hold:1250}];
+ if(kind==='lyney-spot')return [{fx:'lyneySpot',at:'body',cols:K.magic,hold:700}];
+ if(kind==='guard'&&o.shield&&h==='durin'&&!o.enemy)return [{fx:'goldDome',at:'body',cols:K.durinShield,opts:{},hold:300}];
+ if(o.reflect&&h==='illuga')return [{fx:'moonSweep',at:'center',cols:K.gold,opts:{big:true},hold:360}];
  // 파트너 지원
  if(kind==='partner'){const p=o.partner;
-  if(p==='nefer')return [{fx:'neferRune',at:'center',cols:K.venom,hold:420}];
+  if(p==='nefer')return [{fx:'neferRune',at:'center',cols:K.venom,scale:1.3,hold:440}];
   if(p==='lynette')return [{fx:'lynetteWind',at:'center',cols:K.wind,hold:380}];
-  if(p==='mualani')return [{fx:'mualaniBubble',at:'center',cols:K.water,from:true,hold:560,delay:late?120:0}];
+  if(p==='mualani')return [{fx:'mualaniShark',at:'center',cols:K.water,from:true,hold:520,delay:late?120:0}];
   if(p==='kachina')return [{fx:'kachinaDrill',at:'center',cols:K.geo,hold:420}];
-  if(p==='tighnari')return [{fx:'tighnariBloom',at:'center',cols:K.bloom,from:true,hold:460}];
-  if(p==='flins')return [{fx:'flinsSpears',at:'center',cols:K.storm,hold:360}];
+  if(p==='tighnari')return [{fx:'tighnariBloom',at:'center',cols:K.bloom,from:true,hold:480}];
+  if(p==='flins')return [{fx:'flinsSpears',at:'center',cols:K.storm,scale:1.3,hold:360}];
   return null;}
  if(kind==='illuga-light')return [{fx:'lanternFlare',at:'body',cols:K.gold,hold:260}];
  if(kind==='illuga-bird')return [{fx:'goldBird',at:'body',cols:K.gold,from:true,hold:300}];
  if(kind==='jahoda-aura')return [{fx:'jahodaAura',at:'body',cols:K.jahoda,hold:700}];
  if(kind==='kinich-mode')return [{fx:'pixelGlitch',at:'body',cols:K.pixel,opts:{crush:o.mode==='crush'},hold:300}];
- if(kind==='flame-heal')return [{fx:'flameOrbit',at:'body',cols:K.heal,hold:700}];
+ if(kind==='flame-heal')return [{fx:'flameOrbit',at:'body',cols:K.heal,scale:o.wide?1.9:1,hold:700}];
  if((kind==='rally'||kind==='focus')&&h==='jahoda'){
   const c=o.card;if(c==='j_energy')return [{fx:'clockwork',at:'feet',cols:K.teal,opts:{big:true},hold:320}];
   if(c==='j_reserve')return [{fx:'reservePulse',at:'body',cols:K.jahoda,hold:320}];
@@ -75,17 +88,17 @@ export function castPlan(kind,o,C0){
   if(st==='kicks')return [{fx:'kick',at:'center',cols:C0.kick,opts:{big:true}}];
   return [{fx:'kick',at:'center',cols:C0.kick,opts:{}}];}
  if(h==='durin'){const F=K.fire;
-  if(ult)return late?[{fx:'celBurst',at:'center',cols:F,opts:{big:true},delay:720,hold:780}]:[{fx:'durinUlt',at:'center',cols:F,from:true,hold:780}];
+  if(ult)return late?[{fx:'celBurst',at:'feet',cols:F,opts:{big:true},delay:1020,hold:1060}]:[{fx:'durinUlt',at:'feet',cols:F,from:true,hold:1020}];
   if(st==='claw')return [{fx:'fireClaw',at:'center',cols:F,hold:160}];
-  if(st==='comet')return [{fx:'fireComet',at:'center',cols:F,hold:330,delay:late?90*o.index:0}];
+  if(st==='comet')return [{fx:'fireComet',at:'feet',cols:F,from:true,hold:340,delay:late?90*o.index:0}];
   if(st==='cinder')return [{fx:'fireRain',at:'center',cols:F,hold:300}];
-  if(st==='wave')return [{fx:'celBurst',at:'center',cols:F,opts:{wing:true},hold:220,delay:late?70*o.index:0}];
-  return [{fx:'celBurst',at:'center',cols:F,opts:{},hold:180,delay:late?60*o.index:0}];}
+  if(st==='wave')return [{fx:'celBurst',at:'feet',cols:F,opts:{wing:!late},hold:late?300:280,delay:late?260:0}];
+  return [{fx:'celBurst',at:'feet',cols:F,opts:{},hold:180,delay:late?60*o.index:0}];}
  if(h==='kinich'){const P=K.pixel;
-  if(st==='cannon')return [{fx:'pixelBeam',at:'center',cols:P,from:true,opts:{n:o.repeat?0:1},hold:o.repeat?80:300}];
-  if(st==='fist')return [{fx:'pixelFist',at:'center',cols:P,from:true,hold:260}];
-  if(st==='loop')return [{fx:'pixelBolt',at:'center',cols:P,from:true,opts:{loop:true},hold:300}];
-  if(st==='dash')return [{fx:'pixelBolt',at:'center',cols:P,from:true,opts:{low:true,fast:true},hold:140}];
+  if(st==='cannon')return [{fx:'pixelBeam',at:'center',cols:K.crush,from:true,opts:{n:o.repeat?0:1},hold:o.repeat?80:300}];
+  if(st==='fist')return [{fx:'pixelFist',at:'center',cols:K.crush,from:true,hold:260}];
+  if(st==='loop')return o.stage==='close'?[{fx:'pixelBurst',at:'center',cols:P,hold:90}]:[{fx:'pixelBolt',at:'center',cols:P,from:true,opts:{loop:true},hold:300}];
+  if(st==='dash')return [{fx:'pixelSlash',at:'center',cols:P,hold:120}];
   return [{fx:'pixelBolt',at:'center',cols:P,from:true,opts:{},hold:170}];}
  if(h==='lyney'){const M=K.magic;
   if(ult)return [{fx:'magicPop',at:'center',cols:M,opts:{big:true},hold:300,delay:late?80*o.index:0}];
@@ -94,6 +107,7 @@ export function castPlan(kind,o,C0){
   if(st==='curtain')return [{fx:'cardRain',at:'center',cols:M,hold:380,delay:late?70*o.index:0}];
   if(st==='show')return [{fx:'magicPop',at:'center',cols:M,opts:{show:true},hold:240,delay:late?90*o.index:0}];
   return [{fx:'magicPop',at:'center',cols:M,opts:{},hold:200}];}
+ if(h==='cyno'&&ult)return [{fx:'thunder',at:'center',cols:C0.judge},{fx:'skyBolt',at:'center',cols:K.judge,opts:{dx:-60},delay:180,hold:0},{fx:'skyBolt',at:'center',cols:K.judge,opts:{dx:66},delay:330,hold:0},{fx:'skyBolt',at:'center',cols:K.judge,opts:{dx:-14},delay:480,hold:0}];
  if(h==='cyno'&&!ult){if(st==='thrust')return [{fx:'judgeThrust',at:'center',cols:K.judge,from:true,hold:110}];
   return [{fx:'clawSwing',at:'center',cols:K.judge,hold:150}];}
  return null;
@@ -109,6 +123,8 @@ const rgba=(h,a)=>{const [r,g,b]=hexRgb(h);return `rgba(${r},${g},${b},${clamp(a
 function celPuff(c,x,y,r,col,rim,alpha){if(r<=0||alpha<=0)return;c.save();c.globalCompositeOperation='source-over';c.globalAlpha=clamp(alpha);c.fillStyle=col;c.beginPath();for(const [dx,dy,k] of [[0,0,1],[-.6,.18,.7],[.62,.2,.66],[.15,-.45,.6]])c.moveTo(x+dx*r+k*r,y+dy*r),c.arc(x+dx*r,y+dy*r,k*r,0,TAU);c.fill();if(rim){c.globalCompositeOperation='lighter';c.globalAlpha=clamp(alpha*.5);c.strokeStyle=rim;c.lineWidth=Math.max(1,r*.08);c.stroke();}c.restore();}
 /** 픽셀 네모: 4px 격자에 붙여 칠한다 (부드럽게 만들지 않음) */
 function px(c,x,y,size,col,a,q){if(a<=0||size<=.5)return;const g=q||4,S=Math.max(g,Math.round(size/g)*g);c.globalAlpha=clamp(a);c.fillStyle=col;c.fillRect(Math.round(x/g)*g-S/2,Math.round(y/g)*g-S/2,S,S);}
+/** 화면 전체를 고르게 어둡게 (사이노 심판처럼) */
+export function dim(c,a,col='#04020a'){if(a<=0)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.fillStyle=rgba(col,clamp(a));c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();}
 function vignette(c,a,col='#04020a'){if(a<=0)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';const W=c.canvas.width,H=c.canvas.height,g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,rgba(col,0));g.addColorStop(1,rgba(col,a));c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();}
 /** 얼음 결정 한 자루: 길쭉한 마름모(가운데 흰 심지), 끝이 바깥을 향한다 */
 function crystal(c,x,y,ang,len,wid,cols,a){if(a<=0||len<=1)return;c.save();c.translate(x,y);c.rotate(ang);c.globalCompositeOperation='lighter';c.globalAlpha=clamp(a*.35);c.fillStyle=cols.deep;c.beginPath();c.moveTo(len*1.08,0);c.lineTo(len*.25,-wid*1.5);c.lineTo(-len*.2,0);c.lineTo(len*.25,wid*1.5);c.closePath();c.fill();
@@ -135,15 +151,22 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
  return {
  // ===== 로엔 =====
  // 창 찌르기(근거리): 창끝이 꽂히는 긴 획 → 가시 별 → 바깥으로 튀는 얼음 결정 다섯과 땅의 별자리
- iceStab(cols,{from}){let hit=false;const T=.08;return {dur:.85,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;burst(sys,0,0,cols,R,{n:14,speed:520*s,size:5*s,spread:1.4,dir:0});shards(sys,0,0,cols,R,8,320,s,0,2.4);}},
-  draw(c,t,s){const sx=from?Math.max(-200*s,from.x*.6):-200*s,k=out5(t/T),tail=in2((t-.05)/.28);
-   if(t<.34){brushStroke(c,[[sx+(0-sx)*tail*.85,4*s],[sx+(14*s-sx)*k,0]],{w:9*s*(1-tail*.6),alpha:1-tail,cols,tail:'soft',head:'sharp',belly:.8,glow:2.2});}
-   if(t>=T){const u=t-T;flash(c,0,0,64*s,cols.main,1-u/.22);spikeStar(c,0,0,96*s*(1-u/.3),{alpha:1-u/.3,cols,rot:.12,seed:5,thick:.13,extra:3});
-    for(let i=0;i<5;i++){const a=-.9+i*.45+hash(i,4)*.2,g=out3(u/.12)*(1-sm(.25,.5,u));crystal(c,Math.cos(a)*18*s,Math.sin(a)*18*s,a,(38+hash(i,9)*26)*s*g,6*s,cols,g);}
-    constellation(c,0,46*s,80*s,cols,(1-sm(.2,.6,u))*sm(0,.1,u),11,s);}}};},
+ iceStab(cols,{from}){let hit=false,shat=false;const T=.07,POP=.14,BREAK=.44,N=5,ang=i=>-.85+i*.42+hash(i,4)*.16,len=i=>(46+hash(i,9)*34);return {dur:.95,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;burst(sys,0,0,cols,R,{n:12,speed:520*s,size:4*s,spread:1.4,dir:0});}
+    // v0.40: 고드름이 끝에서 스르륵 줄지 않고 산산이 터져 나간다
+    if(!shat&&t>=T+BREAK){shat=true;for(let i=0;i<N;i++){const a=ang(i),L=len(i)*s;for(let k=0;k<4;k++){const q=(k+1)/4;shards(sys,Math.cos(a)*(18*s+L*q),Math.sin(a)*(18*s+L*q),cols,R,2,300+k*60,s,a,1.4);}}burst(sys,30*s,0,cols,R,{n:14,speed:620*s,size:4*s,dir:0,spread:2.2});}},
+  draw(c,t,s){const sx=from?Math.max(-330*s,from.x*.85):-330*s,k=out5(t/T),tail=in2((t-.04)/.24);
+   // v0.40: 창 궤적은 더 가늘고 길게
+   if(t<.3)brushStroke(c,[[sx+(0-sx)*tail*.9,2*s],[sx+(22*s-sx)*k,0]],{w:4.6*s*(1-tail*.5),alpha:1-tail,cols,tail:'soft',head:'sharp',belly:.9,glow:2.4});
+   if(t>=T){const u=t-T;flash(c,0,0,60*s,cols.main,1-u/.2);spikeStar(c,0,0,90*s*(1-u/.26),{alpha:1-u/.26,cols,rot:.12,seed:5,thick:.12,extra:3});
+    // 작은 고드름(0.14초) → 팍 커짐 → 버팀 → 터짐
+    const g=u<POP?.32*out3(u/.05):.32+.68*out5((u-POP)/.06),vis=1-sm(BREAK,BREAK+.03,u);
+    for(let i=0;i<N;i++){const a=ang(i);crystal(c,Math.cos(a)*18*s,Math.sin(a)*18*s,a,len(i)*s*g,(5+2*g)*s,cols,vis);}
+    if(u>=POP&&u<POP+.16){const v=u-POP;ring(c,20*s,0,16*s+70*s*out3(v/.16),5*s,cols.core,1-v/.16,1.2);}
+    if(u>=BREAK&&u<BREAK+.2){const v=u-BREAK;flash(c,30*s,0,80*s,cols.main,.7*(1-v/.2));}
+    constellation(c,0,46*s,80*s,cols,(1-sm(.3,.7,u))*sm(0,.1,u),11,s);}}};},
  // 얼음 화살(원거리): 로엔 쪽에서 날아와 대상을 꿰뚫고 뒤로 빠진다
  iceArrow(cols,{from}){const T=.17;let hit=false;const f=from||{x:-420,y:-20};return {dur:.8,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;burst(sys,0,0,cols,R,{n:12,speed:460*s,size:5*s,spread:1.2,dir:0});shards(sys,0,0,cols,R,6,260,s,0,1.6);}},
-  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k)-Math.sin(Math.PI*k)*24*s,ang=Math.atan2(-f.y,-f.x);
+  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k),ang=Math.atan2(-f.y,-f.x);
    if(t<T+.02){streak(c,x-Math.cos(ang)*130*s,y-Math.sin(ang)*130*s,x,y,4*s,cols,1);crystal(c,x-Math.cos(ang)*16*s,y-Math.sin(ang)*16*s,ang,30*s,5*s,cols,1);}
    if(t>=T){const u=t-T;flash(c,0,0,58*s,cols.main,1-u/.2);const L=out5(u/.1)*260*s;brushStroke(c,[[0,0],[Math.cos(ang)*L,Math.sin(ang)*L]],{w:7*s*(1-u/.35),alpha:1-u/.35,cols,tail:'sharp',head:'soft',belly:.25,glow:2});
     ring(c,0,0,10*s+60*s*out3(u/.3),6*s,cols.core,1-u/.3,.42);ring(c,0,0,8*s+40*s*out3(u/.25),5*s,cols.main,1-u/.25,1.8);}}};},
@@ -157,7 +180,7 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
   return {dur:1.7,spawn(sys,t,R,s){while(landed<N&&t>=.1+landed*(LAND-.1)/N+.12){const a=ang(landed),r=(78+hash(landed,5)*26)*s;burst(sys,Math.cos(a)*r,Math.sin(a)*r*.62,cols,R,{n:4,speed:180*s,size:4*s});landed++;}
     if(!boomed&&t>=BOOM){boomed=true;burst(sys,0,0,cols,R,{n:30,speed:760*s,size:7*s});shards(sys,0,0,cols,R,20,520,s);motes(sys,0,0,{...cols,main:'#dff6ff'},R,{n:10,r:60*s,rise:40*s,life:1.1,size:22*s,kind:'smoke'});
      for(let i=0;i<N;i++){const a=ang(i),r=(78+hash(i,5)*26)*s;shards(sys,Math.cos(a)*r,Math.sin(a)*r*.62,cols,R,3,300,s,a,1);}}},
-   draw(c,t,s){vignette(c,.55*sm(0,.12,t)*(1-sm(BOOM+.15,1.3,t)));
+   draw(c,t,s){dim(c,.6*sm(0,.15,t)*(1-sm(BOOM+.05,BOOM+.4,t)));
     // ① 결정이 바깥에서 날아와 꽂힌다
     for(let i=0;i<N;i++){const t0=.1+i*(LAND-.1)/N,u=(t-t0)/.12,a=ang(i),r=(78+hash(i,5)*26)*s,len=(52+hash(i,6)*30)*s;if(u<0)continue;
      const k=out3(u),rr=r+(1-k)*260*s,x=Math.cos(a)*rr,y=Math.sin(a)*rr*.62,gone=t>=BOOM?1-sm(BOOM,BOOM+.06,t):1;
@@ -167,11 +190,11 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
     for(const [d,t0] of [[1,CROSS],[-1,CROSS+.05]]){const u=(t-t0)/.1;if(u<0||u>2.2)continue;const L=480*s,k=out5(u),fade=1-sm(1,2.2,u),x0=-L*d,y0=-L*.45;
      brushStroke(c,[[x0,y0],[x0+(L*2*d)*k,y0+L*.9*k]],{w:9*s*fade,alpha:fade,cols,tail:'soft',head:'sharp',belly:.7,glow:2.4});}
     // ③ 폭발: 별 모양으로 뻗는 얼음 칼날, 분홍빛 섬광 고리
-    if(t>=BOOM){const u=t-BOOM,g=out5(u/.12)*(1-sm(.35,.75,u));
+    if(t>=BOOM){const u=t-BOOM,g=out5(u/.12)*(1-sm(.18,.38,u));
      flash(c,0,0,160*s,cols.main,1-u/.3);flash(c,0,0,70*s,cols.core,1-u/.14);flash(c,0,0,120*s,cols.accent,.5*(1-u/.22));
      for(let i=0;i<14;i++){const a=i/14*TAU+hash(i,21)*.3,L=(110+hash(i,22)*130)*s*g;crystal(c,Math.cos(a)*14*s,Math.sin(a)*14*s*.7,a,L,(7+hash(i,23)*5)*s,cols,g);}
      spikeStar(c,0,0,220*s*(1-u/.4),{alpha:1-u/.4,cols,rot:.1,seed:6,thick:.1,extra:5});
-     ring(c,0,0,30*s+260*s*out3(u/.5),14*s,cols.accent,(1-u/.5)*.7,.45);ring(c,0,0,20*s+200*s*out3(u/.45),10*s,cols.core,1-u/.45,.45);
+     ring(c,0,0,30*s+430*s*out3(u/.3),16*s,cols.accent,(1-u/.32)*.75,.45);ring(c,0,0,20*s+340*s*out3(u/.26),11*s,cols.core,1-u/.28,.45);ring(c,0,0,10*s+220*s*out3(u/.2),7*s,cols.main,1-u/.2,.45);
      constellation(c,0,60*s,150*s,cols,(1-sm(.4,1,u)),17,s);}}};},
 
  // ===== 일루가 =====
@@ -221,14 +244,14 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
  cardSwirl(cols){return {dur:1,spawn(){},draw(c,t,s){const f=1-sm(.6,1,t);for(let i=0;i<5;i++){const a=t*6+i/5*TAU,x=Math.cos(a)*50*s,y=-20*s+Math.sin(a)*20*s-t*30*s,sz=12*s*(.6+.4*Math.sin(a));c.save();c.translate(x,y);c.rotate(a*.5);c.globalCompositeOperation='lighter';c.globalAlpha=f*.9;c.fillStyle=i%2?cols.main:'#ff7ab8';c.fillRect(-sz*.35,-sz*.5,sz*.7,sz);c.restore();}flash(c,0,-20*s,46*s,cols.main,.3*bell(t));}}},
  // 독 묻은 다트(원거리): 작고 빠른 다트 → 꽂힌 자리에 균열 표시와 포자
  dart(cols,{from}){const T=.15,f=from||{x:-380,y:-30},TL=cols.teal;let hit=false;return {dur:.75,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;burst(sys,0,0,{...cols,spark:TL},R,{n:10,speed:360*s,size:4*s});motes(sys,0,0,{...cols,main:TL,core:'#d6fff9'},R,{n:6,r:14*s,rise:30*s,life:.7,size:14*s,kind:'smoke'});}},
-  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k)-Math.sin(Math.PI*k)*20*s,ang=Math.atan2(-f.y,-f.x);if(t<T+.01){brushStroke(c,[[x-Math.cos(ang)*90*s,y-Math.sin(ang)*90*s],[x,y]],{w:4*s,alpha:.9,cols,tail:'soft',head:'sharp',belly:.8,glow:1.8});brushStroke(c,[[x-Math.cos(ang)*14*s,y-Math.sin(ang)*14*s],[x+Math.cos(ang)*8*s,y+Math.sin(ang)*8*s]],{w:5*s,alpha:1,cols:{core:'#fff',main:TL,deep:'#0f8f86'},head:'sharp',tail:'sharp',glow:1.6});}
+  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k),ang=Math.atan2(-f.y,-f.x);if(t<T+.01){brushStroke(c,[[x-Math.cos(ang)*90*s,y-Math.sin(ang)*90*s],[x,y]],{w:4*s,alpha:.9,cols,tail:'soft',head:'sharp',belly:.8,glow:1.8});brushStroke(c,[[x-Math.cos(ang)*14*s,y-Math.sin(ang)*14*s],[x+Math.cos(ang)*8*s,y+Math.sin(ang)*8*s]],{w:5*s,alpha:1,cols:{core:'#fff',main:TL,deep:'#0f8f86'},head:'sharp',tail:'sharp',glow:1.6});}
    if(t>=T){const u=t-T;spikeStar(c,0,0,60*s*(1-u/.3),{alpha:1-u/.3,cols:{core:'#fff',main:TL,deep:'#0f8f86'},rot:.78,seed:2,thick:.14});for(const d of [-1,1])brushStroke(c,[[-20*s,-20*s*d],[20*s,20*s*d]],{w:4*s,alpha:(1-sm(.2,.6,u)),cols,belly:.5,glow:1.6});}}};},
 
  // ===== 두린: toon-fire.js (밀도 문턱 셀 불꽃) =====
  // ===== 키니치 (픽셀) =====
  // 픽셀 탄: 네모가 이어진 화살 머리가 날아가고, 지나간 자리에 네모가 남는다. loop: 고리를 그리며 돌아 들어간다, low/fast: 낮고 빠르게
  pixelBolt(cols,{from,loop=false,low=false,fast=false}){const T=fast?.12:loop?.3:.17,f=from||{x:-380,y:-20};let hit=false;
-  const pos=k=>{let x=f.x*(1-k),y=(low?f.y+30:f.y)*(1-k);if(loop){const a=k*TAU;x+=Math.sin(a)*60*(1-k);y+=-Math.cos(a)*60*(1-k)+60*(1-k)-Math.sin(Math.PI*k)*40;}else y-=Math.sin(Math.PI*k)*(low?0:26);return [x,y];};
+  const pos=k=>{let x=f.x*(1-k),y=(low?f.y+30:f.y)*(1-k);if(loop){const a=k*TAU;x+=Math.sin(a)*60*(1-k);y+=-Math.cos(a)*60*(1-k)+60*(1-k)-Math.sin(Math.PI*k)*40;}return [x,y];};
   return {dur:.8,spawn(sys,t,R,s){const k=clamp(t/T);if(k<1){const [x,y]=pos(out3(k)).map(v=>v*s/s);for(let i=0;i<2;i++)sys.add(P({x:x*1,y:y*1,vx:(R()-.5)*40*s,vy:(R()-.5)*40*s,drag:3,life:.25+R()*.25,size:(4+R()*4)*s,size1:4*s,color:R()<.5?cols.main:cols.spark,paint:pixelPaint}));}
     if(!hit&&t>=T){hit=true;for(let i=0;i<18;i++){const a=Math.floor(R()*8)/8*TAU,v=(160+R()*280)*s;sys.add(P({x:0,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:4,life:.35+R()*.3,size:(5+R()*6)*s,size1:4*s,color:R()<.4?cols.core:R()<.7?cols.main:cols.spark,paint:pixelPaint}));}}},
    draw(c,t,s){const k=clamp(t/T);c.save();c.globalCompositeOperation='lighter';
@@ -240,13 +263,13 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
  // 비늘 포격(분쇄): 굵은 네모 빛줄기가 대상까지 뻗고, 큰 십자 네모 폭발
  pixelBeam(cols,{from,n=1}){const f=from||{x:-380,y:-20},T=.12;let hit=false;return {dur:n?1:.5,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;for(let i=0;i<(n?26:8);i++){const a=Math.floor(R()*8)/8*TAU,v=(200+R()*320)*s;sys.add(P({x:0,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:3.5,life:.4+R()*.35,size:(6+R()*8)*s,size1:4*s,color:R()<.4?cols.core:R()<.7?cols.main:cols.spark,paint:pixelPaint}));}}},
   draw(c,t,s){c.save();c.globalCompositeOperation='lighter';const L=Math.hypot(f.x,f.y),ang=Math.atan2(-f.y,-f.x),reach=out5(t/T),fade=1-sm(.25,.55,t);
-   if(n&&fade>0){const W=(22+6*Math.sin(t*60))*s*fade;for(let d=0;d<L*reach;d+=8*s){const x=f.x+Math.cos(ang)*d,y=f.y+Math.sin(ang)*d;px(c,x,y,W,cols.main,.55*fade,8);px(c,x,y,W*.45,cols.core,fade,4);}}
+   if(n&&fade>0){const W=(22+6*Math.sin(t*60))*s*fade;if(cols.dark){c.globalCompositeOperation='source-over';for(let d=0;d<L*reach;d+=8*s)px(c,f.x+Math.cos(ang)*d,f.y+Math.sin(ang)*d,W*1.35,cols.dark,.75*fade,8);c.globalCompositeOperation='lighter';}for(let d=0;d<L*reach;d+=8*s){const x=f.x+Math.cos(ang)*d,y=f.y+Math.sin(ang)*d;px(c,x,y,W,cols.main,.55*fade,8);px(c,x,y,W*.45,cols.core,fade,4);if(cols.spark&&(d/8|0)%3===0)px(c,x,y-W*.5,6*s,cols.spark,fade,4);}}
    if(t>=T){const u=t-T,g=1-sm(.2,.5,u),r=out3(u/.18)*(n?90:40)*s;for(let i=-5;i<=5;i++){const sz=(i===0?22:12)*s;px(c,i*r/5,0,sz,i===0?cols.core:cols.main,g,8);px(c,0,i*r/5,sz,i===0?cols.core:cols.main,g,8);}
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])px(c,a*r*.5,b*r*.5,10*s,cols.spark,g,8);H.flash(c,0,0,(n?120:60)*s,cols.main,.6*(1-u/.3));}
    c.restore();}}},
  // 맹렬한 주먹(분쇄): 큰 네모 덩어리가 날아가 부딪치고, 네모 고리가 퍼진다
  pixelFist(cols,{from}){const f=from||{x:-380,y:-20},T=.16;let hit=false;return {dur:.9,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;for(let i=0;i<22;i++){const a=Math.floor(R()*8)/8*TAU,v=(220+R()*300)*s;sys.add(P({x:0,y:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:3.5,life:.4+R()*.3,size:(6+R()*8)*s,size1:4*s,color:R()<.5?cols.main:cols.spark,paint:pixelPaint}));}}},
-  draw(c,t,s){c.save();c.globalCompositeOperation='lighter';if(t<T){const k=in2(t/T),x=f.x*(1-k),y=f.y*(1-k);for(let gx=-2;gx<=2;gx++)for(let gy=-2;gy<=2;gy++){if(Math.abs(gx)+Math.abs(gy)>3)continue;px(c,x+gx*9*s,y+gy*9*s,9*s,(gx+gy)%2?cols.main:cols.core,1,4);}H.flash(c,x,y,50*s,cols.main,.6);}
+  draw(c,t,s){c.save();c.globalCompositeOperation='lighter';if(t<T){const k=in2(t/T),x=f.x*(1-k),y=f.y*(1-k);if(cols.dark){c.globalCompositeOperation='source-over';for(let gx=-3;gx<=3;gx++)for(let gy=-3;gy<=3;gy++)if(Math.abs(gx)+Math.abs(gy)<=4)px(c,x+gx*9*s,y+gy*9*s,9*s,cols.dark,.8,4);c.globalCompositeOperation='lighter';}for(let gx=-2;gx<=2;gx++)for(let gy=-2;gy<=2;gy++){if(Math.abs(gx)+Math.abs(gy)>3)continue;px(c,x+gx*9*s,y+gy*9*s,9*s,(gx+gy)%2?cols.main:cols.core,1,4);}H.flash(c,x,y,50*s,cols.main,.6);}
    if(t>=T){const u=t-T,d=out3(u/.3)*90*s,g=1-sm(.2,.5,u);for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*d,y=Math.sin(a)*d*.8;px(c,x,y,10*s,i%2?cols.main:cols.spark,g,8);}
     for(let gx=-3;gx<=3;gx++)for(let gy=-3;gy<=3;gy++)if(Math.abs(gx)+Math.abs(gy)<=3-Math.floor(u*12))px(c,gx*10*s,gy*10*s,10*s,cols.core,g,4);H.flash(c,0,0,110*s,cols.main,.7*(1-u/.3));}
    c.restore();}}},
@@ -269,7 +292,7 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
    for(const [t1,x,y] of extra){const v=t-t1;if(v>=0&&v<.25){flash(c,x*S,y*S,60*S,cols.spark,.8*(1-v/.25));spikeStar(c,x*S,y*S,60*S*(1-v/.25),{alpha:1-v/.25,cols:{core:'#fff',main:cols.pink,deep:cols.deep},rot:.4,seed:7,thick:.12});}}}}},
  // 소품 화살: 붉은 깃 화살이 날아와 꽂히며 작게 펑
  propArrow(cols,{from}){const T=.16,f=from||{x:-380,y:-30};const pop=this.magicPop(cols,{});return {dur:1.3,spawn(sys,t,R,s){if(t>=T)pop.spawn(sys,t-T,R,s*.8);},
-  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k)-Math.sin(Math.PI*k)*30*s,ang=Math.atan2(-f.y,-f.x);if(t<T+.02){streak(c,x-Math.cos(ang)*120*s,y-Math.sin(ang)*120*s,x,y,4*s,{core:'#fff',main:cols.pink,deep:cols.deep},1);brushStroke(c,[[x-Math.cos(ang)*20*s,y-Math.sin(ang)*20*s],[x+Math.cos(ang)*8*s,y+Math.sin(ang)*8*s]],{w:5*s,alpha:1,cols:{core:'#fff',main:cols.main,deep:cols.deep},glow:1.6});}
+  draw(c,t,s){const k=out3(t/T),x=f.x*(1-k),y=f.y*(1-k),ang=Math.atan2(-f.y,-f.x);if(t<T+.02){streak(c,x-Math.cos(ang)*120*s,y-Math.sin(ang)*120*s,x,y,4*s,{core:'#fff',main:cols.pink,deep:cols.deep},1);brushStroke(c,[[x-Math.cos(ang)*20*s,y-Math.sin(ang)*20*s],[x+Math.cos(ang)*8*s,y+Math.sin(ang)*8*s]],{w:5*s,alpha:1,cols:{core:'#fff',main:cols.main,deep:cols.deep},glow:1.6});}
    if(t>=T)pop.draw(c,t-T,s*.8);}}},
  // 커튼콜: 카드가 위에서 쏟아지고, 대상 앞에서 한꺼번에 펑
  cardRain(cols){const pop=this.magicPop(cols,{show:true});return {dur:1.6,spawn(sys,t,R,s){if(t<.28&&R()<.9)sys.add(P({x:(R()-.5)*180*s,y:-260*s,vx:(R()-.5)*60*s,vy:(700+R()*200)*s,drag:.5,life:.4,size:(14+R()*6)*s,size1:12*s,color:R()<.5?cols.deep:cols.pink,rot:R()*TAU,vr:(R()-.5)*12,flip:8,paint:cardPaint,blend:'source-over'}));if(t>=.3)pop.spawn(sys,t-.3,R,s);},
@@ -278,7 +301,7 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
  // ===== 사이노 =====
  // 창 찌르기: 보랏빛 창끝 획 + 곁가지 번개 + 가시 별
  judgeThrust(cols,{from}){let hit=false;const T=.08;return {dur:.75,spawn(sys,t,R,s){if(!hit&&t>=T){hit=true;burst(sys,0,0,cols,R,{n:14,speed:520*s,size:5*s,spread:1.3,dir:0});}},
-  draw(c,t,s){const sx=from?Math.max(-210*s,from.x*.6):-210*s,k=out5(t/T),tail=in2((t-.05)/.26);if(t<.32)brushStroke(c,[[sx+(0-sx)*tail*.85,0],[sx+(16*s-sx)*k,0]],{w:10*s*(1-tail*.6),alpha:1-tail,cols,tail:'soft',head:'sharp',belly:.85,glow:2.2});
+  draw(c,t,s){const sx=from?Math.max(-330*s,from.x*.85):-330*s,k=out5(t/T),tail=in2((t-.05)/.26);if(t<.32)brushStroke(c,[[sx+(0-sx)*tail*.9,0],[sx+(22*s-sx)*k,0]],{w:4.8*s*(1-tail*.5),alpha:1-tail,cols,tail:'soft',head:'sharp',belly:.85,glow:2.2});
    if(t>=T){const u=t-T,R=H.rnd(40+Math.floor(u*30));for(let j=0;j<3;j++){const a=-.8+j*.8+(R()-.5)*.4,len=(70+R()*50)*s*(1-u/.3);if(len>2)H.bolt(c,H.boltPath(0,0,Math.cos(a)*len,Math.sin(a)*len,R,8,12*s),1.4*s,cols,1-u/.3);}
     spikeStar(c,0,0,100*s*(1-u/.3),{alpha:1-u/.3,cols,rot:0,seed:9,thick:.12,extra:2});flash(c,0,0,60*s,cols.main,1-u/.2);}}};},
  // 검은 발톱 · 휘두르기: 크게 휘두른 초승달 두 줄이 엇갈린다
@@ -330,5 +353,7 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
    for(const it of items){const al=o*f*(.35+.65*it.depth),sz=(.65+.45*it.depth)*s;const trail=[];for(let k=7;k>=0;k--){const aa=it.a-k*.09,rx=(64+8*Math.sin((t-k*.03)*1.7+it.i))*s;trail.push([Math.cos(aa)*rx,-20*s+Math.sin(aa)*22*s-it.i%2*30*s+Math.sin((t-k*.03)*2+it.i)*8*s]);}
     brushStroke(c,trail,{w:9*sz,alpha:al*.7,cols,tail:'soft',head:'soft',belly:.85,glow:2});
     flash(c,it.x,it.y,26*sz,cols.main,al*.9);flash(c,it.x,it.y,12*sz,cols.core,al);const fl=1+.15*Math.sin(t*25+it.i*3);brushStroke(c,[[it.x,it.y+6*sz],[it.x,it.y-18*sz*fl]],{w:9*sz,alpha:al,cols,tail:'soft',head:'sharp',belly:.3,glow:1.6});}
-   brushRing(c,0,46*s,70*s*(.8+.2*o),.28,{w:5*s,alpha:.6*o*f,cols,pieces:3,front:Math.PI/2,seed:5,gap:.35,rot:t*.5});}}},
+  }}},
  };}
+
+export {crystal,constellation,bird,vignette,celPuff,px,rgba,hash,TAU,clamp,out3,out5,in2,bell,sm,pixelPaint,confettiPaint,cardPaint};

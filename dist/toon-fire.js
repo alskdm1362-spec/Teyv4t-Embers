@@ -4,16 +4,17 @@
 // 덩어리끼리 녹아 붙고 갈라지면서, 위로 늘어난 덩어리 끝이 뾰족한 불꽃 혀가 된다 — 손으로 그린 애니메이션 불의 모양.
 // 버퍼는 화면의 절반 해상도라 휴대전화에서도 가볍다(효과 하나에 많아야 240×200 화소 정도).
 
-import {spikeStar} from './fx-brush.js';
-const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),out3=t=>1-Math.pow(1-clamp(t),3),out5=t=>1-Math.pow(1-clamp(t),5),sm=(a,b,t)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x);};
+import {spikeStar,brushStroke,quadPoints} from './fx-brush.js';
+const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),out3=t=>1-Math.pow(1-clamp(t),3),out5=t=>1-Math.pow(1-clamp(t),5),sm=(a,b,t)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x);},in2=t=>clamp(t)*clamp(t),bell=t=>Math.sin(Math.PI*clamp(t));
 const hash=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x);};
 
 // 색 띠: [밀도 문턱, 색]. 마지막 줄(가장 진한 곳)이 심지.
 // v0.39 나모 님 참고 그림 6장(2차): 검은 윤곽 없음 · 노랑→주황→붉은 주황의 평평한 띠 · 바깥은 옅은 빛무리 띠 · 심지는 아래쪽.
 // [문턱, 색, 불투명도]. 첫 줄은 빛무리(옅게), 마지막 줄이 가장 뜨거운 심지.
-export const DURIN_FIRE=Object.freeze({bands:[[.06,[255,84,24],.22],[.13,[255,96,26],.5],[.2,[238,70,24],1],[.38,[255,132,30],1],[.6,[255,194,48],1],[.84,[255,242,150],1]],glow:'#ff5a1e',hot:'#ffd23a'});
-// 두린 날개: 진홍빛이 섞인 불 (두린 영상의 붉은 날개)
-export const DURIN_WING=Object.freeze({bands:[[.06,[255,40,70],.22],[.13,[240,40,70],.5],[.2,[214,22,58],1],[.38,[255,70,52],1],[.6,[255,150,60],1],[.84,[255,226,150],1]],glow:'#ff2a4a',hot:'#ffb060'});
+// v0.40 나모 님: 두린 불은 와인색·보라색·검정색. [문턱, 색, 불투명도] — 바깥 보랏빛 빛무리 → 검정 가장자리 → 와인 → 붉은 와인 → 보라 → 연보라 심지
+export const DURIN_FIRE=Object.freeze({bands:[[.06,[150,50,190],.24],[.12,[16,3,12],.9],[.2,[92,10,40],1],[.4,[148,22,68],1],[.66,[150,58,196],1],[.9,[232,186,255],1]],glow:'#8a2a8a',hot:'#b060c8'});
+
+export const DURIN_WING=DURIN_FIRE;
 
 let dot=null;
 function dotSprite(){if(dot)return dot;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),im=g.createImageData(64,64);
@@ -43,58 +44,65 @@ function vignette(c,a){if(a<=0)return;c.save();c.setTransform(1,0,0,1,0,0);const
 // 시간 진행: spawn(sys,t)에서 부르면 still()의 빠른 감기에서도 같은 장면이 나온다.
 function ticker(){let last=0;return t=>{const dt=clamp(t-last,0,.05);last=t;return dt;};}
 
-export function durinFX(H){const {flash,ring,rnd,burst}=H;const F=DURIN_FIRE;
+export function durinFX(H){const {flash,ring,rnd,burst}=H;const P=o=>new H.Particle(o);const F=DURIN_FIRE;
  // 불티: 사방으로 튀는 짧은 빛줄기 (참고 그림의 오렌지 불티)
- const embers=(sys,x,y,S,R,n=14,sp=520)=>burst(sys,x,y,{core:'#fff3b0',main:'#ffb030',spark:'#ff8a1e',deep:'#ff5a1e'},R,{n,speed:sp*S,size:4*S,up:160*S});
+ const embers=(sys,x,y,S,R,n=14,sp=520)=>burst(sys,x,y,{core:'#f6e0ff',main:'#d070e0',spark:'#ff5a9a',deep:'#7a1040'},R,{n,speed:sp*S,size:4*S,up:160*S});
  // 가로로 퍼지는 강한 빛 고리 (버섯 폭발 참고 그림)
- const flare=(c,u,S,a=1)=>{const k=out3(u/.22),f=(1-sm(.05,.5,u))*a;if(f<=0)return;H.brushStroke(c,[[-240*S*k,6*S],[240*S*k,6*S]],{w:26*S*f,alpha:f,cols:{core:'#fffbe0',main:'#ffcf4a',deep:'#ff7a1e'},tail:'soft',head:'soft',belly:.5,glow:2.4,core:.55});ring(c,0,10*S,30*S+220*S*k,10*S*f,'#ffd36a',f,.22);};
+ const flare=(c,u,S,a=1)=>{const k=out3(u/.22),f=(1-sm(.05,.5,u))*a;if(f<=0)return;H.brushStroke(c,[[-240*S*k,6*S],[240*S*k,6*S]],{w:26*S*f,alpha:f,cols:{core:'#fbeaff',main:'#d070e0',deep:'#6a1050'},tail:'soft',head:'soft',belly:.5,glow:2.4,core:.55});ring(c,0,10*S,30*S+220*S*k,10*S*f,'#d070e0',f,.22);};
  // 둥글게 터지는 불: 가운데 큰 덩어리들이 부풀고, 작은 덩어리가 사방으로 튀었다가 위로 타오른다
- const blast=(fire,x,y,S,R,{n=26,big=1}={})=>{for(let i=0;i<n;i++){const a=R()*TAU,v=(60+R()*260)*S*big;fire.add({x:x+Math.cos(a)*8*S,y:y+Math.sin(a)*6*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-60*S,r:(9+R()*14)*S*big,life:.4+R()*.45,str:.3+R()*.28,up:1.1+R()*.7,shrink:.03});}
-  for(let i=0;i<4;i++)fire.add({x:x+(R()-.5)*20*S,y:y+(R()-.5)*14*S,vx:(R()-.5)*60*S,vy:-(40+R()*80)*S,r:(26+R()*14)*S*big,life:.5+R()*.3,str:.3,up:.8,shrink:.1});};
+ const blast=(fire,x,y,S,R,{n=26,big=1}={})=>{for(let i=0;i<n;i++){const a=R()*TAU,v=(60+R()*260)*S*big;fire.add({x:x+Math.cos(a)*8*S,y:y+Math.sin(a)*6*S,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-60*S,r:(9+R()*14)*S*big,life:.4+R()*.45,str:.26+R()*.24,up:1.1+R()*.7,shrink:.03});}
+  for(let i=0;i<4;i++)fire.add({x:x+(R()-.5)*20*S,y:y+(R()-.5)*14*S,vx:(R()-.5)*60*S,vy:-(40+R()*80)*S,r:(24+R()*12)*S*big,life:.5+R()*.3,str:.24,up:.85,shrink:.1});};
  // 땅불: 줄을 따라 덩어리가 계속 솟는다
  const groundLine=(fire,x,y,half,S,R,rate,dt)=>{let n=rate*dt;while(n>0){if(R()<n){const d=(R()*2-1);fire.add({x:x+d*half,y:y+(R()-.5)*6*S,vx:(R()-.5)*30*S,vy:-(80+R()*120)*S,r:(7+R()*9)*S*(1-Math.abs(d)*.4),life:.35+R()*.35,str:.55,up:1.2,shrink:.03,wob:.9});}n--;}};
  const glowAt=(c,x,y,r,a)=>{flash(c,x,y,r,F.glow,.55*a);flash(c,x,y,r*.45,F.hot,.5*a);};
  return {
   // 타다 남은 불티 · 용광로 · 공명하는 손: 작게 펑. 흑염의 날개(wing): 옆에서 불 벽이 쓸고 와서 터진다
-  celBurst(cols,{big=false,wing=false}){const S0=big?1.4:1;let fire=null,boomed=false;const tk=ticker(),T=wing?.22:0;return {dur:1.4,spawn(sys,t,R,s){const S=s*S0;fire??=new ToonFire({x0:-200*S,y0:-230*S,w:400*S,h:330*S});const dt=tk(t);
-    if(wing&&t<T+.05){const x=-190*S+190*S*out3(t/T);let n=90*dt*4;while(n-->0)fire.add({x:x+(R()-.5)*20*S,y:(30-R()*90)*S,vx:(260+R()*120)*S,vy:-(20+R()*60)*S,r:(10+R()*12)*S,life:.25+R()*.25,str:.55,up:1.1,shrink:.04});}
-    if(!boomed&&t>=T){boomed=true;blast(fire,0,0,S,R,{n:big?30:20,big:big?1.15:.85});embers(sys,0,0,S,R,big?18:10);}
-    if(boomed&&t<T+.5)groundLine(fire,0,44*S,(big?90:60)*S,S,R,big?70:45,dt);fire.step(dt);},
-   draw(c,t,s){if(!fire)return;const u=t-T;if(u>=0){glowAt(c,0,0,(big?170:120)*s,1-sm(0,.5,u));if(u<.06)H.flash(c,0,0,70*s,'#ffffff',1-u/.06);}fire.draw(c);}};},
-  // 용의 발톱: 불꽃 긁기 세 줄 — 긁는 자리를 따라 불이 피어오른다
+  // 타다 남은 불티 · 용광로 · 공명하는 손: 작게 펑 (발 쪽에서). wide(흑염의 날개 첫 적): 옆에서 불 벽이 적 전체를 덮으며 쓸고 온다
+  celBurst(cols,{big=false,wing=false}){const S0=big?1.4:1;let fire=null,boomed=false;const tk=ticker(),T=wing?.26:0;return {dur:1.5,spawn(sys,t,R,s){const S=s*S0;fire??=new ToonFire({x0:-(wing?320:200)*S,y0:-260*S,w:(wing?760:400)*S,h:330*S});const dt=tk(t);
+    if(wing&&t<T+.05){const x=-300*S+720*S*out3(t/T);let n=110*dt*4;while(n-->0)fire.add({x:x+(R()-.5)*30*S,y:(40-R()*120)*S,vx:(300+R()*140)*S,vy:-(20+R()*60)*S,r:(11+R()*13)*S,life:.25+R()*.25,str:.55,up:1.1,shrink:.04});}
+    if(!boomed&&t>=T){boomed=true;blast(fire,0,30*S,S,R,{n:big?30:20,big:big?1.15:.85});embers(sys,0,30*S,S,R,big?18:10);}
+    if(boomed&&t<T+.55)groundLine(fire,0,56*S,(big?90:66)*S,S,R,big?70:50,dt);fire.step(dt);},
+   draw(c,t,s){if(!fire)return;const u=t-T;if(u>=0){glowAt(c,0,20*s,(big?170:120)*s,1-sm(0,.5,u));if(u<.06)H.flash(c,0,20*s,70*s,'#ffe6ff',1-u/.06);}fire.draw(c);}};},
+  // 용의 발톱(근): 불꽃 긁기 세 줄
   fireClaw(cols){let fire=null;const tk=ticker();return {dur:1.1,spawn(sys,t,R,s){fire??=new ToonFire({x0:-140*s,y0:-170*s,w:280*s,h:280*s});const dt=tk(t);
     for(let i=0;i<3;i++){const t0=i*.035,k0=clamp((t-dt-t0)/.08),k1=clamp((t-t0)/.08);if(k1<=k0)continue;const x0=-70*s+i*30*s,y0=-70*s,x1=x0+60*s,y1=70*s;for(let q=k0;q<k1;q+=.03){fire.add({x:x0+(x1-x0)*q,y:y0+(y1-y0)*q,vx:(R()-.5)*50*s,vy:-(30+R()*60)*s,r:(9+R()*7)*s,life:.3+R()*.35,str:.6,up:1.1,shrink:.04});}}
     if(t>=.1&&!this.b){this.b=1;blast(fire,0,0,s,R,{n:10,big:.6});embers(sys,0,0,s,R,10,420);}fire.step(dt);},
-   draw(c,t,s){if(!fire)return;for(let i=0;i<3;i++){const t0=i*.035,k=out5((t-t0)/.08),f=1-sm(.12,.3,t);if(k<=0||f<=0)continue;const x0=-70*s+i*30*s,y0=-70*s;H.streak(c,x0,y0,x0+60*s*k,y0+140*s*k,4*s,{core:'#fff8e0',main:'#ffb347',deep:'#c8162a'},f);}
+   draw(c,t,s){if(!fire)return;for(let i=0;i<3;i++){const t0=i*.035,k=out5((t-t0)/.08),f=1-sm(.12,.3,t);if(k<=0||f<=0)continue;const x0=-70*s+i*30*s,y0=-70*s;H.streak(c,x0,y0,x0+60*s*k,y0+140*s*k,4*s,{core:'#f6e0ff',main:'#c050c0',deep:'#5a0a30'},f);}
     glowAt(c,0,0,110*s,1-sm(.1,.5,t));fire.draw(c);}};},
-  // 낙성의 불길: 오른쪽 위에서 불덩이가 꼬리를 끌며 떨어져 크게 터진다
-  fireComet(cols){const T=.32;let fire=null,boomed=false;const tk=ticker();return {dur:1.6,spawn(sys,t,R,s){fire??=new ToonFire({x0:-220*s,y0:-420*s,w:520*s,h:520*s});const dt=tk(t);
-    if(t<T){const k=t/T,x=280*s*(1-k),y=-360*s*(1-k);let n=200*dt;while(n-->0)fire.add({x:x+(R()-.5)*14*s,y:y+(R()-.5)*14*s,vx:(50+R()*40)*s,vy:-(50+R()*50)*s,r:(10+R()*12)*s,life:.1+R()*.12,str:.55,up:.6,shrink:.04});fire.add({x,y,vx:0,vy:0,r:26*s,life:.05,str:1,up:0,shrink:1});}
-    if(!boomed&&t>=T){boomed=true;blast(fire,0,0,s,R,{n:34,big:1.2});embers(sys,0,0,s,R,20,640);}if(boomed&&t<T+.6)groundLine(fire,0,48*s,110*s,s,R,80,dt);fire.step(dt);},
-   draw(c,t,s){if(!fire)return;if(t<T){const k=t/T;glowAt(c,280*s*(1-k),-360*s*(1-k),70*s,1);}else{const u=t-T;glowAt(c,0,0,200*s,1-sm(0,.55,u));if(u<.07)H.flash(c,0,0,90*s,'#ffffff',1-u/.07);}fire.draw(c);if(t>=T)flare(c,t-T,s*.8);}};},
-  // 잿빛 소나기: 작은 불방울 여럿이 떨어져 톡톡 터진다
-  fireRain(cols){const drops=Array.from({length:7},(_,i)=>({x:(hash(i,1)-.5)*150,t0:hash(i,2)*.24,y:(hash(i,3)-.5)*60,hit:false}));let fire=null;const tk=ticker();return {dur:1.3,spawn(sys,t,R,s){fire??=new ToonFire({x0:-150*s,y0:-320*s,w:300*s,h:420*s});const dt=tk(t);
-    for(const d of drops){const u=(t-d.t0)/.16;if(u<0)continue;if(u<1){const y=-280*s*(1-u)+d.y*s;fire.add({x:d.x*s,y,vx:0,vy:200*s,r:9*s,life:.12,str:.8,up:0,shrink:.3});}else if(!d.hit){d.hit=true;blast(fire,d.x*s,d.y*s,s,R,{n:7,big:.5});}}fire.step(dt);},
-   draw(c,t,s){glowAt(c,0,0,130*s,.5*Math.sin(Math.PI*clamp(t/1)));fire?.draw(c);}};},
-  // 두린 필살기 (두린 영상): ① 두린 등 뒤로 불꽃 날개가 뼈대를 따라 타오르며 펼쳐진다 ② 날개 사이에서 불덩이가 생겨 날아간다 ③ 닿으면 크게 터지고 땅에 불이 번진다
-  durinUlt(cols,{from}){const f=from||{x:-360,y:-20},OPEN=.32,FIRE=.46,HIT=.82;let wings=null,ball=null,boom=null,boomed=false;const tk=ticker();
-   const bones=side=>[[.25,-1.05],[.7,-.86],[1.02,-.46],[.95,.06]].map(([a,b])=>[side*a,b]);
-   return {dur:2.1,spawn(sys,t,R,s){const W=110*s,Hh=100*s,bx=f.x,by=f.y-6*s;wings??=new ToonFire({x0:bx-W*1.35,y0:by-Hh*1.55,w:W*2.7,h:Hh*2.1,rise:380,pal:DURIN_WING});ball??=new ToonFire({x0:Math.min(f.x,0)-90*s,y0:Math.min(f.y,0)-200*s,w:Math.abs(f.x)+180*s,h:Math.abs(f.y)+300*s,rise:200});boom??=new ToonFire({x0:-260*s,y0:-300*s,w:520*s,h:400*s,rise:560});const dt=tk(t);
-     // ① 날개: 뼈대 네 줄을 따라 덩어리가 바깥으로 흐른다. 펼쳐질수록 뼈대가 길어진다
-     if(t<HIT+.05){const open=out3(t/OPEN),keep=t<HIT-.1?1:.35;for(const side of [-1,1]){const B=bones(side),root=[bx+side*12*s,by];
-       // 날개막: 이웃한 뼈대 사이를 옅은 덩어리로 채운다 (진홍·검붉은 띠로 칠해짐)
-       let n=320*dt*4*keep;while(n-->0){const k=Math.floor(R()*3),q=Math.sqrt(R())*open,m=R(),[ax,ay]=B[k],[cx,cy]=B[k+1],tx=ax+(cx-ax)*m,ty=ay+(cy-ay)*m-.12*Math.sin(m*Math.PI);wings.add({x:root[0]+tx*W*q,y:root[1]+ty*Hh*q,vx:tx*30*s,vy:-(20+R()*40)*s,r:(9+R()*7)*s,life:.14+R()*.12,str:.1+R()*.05,up:.6,shrink:.5,wob:.3});}
-       // 뼈대: 진한 덩어리가 바깥으로 흐른다 (주황·노란 띠), 끝은 불꽃 혀로 솟는다
-       for(const [i2,[tx,ty]] of B.entries()){let m2=48*dt*4*keep;while(m2-->0){const q=Math.pow(R(),.8)*open,w2=1-q*.65;wings.add({x:root[0]+tx*W*q,y:root[1]+ty*Hh*q,vx:tx*70*s+(R()-.5)*20*s,vy:ty*50*s-40*s,r:(4+7*w2+R()*3)*s,life:.14+R()*.16,str:.5+R()*.2,up:.6,shrink:.05,wob:.3});}
-        if(open>.6&&R()<20*dt*4)wings.add({x:root[0]+tx*W*open,y:root[1]+ty*Hh*open,vx:tx*60*s,vy:-(120+R()*80)*s,r:(7+R()*4)*s,life:.22+R()*.12,str:.65,up:1.4,shrink:.02});}}}
-     wings.step(dt);
-     // ② 불덩이
-     if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE)),e=k*k*.5+k*.5,x=f.x*(1-e),y=(f.y-30*s)*(1-e)-Math.sin(Math.PI*k)*50*s,grow=sm(FIRE-.08,FIRE,t);let n=220*dt;while(n-->0)ball.add({x:x+(R()-.5)*16*s,y:y+(R()-.5)*16*s,vx:Math.sign(f.x||-1)*(100+R()*80)*s,vy:-(40+R()*60)*s,r:(10+R()*14)*s*grow,life:.16+R()*.2,str:.55,up:.9,shrink:.04});ball.add({x,y,vx:0,vy:0,r:30*s*grow,life:.04,str:1,up:0,shrink:1});}
-     ball.step(dt);
-     // ③ 폭발과 번지는 땅불
-     if(!boomed&&t>=HIT){boomed=true;blast(boom,0,0,s,R,{n:48,big:1.45});embers(sys,0,0,s,R,30,760);}if(boomed&&t<HIT+.75)groundLine(boom,0,52*s,170*s,s,R,130,dt);boom.step(dt);},
-    draw(c,t,s){if(!wings)return;vignette(c,.45*sm(0,.15,t)*(1-sm(HIT+.25,1.5,t)));
-     const open=out3(t/OPEN)*(1-sm(HIT-.1,HIT+.2,t));glowAt(c,f.x,f.y-50*s,170*s,.8*open);wings.draw(c);
-     if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE)),e=k*k*.5+k*.5;glowAt(c,f.x*(1-e),(f.y-30*s)*(1-e)-Math.sin(Math.PI*k)*50*s,90*s,1);}ball.draw(c);
-     if(t>=HIT){const u=t-HIT;glowAt(c,0,0,260*s,1-sm(0,.7,u));if(u<.08){H.flash(c,0,0,130*s,'#ffffff',1-u/.08);spikeStar(c,0,0,200*s*(1-u/.08),{alpha:1,cols:{core:'#ffffff',main:'#ffd36a',deep:'#ff6a22'},rot:.2,seed:5,thick:.12,extra:4});}}boom.draw(c);if(t>=HIT)flare(c,t-HIT,s*1.1);}};},
+  // 낙성의 불길: 아군 쪽(왼쪽 위)에서 불덩이가 꼬리를 끌며 내려와 적의 발 앞에 부딪혀 터진다. 이 이펙트는 발(feet) 기준
+  fireComet(cols,{from}){const T=.34,sx=(from?.x??-420)*.7,sy=-420;let fire=null,boomed=false;const tk=ticker();return {dur:1.7,spawn(sys,t,R,s){fire??=new ToonFire({x0:Math.min(sx*s,-60*s)-80*s,y0:-460*s,w:Math.abs(sx*s)+360*s,h:540*s});const dt=tk(t);
+    if(t<T){const k=in2(t/T)*.6+t/T*.4,x=sx*s*(1-k),y=sy*s*(1-k);let n=240*dt;while(n-->0)fire.add({x:x+(R()-.5)*12*s,y:y+(R()-.5)*12*s,vx:(sx<0?-1:1)*(120+R()*80)*s,vy:-(220+R()*120)*s,r:(8+R()*10)*s,life:.1+R()*.14,str:.42,up:.6,shrink:.02});fire.add({x,y,vx:0,vy:0,r:20*s,life:.05,str:.75,up:0,shrink:1});}
+    if(!boomed&&t>=T){boomed=true;blast(fire,0,-6*s,s,R,{n:34,big:1.2});embers(sys,0,-6*s,s,R,20,640);}if(boomed&&t<T+.6)groundLine(fire,0,0,120*s,s,R,90,dt);fire.step(dt);},
+   draw(c,t,s){if(!fire)return;if(t<T){const k=in2(t/T)*.6+t/T*.4;glowAt(c,sx*s*(1-k),sy*s*(1-k),70*s,1);}else{const u=t-T;glowAt(c,0,-20*s,200*s,1-sm(0,.55,u));if(u<.07)H.flash(c,0,-10*s,90*s,'#ffe6ff',1-u/.07);}fire.draw(c);if(t>=T)flare(c,t-T,s*.8);}};},
+  // 잿빛 소나기: 날카로운 불 바늘이 여럿 떨어져(적마다 열 개, 넓게) 닿는 자리에서 톡톡 터진다
+  fireRain(cols){const drops=Array.from({length:10},(_,i)=>({x:(hash(i,1)-.5)*240,t0:hash(i,2)*.28,y:(hash(i,3)-.5)*70,hit:false}));let fire=null;const tk=ticker();return {dur:1.4,spawn(sys,t,R,s){fire??=new ToonFire({x0:-170*s,y0:-200*s,w:340*s,h:320*s});const dt=tk(t);
+    for(const d of drops){const u=(t-d.t0)/.15;if(u>=1&&!d.hit){d.hit=true;blast(fire,d.x*s,d.y*s,s,R,{n:7,big:.5});}}fire.step(dt);},
+   draw(c,t,s){glowAt(c,0,0,150*s,.5*bell(t/1));for(const d of drops){const u=(t-d.t0)/.15;if(u<0||u>=1)continue;const y=-320*s*(1-u)+d.y*s,x=d.x*s+30*s*(1-u);
+     brushStroke(c,[[x+36*s,y-80*s],[x,y]],{w:5*s,alpha:1,cols:{core:'#f6e0ff',main:'#c050c0',deep:'#5a0a30'},tail:'soft',head:'sharp',belly:.8,glow:2});}fire?.draw(c);}};},
+  // 두린 필살기: 두린을 중심으로 어두워짐 → 날개가 펼쳐져 한 번 펄럭 → 위에서 곧게 떨어지는 불덩이 → 적의 발 앞에서 폭발 (발 기준)
+  durinUlt(cols,{from}){const f=from||{x:-360,y:-60},FIRE=.7,HIT=1.02;let ball=null,boom=null,boomed=false;const tk=ticker(),wing=this.durinWing(cols,{big:true,hold:.9});
+   return {dur:2.3,spawn(sys,t,R,s){ball??=new ToonFire({x0:-120*s,y0:-560*s,w:240*s,h:600*s,rise:200});boom??=new ToonFire({x0:-280*s,y0:-330*s,w:560*s,h:400*s,rise:560});const dt=tk(t);
+     if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE)),y=-520*s*(1-in2(k)),grow=sm(FIRE-.08,FIRE,t);let n=260*dt;while(n-->0)ball.add({x:(R()-.5)*16*s,y:y+(R()-.5)*10*s,vx:(R()-.5)*50*s,vy:-(260+R()*160)*s,r:(8+R()*10)*s*grow,life:.1+R()*.16,str:.42,up:.6,shrink:.02});ball.add({x:0,y,vx:0,vy:0,r:22*s*grow,life:.04,str:.75,up:0,shrink:1});}
+     ball.step(dt);if(!boomed&&t>=HIT){boomed=true;blast(boom,0,-8*s,s,R,{n:48,big:1.45});embers(sys,0,-8*s,s,R,30,760);}if(boomed&&t<HIT+.75)groundLine(boom,0,0,180*s,s,R,130,dt);boom.step(dt);},
+    draw(c,t,s){if(!ball)return;
+     // 두린 쪽을 중심으로 어두워진다 (가운데가 덜 어둡다)
+     {const a=.62*sm(0,.2,t)*(1-sm(HIT+.15,HIT+.6,t));if(a>0){c.save();const m=c.getTransform();c.setTransform(1,0,0,1,0,0);const cx=m.e+f.x*m.a,cy=m.f+f.y*m.a,W=c.canvas.width,Hh=c.canvas.height,g=c.createRadialGradient(cx,cy,60*m.a,cx,cy,Math.max(W,Hh)*.7);g.addColorStop(0,`rgba(12,2,10,${a*.5})`);g.addColorStop(1,`rgba(12,2,10,${a})`);c.fillStyle=g;c.fillRect(0,0,W,Hh);c.restore();}}
+     c.save();c.translate(f.x,f.y);wing.draw(c,t,s);c.restore();
+     if(t>=FIRE-.08&&t<HIT){const k=clamp((t-FIRE)/(HIT-FIRE));glowAt(c,0,-520*s*(1-in2(k)),90*s,1);}ball.draw(c);
+     if(t>=HIT){const u=t-HIT;glowAt(c,0,-30*s,260*s,1-sm(0,.7,u));if(u<.08){H.flash(c,0,-20*s,130*s,'#ffffff',1-u/.08);spikeStar(c,0,-20*s,200*s*(1-u/.08),{alpha:1,cols:{core:'#ffffff',main:'#e0a0ff',deep:'#9a2a7a'},rot:.2,seed:5,thick:.12,extra:4});}}
+     boom.draw(c);if(t>=HIT)flare(c,t-HIT,s*1.1);}};},
+  // 두린 날개 (나모 님 참고 gif): 몸 옆에 접힌 초승달 둘 → 크게 펼침 → 아래로 한 번 펄럭 → 다시 펼친 채 → 사라짐.
+  // 막은 검정, 앞쪽 뼈대(날개 윗선)는 굵은 분홍 획, 아래 가장자리는 손가락 끝 셋으로 패인다. 이 이펙트는 두린의 몸(body) 기준.
+  durinWing(cols,{big=false,hold=.25}={}){const OPEN=.22,DOWN=OPEN+.16,UP=DOWN+.16,END=UP+hold,FADE=END+.18;
+   const K={fold:{w:[.16,-.62],t:[.2,.4],f1:[.13,.28],f2:[.08,.14]},open:{w:[.56,-.62],t:[1.08,-.08],f1:[.8,.12],f2:[.5,.14]},down:{w:[.6,-.22],t:[.98,.42],f1:[.72,.46],f2:[.45,.32]}};
+   const mix=(a,b,k)=>Object.fromEntries(Object.keys(a).map(n=>[n,[a[n][0]+(b[n][0]-a[n][0])*k,a[n][1]+(b[n][1]-a[n][1])*k]]));
+   const shape=t=>t<OPEN?mix(K.fold,K.open,out3(t/OPEN)):t<DOWN?mix(K.open,K.down,sm(OPEN,DOWN,t)):t<UP?mix(K.down,K.open,sm(DOWN,UP,t)):K.open;
+   const edge={core:'#ffe0ef',main:'#e2457f',deep:'#7a1040'};
+   return {dur:FADE+.05,spawn(sys,t,R,s){if(t>OPEN*.6&&t<END&&R()<.35){const side=R()<.5?-1:1,L=(big?92:70)*s,sh=shape(t);sys.add(P({x:side*(sh.t[0]*L+6*s),y:-20*s+sh.t[1]*L,vx:(R()-.5)*30*s,vy:-(20+R()*40)*s,drag:1.5,life:.5+R()*.4,size:(2+R()*2.5)*s,color:R()<.5?'#ff5a9a':'#c050c0',kind:'glow'}));}},
+    draw(c,t,s){if(t>FADE)return;const a=sm(0,.05,t)*(1-sm(END,FADE,t)),L=(big?92:70)*s,sh=shape(t);
+     for(const side of [-1,1]){const S=([x,y])=>[side*(x*L+6*s),-20*s+y*L],root=S([0,0]),w=S(sh.w),tp=S(sh.t),f1=S(sh.f1),f2=S(sh.f2),base=S([.06,.2]);
+      c.save();c.globalCompositeOperation='source-over';c.globalAlpha=.94*a;c.fillStyle='#0a0306';c.beginPath();c.moveTo(...root);c.quadraticCurveTo((root[0]+w[0])/2,w[1]-12*s,...w);c.quadraticCurveTo((w[0]+tp[0])/2+side*4*s,(w[1]+tp[1])/2-8*s,...tp);
+       c.quadraticCurveTo((tp[0]+f1[0])/2-side*2*s,(tp[1]+f1[1])/2-14*s,...f1);c.quadraticCurveTo((f1[0]+f2[0])/2,(f1[1]+f2[1])/2-12*s,...f2);c.quadraticCurveTo((f2[0]+base[0])/2,(f2[1]+base[1])/2-10*s,...base);c.closePath();c.fill();
+       c.globalCompositeOperation='lighter';c.globalAlpha=.35*a;c.strokeStyle=edge.main;c.lineWidth=2*s;c.stroke();c.restore();
+      brushStroke(c,[...quadPoints(root[0],root[1],(root[0]+w[0])/2,w[1]-12*s,w[0],w[1],8),...quadPoints(w[0],w[1],(w[0]+tp[0])/2+side*4*s,(w[1]+tp[1])/2-8*s,tp[0],tp[1],10).slice(1)],{w:6.5*s*(big?1.2:1),alpha:a,cols:edge,tail:'soft',head:'sharp',belly:.32,glow:2.2,core:.35});}}};},
  };}

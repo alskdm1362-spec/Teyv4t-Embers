@@ -74,6 +74,7 @@ function impact(cols,{r=46,sparks=14,ring:rg=true,shards=false}={}){let done=fal
 // v0.39: 전투원별 이펙트(카드마다 다른 모양)는 cast-vfx.js에 있다. 같은 도구를 넘겨 FX에 더한다.
 import {castFX,castPlan} from './cast-vfx.js';
 import {durinFX} from './toon-fire.js';
+import {castFX2} from './cast-vfx2.js';
 const FX={
  // Lohen: a spear thrust — a long tapered streak that snaps to the target, then a frost flash and ice shards.
  thrust(cols,{from,len=180}){let hit=false;return {dur:.7,spawn(sys,t,R,s){if(!hit&&t>=.09){hit=true;burst(sys,0,0,cols,R,{n:16,speed:560*s,size:6*s,spread:1.6,dir:0});burst(sys,0,0,cols,R,{n:8,speed:320*s,size:9*s,shard:true});motes(sys,0,0,{...cols,main:'#dff6ff'},R,{n:8,r:30*s,rise:30*s,life:.9,size:12*s,kind:'smoke'});}},
@@ -134,18 +135,19 @@ const FX={
  mist(cols){return {dur:.9,spawn(sys,t,R,s){if(!this.s){this.s=1;motes(sys,0,0,{...cols,main:cols.deep,core:cols.main},R,{n:12,r:30*s,rise:40*s,life:.9,size:26*s,kind:'smoke'});}},draw(){}};},
  // Victory (v0.37): 어두운 전장에 맞게 줄였다 — 화면을 덮는 큰 빛과 방사 광선 대신, 가로로 지나가는 가는 빛줄기,
  // 길이가 다른 가시 별 하나, 얇은 붓 고리, 천천히 떠오르는 작은 반짝임. 가장 밝은 순간도 화면의 일부만 밝힌다.
- victory(cols){let n=0;return {dur:1.5,spawn(sys,t,R,s){while(n<Math.min(22,t*40)){n++;const a=-Math.PI/2+(R()-.5)*2.2,v=(60+R()*140)*s;sys.add(new Particle({x:(R()-.5)*260*s,y:(R()-.3)*40*s,vx:Math.cos(a)*v*.4,vy:Math.sin(a)*v,ay:-10*s,drag:1.2,life:.9+R()*.6,size:(6+R()*8)*s,size1:1,color:R()<.5?cols.main:cols.core,kind:R()<.6?'glint':'spark',stretch:.04,rot:R()*.5}));}},
+ victory(cols){let n=0;return {dur:1.5,spawn(sys,t,R,s){while(n<Math.min(22,t*40)){n++;const a=-Math.PI/2+(R()-.5)*2.2,v=(60+R()*140)*s;sys.add(new Particle({x:(R()-.5)*260*s,y:(R()-.3)*40*s,vx:Math.cos(a)*v*.4,vy:Math.sin(a)*v,ay:-10*s,drag:1.2,life:.9+R()*.6,size:(3+R()*4)*s,size1:1,color:R()<.5?cols.main:cols.core,kind:'glow',rot:R()*.5}));}},
   draw(c,t,s){const pop=t<.08?t/.08:1-out3((t-.08)/.7),line=1-in2((t-.1)/.9);
    flash(c,0,0,150*s,cols.main,.22*pop);
    if(line>0)brushStroke(c,[[-420*s*out3(t/.25),0],[420*s*out3(t/.25),0]],{w:9*s*line,alpha:.75*line,cols,tail:'soft',head:'soft',belly:.5,glow:2,core:.45});
-   if(pop>0)spikeStar(c,0,0,110*s*(1-.4*out3(t/.6)),{alpha:.85*pop,cols,rot:-.2,seed:4,thick:.1,glow:1.8});
+   // v0.40 나모 님: 송곳 같은 십자 별 대신 둥근 빛꽃 — 끝이 둥근 짧은 꽃잎 여덟 + 부드러운 빛무리
+   if(pop>0){flash(c,0,0,70*s,cols.core,.5*pop);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t*.4,r0=16*s,r1=(46+(i%2?0:18))*s*(1-.3*out3(t/.6));brushStroke(c,[[Math.cos(a)*r0,Math.sin(a)*r0],[Math.cos(a)*r1,Math.sin(a)*r1]],{w:12*s,alpha:.6*pop,cols,tail:'soft',head:'soft',belly:.5,glow:1.6,core:.4});}}
    ring(c,0,0,40*s+300*s*out3(t/1),5*s*(1-t/1),cols.core,(1-t/1)*.55,.3);}};},
  // Living flame: warm flames curl up around each hero and heal motes rise.
  lifeFlame(cols){let last=0;return {dur:1.6,spawn(sys,t,R,s){while(last<Math.min(t,1.1)){last+=1/70;const a=R()*TAU,d=36*s*Math.sqrt(R());sys.add(new Particle({x:Math.cos(a)*d,y:30*s+Math.sin(a)*d*.35,vx:(R()-.5)*30*s,vy:-(120+R()*110)*s,drag:1.4,life:.55+R()*.4,size:(10+R()*9)*s,size1:2*s,kind:'flame',cols:R()<.4?['#fffbe6','#ffd27a','#ff8a2a']:['#ffe9a8','#ff9a3a','#d8401a'],alpha:.6,rot:R()*9}));if(R()<.25)sys.add(new Particle({x:(R()-.5)*60*s,y:20*s,vx:(R()-.5)*20*s,vy:-(60+R()*80)*s,drag:.6,life:1+R()*.5,size:4*s,color:R()<.5?'#bfffd6':'#fff1b0',kind:'glint',rot:R()}));}},
   draw(c,t,s){flash(c,0,0,110*s,'#ff9a3a',.4*bell(t/1.4));ring(c,0,40*s,20*s+80*s*out3(t/.8),8*s,'#ffd27a',(1-t/.8)*.8,.3);}};},
 };
 
-{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));}
+{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));Object.assign(FX,castFX2(H));}
 export const FX_NAMES=()=>Object.keys(FX);
 /** Steps for a game effect kind, or null when this module does not draw it. */
 export function vfxPlan(kind,o={}){
@@ -184,13 +186,16 @@ export class BattleVFX{
  unit(){return 1.55*(parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1);}
  layer(top){const k=top?'top':'base';let L=this.layers[k];if(L?.canvas.isConnected)return L;const c=document.createElement('canvas');c.className='battle-vfx '+k;c.setAttribute('aria-hidden','true');Object.assign(c.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:top?'80':'47'});document.body.append(c);
   L=this.layers[k]={canvas:c,ctx:c.getContext('2d'),fx:[],sys:new System(),running:false};return L;}
- point(el,at){const r=el.getBoundingClientRect(),x=r.left+r.width/2;return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-Math.min(r.height,r.width)*.45:r.top+r.height*.55};}
+ // v0.40: 아군 전투 그림은 몸이 그림 가운데에 있지 않다 → 발 위치(--foot-x)를 세로선으로 쓴다 (이름표 가운데와 같은 선).
+ // 'from'(쏘는 자리)은 아군이면 몸 가운데(body)에서 나간다.
+ point(el,at){const r=el.getBoundingClientRect();let fx=.5;if(el.classList?.contains('sprite')&&el.closest?.('[data-ally]')){const v=parseFloat(getComputedStyle(el).getPropertyValue('--foot-x'));if(v>0&&v<1)fx=v;if(at==='from')at='body';}else if(at==='from')at='center';
+  const x=r.left+r.width*fx;return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-Math.min(r.height,r.width)*.45:r.top+r.height*.55};}
  /** Plays a kind on an element; resolves at the moment of contact, the rest plays on. */
  async play(kind,anchor,options={}){
   const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan||!anchor?.isConnected||document.hidden)return;
   const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),speed=this.short()?1.8:1,s=this.unit()*(kind==='victory'?1:1)*(options.scale>1.15?1.12:1);let hold=0;
-  for(const step of plan){const p=this.point(anchor,step.at),src=options.from?.isConnected?this.point(options.from,'center'):null;const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
-   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,x:p.x,y:p.y,flip,s,speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
+  for(const step of plan){const p=this.point(anchor,step.at),src=options.from?.isConnected?this.point(options.from,'from'):null;const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
+   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,x:p.x,y:p.y,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
    hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35)));}
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
@@ -204,8 +209,8 @@ export class BattleVFX{
   L.ctx.setTransform(1,0,0,1,0,0);L.ctx.clearRect(0,0,L.canvas.width,L.canvas.height);L.running=false;}
  /** QA: run a kind headlessly up to time t and draw that frame. */
  still(kind,anchor,options={},t=.2){const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan)return false;const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),dpr=Math.min(2,devicePixelRatio||1),c=L.ctx,s=this.unit();L.canvas.width=Math.round(innerWidth*dpr);L.canvas.height=Math.round(innerHeight*dpr);
-  for(const step of plan){const p=this.point(anchor,step.at),src=options.from?this.point(options.from,'center'):null,opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};const fx=FX[step.fx](step.cols,opts),sys=new System(),R=rnd(7);let tt=0;const T=t-(step.delay||0)/1000;
-   const steps=Math.max(0,Math.ceil(T*60)),dt=steps?T/steps:0;for(let i=0;i<steps;i++){tt+=dt;fx.spawn?.(sys,tt,R,s);sys.step(dt);}if(T<0)continue;c.setTransform(dpr,0,0,dpr,0,0);c.translate(p.x,p.y);if(step.flip)c.scale(-1,1);c.save();sys.under(c);c.restore();c.save();fx.draw(c,Math.max(0,T),s);c.restore();c.save();sys.over(c);c.restore();c.globalAlpha=1;c.globalCompositeOperation='source-over';}
+  for(const step of plan){const p=this.point(anchor,step.at),src=options.from?this.point(options.from,'from'):null,opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};const fx=FX[step.fx](step.cols,opts),sys=new System(),R=rnd(7),ss=s*(step.scale||1);let tt=0;const T=t-(step.delay||0)/1000;
+   const steps=Math.max(0,Math.ceil(T*60)),dt=steps?T/steps:0;for(let i=0;i<steps;i++){tt+=dt;fx.spawn?.(sys,tt,R,ss);sys.step(dt);}if(T<0)continue;c.setTransform(dpr,0,0,dpr,0,0);c.translate(p.x,p.y);if(step.flip)c.scale(-1,1);c.save();sys.under(c);c.restore();c.save();fx.draw(c,Math.max(0,T),ss);c.restore();c.save();sys.over(c);c.restore();c.globalAlpha=1;c.globalCompositeOperation='source-over';}
   return true;}
  clear(){for(const L of Object.values(this.layers)){L.fx=[];L.ctx.setTransform(1,0,0,1,0,0);L.ctx.clearRect(0,0,L.canvas.width,L.canvas.height);}}
 }

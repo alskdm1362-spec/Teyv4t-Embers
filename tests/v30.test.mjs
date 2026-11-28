@@ -42,7 +42,7 @@ test('hero battle sprites come in poses on feet-centred canvases',()=>{
   for(const role of ['battle','battleCollapsed'])assert.ok(fs.existsSync(file(castArt(id,role))));
  }
  assert.ok(CAST_SPRITES.illuga.poses.buff&&CAST_SPRITES.jahoda.poses.draw&&CAST_SPRITES.jahoda.poses.buff);
- const motion=dist('motion.js');assert.ok(motion.includes('pose(owner,action,before,effects,source)')&&motion.includes('void unpose?.()'));
+ const motion=dist('motion.js');assert.ok(motion.includes('pose(owner,source,start=')&&motion.includes('void unpose?.()')&&motion.includes('choreoFor('),'v0.40: 카드별 움직임 표로 포즈를 고른다');
 });
 
 test('shop opens the party only after an item is picked; awakening preview uses the card viewer spread',()=>{
