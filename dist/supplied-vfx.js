@@ -1,3 +1,4 @@
+import {maskCards} from './vfx-mask.js';
 import {intersectBounds} from './visual-bounds.js';
 // The supplied VFX pack is kept byte-for-byte (its hash is pinned). Some of its particles
 // shrink past zero on their last frame; clamp the radius so canvas does not throw.
@@ -29,7 +30,7 @@ export class SuppliedVFX{
    const draw=now=>{if(!anchor.isConnected||document.hidden){record.stop();return;}const p=Number.isFinite(options.hold)?options.hold:Math.min(1,(now-start)/duration),a=anchor.getBoundingClientRect(),pr=parent===document.body?screenRect():parent.getBoundingClientRect(),full=['screenShatter'].includes(id),base=options.card?1:Math.max(.24,Math.min(1.2,a.width/200)),s=base*(options.scale||1),dir=options.from?.getBoundingClientRect().left>a.left?-1:1;let x=a.left+a.width/2-pr.left,y=a.top+a.height*.53-pr.top;if(id==='spearThrust')x-=260*s*dir;
     ic.setTransform(ratio,0,0,ratio,0,0);ic.clearRect(0,0,r.width,r.height);ic.save();if(options.card){ic.translate(x,y);ic.scale(a.width/112,a.height/160);x=0;y=0;}
     globalThis.GameVFXRenderers[id](ic,full?r.width*.5:x,full?r.height*.45:y,p,dir,s,options.seed||71,{w:r.width,h:r.height},{...options.timings,_elapsed:p*duration/1000,cardImgA:options.cardImgA,cardImgB:options.cardImgB});ic.restore();
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,n.width,n.height);const glow=quick?0:Math.max(0,Math.min(1,this.options.glow?.()??.85));if(glow&&!options.card&&!full){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=glow*.3;ctx.filter=`blur(${2+glow*3}px)`;ctx.drawImage(ink,0,0);ctx.restore();}ctx.drawImage(ink,0,0);n.dataset.progress=p.toFixed(2);if(Number.isFinite(options.hold)||p<1)frame=requestAnimationFrame(draw);else record.stop();};frame=requestAnimationFrame(draw);
+    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,n.width,n.height);const glow=quick?0:Math.max(0,Math.min(1,this.options.glow?.()??.85));if(glow&&!options.card&&!full){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=glow*.3;ctx.filter=`blur(${2+glow*3}px)`;ctx.drawImage(ink,0,0);ctx.restore();}ctx.drawImage(ink,0,0);if(!options.card&&parent===document.body&&!anchor.closest?.('.cutin-shade'))maskCards(ctx);n.dataset.progress=p.toFixed(2);if(Number.isFinite(options.hold)||p<1)frame=requestAnimationFrame(draw);else record.stop();};frame=requestAnimationFrame(draw);
   });
  }
  clear(){this.fallback.clear();this.cel.clear();for(const e of [...this.effects])e.stop();}

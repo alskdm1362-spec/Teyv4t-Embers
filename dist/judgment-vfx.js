@@ -1,3 +1,4 @@
+import {maskCards} from './vfx-mask.js';
 // v0.37 사이노 「심판」 연출. 기준: 나모 님이 보낸 사이노 원소폭발 영상의 4초 부근(3.4–6.7초)을 카드 한 장 길이로 줄였다.
 //   영상 3.6–3.8  땅을 도는 검은 먹 리본과 보라 고리        → 0.00–0.30 그림자 소용돌이
 //   영상 3.9–4.1  대상에 빛나는 구체, 위로 튀는 불꽃       → 0.30–0.46 구체 · 지그재그 번개
@@ -39,15 +40,23 @@ function ribbon(c,cx,cy,rx,ry,a0,sweep,w,color,alpha){inkStroke(c,arcPoints(cx,c
 function lightRibbon(c,cx,cy,rx,ry,a0,sweep,w,alpha){crescent(c,cx,cy,rx,ry,a0,a0+sweep,{w,alpha,cols:JUDGE,glow:2.2});}
 // 아누비스의 눈: 붓으로 그린 고리(아래가 두껍고 위가 가늘며 끊김)와, 좌우로 뾰족하게 뻗는 눈꼬리 두 쌍. thin 0→1이면 획이 가늘어지며 사라진다.
 // 눈 문양 (나모 님 참고 그림을 다듬음): 가운데 아몬드 눈 + 홍채, 바깥 렌즈 두 겹, 양 끝 가로 침과 마름모, 네 귀퉁이 말린 고리
-const GOLD={core:'#fffbe8',main:'#f3c86a',deep:'#9a6a1a',ink:'#2a1a04'};
-export function drawEye(c,R,a,lw,thin=0,gold=0){if(a<=0)return;const w=lw*2.6*(1-.6*thin);
+// v0.41 나모 님: 눈은 흰빛 없이 진한 보라 + 금색 위주
+const GOLD={core:'#f6c040',main:'#d08a08',deep:'#6a3400',ink:'#2a1a04'},EYE={core:'#b070ff',main:'#6a1ee8',deep:'#2a0870'};
+// 금빛 획은 따로 그린 뒤 보통 섞기로 얹는다. 보랏빛 위에 더하기로 겹치면 흰빛으로 바래므로
+let goldLayer=null;
+export function drawEye(c,R,a,lw,thin=0,gold=0){if(a<=0)return;let w=lw*2.6*(1-.6*thin);
  const pass=(cols,al)=>{if(al<=0)return;const S=(pts,ww,o={})=>brushStroke(c,pts,{w:ww,alpha:al,cols,tail:'sharp',head:'sharp',belly:.5,glow:1.8,...o});
   for(const sg of [-1,1]){S(quadPoints(-R,0,0,sg*R*.78,R,0),w);S(quadPoints(-R*1.5,0,0,sg*R*1.18,R*1.5,0),w*.5);
    for(const sx of [-1,1]){S(quadPoints(sx*R*2.05,sg*R*.42,sx*R*1.15,sg*R*1.02,0,sg*R*1.06),w*.85,{head:'soft'});
     S(arcPoints(sx*R*2.0,sg*R*.62,R*.26,R*.26,sx>0?(sg>0?-1.2:1.2):(sg>0?Math.PI+1.2:Math.PI-1.2),sx>0?(sg>0?-1.2+4.2*sg:1.2-4.2):(sg>0?Math.PI+1.2-4.2:Math.PI-1.2+4.2),22),w*.7,{tail:'soft'});}}
   for(const sx of [-1,1]){S([[sx*R*1.05,0],[sx*R*2.4,0]],w*.45,{tail:'soft'});S([[sx*R*1.5,0],[sx*R*1.75,-R*.12],[sx*R*2.0,0],[sx*R*1.75,R*.12],[sx*R*1.5,0]],w*.35,{belly:.2});}
   brushRing(c,0,0,R*.42,1,{w:w*.75,alpha:al,cols,pieces:3,front:Math.PI/2,gap:.12,seed:7,glow:2});};
- pass(JUDGE,a*(1-gold*.5));pass(GOLD,a*gold);}
+ if(gold<=0){pass(EYE,a);return;}
+ const w0=w;w=w0*1.45;pass(EYE,a*.9);w=w0;
+ const cv=c.canvas;goldLayer??=document.createElement('canvas');if(goldLayer.width!==cv.width||goldLayer.height!==cv.height){goldLayer.width=cv.width;goldLayer.height=cv.height;}
+ const gc=goldLayer.getContext('2d');gc.setTransform(1,0,0,1,0,0);gc.clearRect(0,0,cv.width,cv.height);gc.setTransform(c.getTransform());
+ const keep=c;c=gc;pass(GOLD,a*gold);c=keep;
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.drawImage(goldLayer,0,0);c.restore();}
 
 function makeCanvas(z){const cv=document.createElement('canvas');cv.className='judgment-vfx';cv.setAttribute('aria-hidden','true');Object.assign(cv.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:String(z)});document.body.append(cv);return cv;}
 function fit(cv){const dpr=Math.min(1.5,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr,0,0,dpr,0,0);return c;}
@@ -109,7 +118,7 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
   // ⑥ 아누비스의 눈: 연하게 떠올라(어둠 속) → 검은 원에 묻혀 사라짐 → 금빛이 섞여 팟 커지며 번쩍 → 번개와 함께 퍼지며 사라짐
   {const ey=g.y-g.size*.2,R0=g.size*.42;
    if(T>=B.eye-.05&&T<B.pop){const k=.5*smooth(B.eye-.05,B.eye+.12,T)*(1-smooth(B.orb,B.pop-.05,T));if(k>0){c.save();c.translate(g.x,ey);drawEye(c,R0*(1+.08*smooth(B.eye,B.orb,T)),k,1.8*u);c.restore();}}
-   if(T>=B.pop&&T<B.strike+.35){const v=T-B.pop,k=(1-smooth(B.strike+.08,B.strike+.35,T)),sc=.55+1.05*out5(v/.09);c.save();c.translate(g.x,ey);c.globalCompositeOperation='lighter';glowDot(c,0,0,R0*1.4*sc,.7*(1-smooth(0,.25,v)));c.globalCompositeOperation='source-over';drawEye(c,R0*sc,k,2.2*u,0,.9*(1-smooth(.12,.45,v)));c.restore();
+   if(T>=B.pop&&T<B.strike+.35){const v=T-B.pop,k=(1-smooth(B.strike+.08,B.strike+.35,T)),sc=.55+1.05*out5(v/.09);c.save();c.translate(g.x,ey);c.globalCompositeOperation='lighter';glowDot(c,0,0,R0*1.4*sc,.35*(1-smooth(0,.25,v)));c.globalCompositeOperation='source-over';drawEye(c,R0*sc,k,2.4*u,0,1-.35*smooth(.15,.5,v));c.restore();
     if(v<.1)spikeStar(c,g.x,ey,g.size*1.6*out5(v/.05)*(1-v/.1),{alpha:1,cols:GOLD,rot:0,seed:9,thick:.1,extra:4});}}
   c.globalAlpha=1;c.globalCompositeOperation='source-over';
  }
@@ -118,7 +127,7 @@ export function judgmentScene({target,short=false,calm=false,onStrike=()=>{},sou
   if(!target.isConnected&&!struck){finish();return;}const g=geoOf(target);
   if(!struck&&T>=BEATS.strike){struck=true;spawnStrike(g);try{onStrike();}catch{}strikeDone();}
   if(struck&&!shardsOut&&T>=BEATS.shards)spawnShards(g);
-  frame(T,dt,g);if(T<BEATS.end||parts.length)requestAnimationFrame(tick);else finish();};
+  frame(T,dt,g);maskCards(cv.getContext('2d'));if(T<BEATS.end||parts.length)requestAnimationFrame(tick);else finish();};
  function finish(){if(cut)return;cut=true;cv.remove();strikeDone();doneDone();}
  sound('abyss_cast',{gain:.7});requestAnimationFrame(tick);
  // QA: 정해진 시각의 한 장면만 그린다
@@ -134,7 +143,7 @@ export function verdictSpark(target,{part='sin',short=false}={}){
   ribbon(c,g.x,g.y,g.size*.55,g.size*.38,side<0?-2.6+t*5:-.6-t*5,1.6,10*g.u,JUDGE.ink,k*.9);
   litLine(c,boltPath(g.x+side*g.size*1.2,g.y-g.size*1.6,g.x,g.y,seed+Math.floor(t*25),g.size*.2,16),3.6*g.u,k,true);
   c.globalCompositeOperation='lighter';glowDot(c,g.x,g.y,g.size*.36,k*.7);c.globalCompositeOperation='source-over';if(t<.14)spikeStar(c,g.x,g.y,g.size*.7,{alpha:1-t/.14,cols:JUDGE,rot:side*.4,seed:seed%13,thick:.14});
-  if(t<dur)requestAnimationFrame(tick);else{cv.remove();resolve();}};requestAnimationFrame(tick);});
+  maskCards(c);if(t<dur)requestAnimationFrame(tick);else{cv.remove();resolve();}};requestAnimationFrame(tick);});
 }
 
 /** 결합 순간의 반짝임: 길이가 다른 네 갈래 별 + 붓 고리 (레퍼런스의 타격 반짝임). */

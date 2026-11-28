@@ -29,7 +29,8 @@ export const CAST_COLORS=Object.freeze({
  fire:{core:'#fff1a8',main:'#ff7a26',deep:'#c8162a',ink:'#2a0612',glow:'#ff4a2a'},
  pixel:{core:'#f4ffb0',main:'#7dff4f',deep:'#18a84a',spark:'#ffe94a',dark:'#0b3a1c'},
  // v0.40 분쇄 아쥬 색: 검정·초록·청록·노랑
- crush:{core:'#fff36a',main:'#2ef0b0',deep:'#0d6a4a',spark:'#9bff3a',dark:'#06140e'},
+ // v0.41: 하얀 부분은 검정으로(빛을 더하지 않고 칠함), 검정 테두리는 뺐다
+ crush:{core:'#050b08',main:'#2ef0b0',deep:'#0d6a4a',spark:'#ffe14a'},
  durinShield:{core:'#ffe0ef',main:'#c0306e',deep:'#3a0820',spark:'#d070e0'},
  magic:{core:'#fffaf0',main:'#ff8a5c',deep:'#d4245a',spark:'#ffd06a',pink:'#ff7ac8',smoke:'#f3c9d8'},
  judge:{core:'#f6eaff',main:'#b06bff',deep:'#4a1a9e',spark:'#e0c4ff'},
@@ -46,9 +47,9 @@ export const CAST_COLORS=Object.freeze({
 export function castPlan(kind,o,C0){
  const K=CAST_COLORS,ult=!!o.ultimate,h=o.hero,st=cardStyle(h,o.card),late=o.index>0;
  // ---- v0.40 ----
- if(kind==='wind-cleave')return [{fx:'chargeUp',at:'center',cols:C0.gale,hold:0},{fx:'greatsword',at:'center',cols:C0.gale,delay:300,scale:1.4,hold:520}];
+ if(kind==='wind-cleave')return [{fx:'chargeUp',at:'center',cols:C0.gale,from:true,hold:0},{fx:'varkaRush',at:'center',cols:C0.gale,from:true,delay:300,scale:1.35,hold:460}];
  if(kind==='partner-self'&&o.partner==='lynette')return [{fx:'lynetteCards',at:'body',cols:K.wind,hold:500}];
- if(kind==='durin-wing')return [{fx:'durinWing',at:'body',cols:K.fire,hold:200}];
+ if(kind==='durin-wing')return [{fx:'durinWing',at:'body',cols:K.fire,follow:true,opts:{big:!!o.big,hold:o.big?.85:.25},hold:200}];
  if(kind==='illuga-mirror-rev')return [{fx:'goldDomeRev',at:'body',cols:K.gold,hold:400}];
  if(kind==='illuga-ult')return [{fx:'illugaUlt',at:'body',cols:K.gold,hold:1000}];
  if(kind==='illuga-bird-orbit')return [{fx:'birdOrbit',at:'body',cols:K.gold,opts:{span:o.span||300},hold:1250}];
@@ -122,7 +123,7 @@ const rgba=(h,a)=>{const [r,g,b]=hexRgb(h);return `rgba(${r},${g},${b},${clamp(a
 /** 셀 연기 덩이: 동그라미 셋을 겹친 납작한 구름 */
 function celPuff(c,x,y,r,col,rim,alpha){if(r<=0||alpha<=0)return;c.save();c.globalCompositeOperation='source-over';c.globalAlpha=clamp(alpha);c.fillStyle=col;c.beginPath();for(const [dx,dy,k] of [[0,0,1],[-.6,.18,.7],[.62,.2,.66],[.15,-.45,.6]])c.moveTo(x+dx*r+k*r,y+dy*r),c.arc(x+dx*r,y+dy*r,k*r,0,TAU);c.fill();if(rim){c.globalCompositeOperation='lighter';c.globalAlpha=clamp(alpha*.5);c.strokeStyle=rim;c.lineWidth=Math.max(1,r*.08);c.stroke();}c.restore();}
 /** 픽셀 네모: 4px 격자에 붙여 칠한다 (부드럽게 만들지 않음) */
-function px(c,x,y,size,col,a,q){if(a<=0||size<=.5)return;const g=q||4,S=Math.max(g,Math.round(size/g)*g);c.globalAlpha=clamp(a);c.fillStyle=col;c.fillRect(Math.round(x/g)*g-S/2,Math.round(y/g)*g-S/2,S,S);}
+function px(c,x,y,size,col,a,q){if(a<=0||size<=.5)return;const g=q||4,S=Math.max(g,Math.round(size/g)*g),dark=col.startsWith('#0'),op=c.globalCompositeOperation;if(dark)c.globalCompositeOperation='source-over';c.globalAlpha=clamp(a);c.fillStyle=col;c.fillRect(Math.round(x/g)*g-S/2,Math.round(y/g)*g-S/2,S,S);if(dark)c.globalCompositeOperation=op;}
 /** 화면 전체를 고르게 어둡게 (사이노 심판처럼) */
 export function dim(c,a,col='#04020a'){if(a<=0)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.fillStyle=rgba(col,clamp(a));c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();}
 function vignette(c,a,col='#04020a'){if(a<=0)return;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';const W=c.canvas.width,H=c.canvas.height,g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,rgba(col,0));g.addColorStop(1,rgba(col,a));c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();}

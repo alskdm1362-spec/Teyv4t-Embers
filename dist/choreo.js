@@ -31,7 +31,7 @@ export const CHOREO=Object.freeze({
   d_cinder:R({melee:false,start:'guard'}),
   d_comet:R({melee:false,start:'attack2',wing:true,steps:[[0,null,'lift'],[240,'guard'],['hit',null,'home']]}),
   d_resonance:R({melee:false,start:'attack1'}),d_furnace:R({melee:false,start:'attack1'}),d_hand:R({melee:false,start:'attack1'}),
-  ult:R({melee:false,start:'attack2',steps:[[0,null,'liftHigh'],[560,'guard'],[900,'idle','homeSlow']]}),
+  ult:R({melee:false,start:'attack2',wing:'big',steps:[[0,null,'liftHigh'],[560,'guard'],[900,'idle','homeSlow']]}),
  },
  kinich:{
   k_shot:R({melee:false,start:'attack2'}),

@@ -4,6 +4,10 @@ import {bodySilhouette} from './condition-ui.js';
 import {CAST_SPRITES,spriteFrame,castPose} from './cast-art.js';
 import {isMeleeCard} from './cast-vfx.js';
 import {choreoFor,poseOr} from './choreo.js';
+// v0.41 포즈 그림 미리 풀어 두기: url → true(준비됨) | Promise
+const POSE_READY=new Map();
+function warmOne(url){if(POSE_READY.has(url)){const v=POSE_READY.get(url);return v===true?Promise.resolve():v;}const im=new Image();im.src=url;const p=(im.decode?im.decode():new Promise(r=>{im.onload=r;})).catch(()=>{}).then(()=>{POSE_READY.set(url,true);});POSE_READY.set(url,p);return p;}
+function warmPoses(ids){for(const id of ids){const P=CAST_SPRITES[id]?.poses;if(!P)continue;for(const pose of Object.keys(P))if(pose!=='collapse')void warmOne(castPose(id,pose));}}
 import {presentationPlan} from './motion-plan.js';
 import {SuppliedVFX,blindnessTransitions,cardTexture} from './supplied-vfx.js';
 import {CameraFeedback} from './feedback.js';
@@ -22,7 +26,10 @@ export class BattleMotion{
  // 돌려주는 값은 함수(=done)이고, set·move를 덧붙여 쓴다. 정신 붕괴 중이거나 포즈 그림이 없으면 null.
  pose(owner,source,start='idle'){const sp=CAST_SPRITES[owner];if(!sp||!source?.classList?.contains('sprite')||this.getState().heroes?.[owner]?.breakdown)return null;
   const old=source.getAttribute('src'),t0=performance.now(),P=sp.poses;let moved=null,offset=[0,0];
-  const set=pose=>{if(!source.isConnected)return;const p=poseOr(P,pose);if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.classList.remove('posed');delete source.dataset.pose;return;}
+  let want=null;const set=pose=>{if(!source.isConnected)return;const p=poseOr(P,pose);want=p;
+   // v0.41: 포즈 그림이 아직 풀리지(decode) 않았으면 다 풀린 뒤에 바꾼다 — 바꾸는 순간 예전 그림이 새 배율로 한 프레임 보이던 문제(대기 그림이 커져 번쩍)
+   if(p!=='idle'){const url=castPose(owner,p),ready=POSE_READY.get(url);if(ready!==true){(ready||warmOne(url)).then(()=>{if(want===p)set(p);});return;}}
+   if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.classList.remove('posed');delete source.dataset.pose;return;}
    source.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.classList.add('posed');source.dataset.pose=p;};
   const go=(to,ms,easing)=>{const from=offset;offset=to;const a=source.animate([{translate:`${from[0]}px ${from[1]}px`},{translate:`${to[0]}px ${to[1]}px`}],{duration:this.ms(ms),easing,fill:'both'});moved?.cancel?.();moved=a;return a.finished.catch(()=>{});};
   const move=kind=>{if(!kind||!source.isConnected)return;if(kind==='recoil'){const a=source.animate([{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:this.ms(240),easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});return a.finished.catch(()=>{});}
@@ -94,7 +101,7 @@ export class BattleMotion{
    runSteps=(filter)=>{for(const [at,p,mv] of spec.steps||[]){if(!filter(at))continue;const go=()=>{if(p)unpose?.set(p);if(mv)void unpose?.move(mv);};if(typeof at==='number')setTimeout(go,this.ms(at));else go();}};
   // 다가가기 전에 제자리에서 먼저 (빛의 응수: 되비추는 빛을 거꾸로 감고 나서 달려든다)
   if(spec.prelude&&source){unpose?.set(spec.prelude.pose);void this.effect(spec.prelude.fx,source,{hero:owner});await wait(this.ms(spec.prelude.ms));unpose?.set(spec.start);}
-  if(spec.wing&&source)void this.effect('durin-wing',source,{hero:'durin'});
+  if(spec.wing&&source)void this.effect('durin-wing',source,{hero:'durin',big:spec.wing==='big'});
   // 리니 필살기: 어둠 → 스포트라이트 → 0.2초 뒤 카드 뽑는 포즈 → 어둠이 걷히며 타격
   if(spec.spotlight&&source){const spot=this.effect('lyney-spot',source,{hero:owner});setTimeout(()=>unpose?.set('draw'),this.ms(450));await wait(this.ms(720));void spot;}
   // 고리 선회: 먼저 멀리서 쏘고(attack1) → 다가가며 막는 자세(guard) → attack2로 두 번 터뜨린다
@@ -168,7 +175,7 @@ export class BattleMotion{
   // (v0.39: 작은 빛이 카드가 모이는 동안 0.3초 머물다가, 카드가 사라진 직후 큰 빛으로 터진다)
   const y=rects.reduce((n,r)=>n+r.top+r.height*.4,0)/rects.length-30,flash=wait(dur*.45).then(()=>{void this.sound('strike',{gain:.5});return combineFlash(cx,y,{short:this.short(),scale:Math.max(.7,Math.min(1.3,rects[0].height/150))});});
   await Promise.all([...runs,wait(dur),flash]);}
- async present(before,action,events){const after=this.getState(),plan=presentationPlan(before,after,action,events);this.onBusy(true);try{
+ async present(before,action,events){const after=this.getState(),plan=presentationPlan(before,after,action,events);warmPoses(after.party||[]);this.onBusy(true);try{
  const wasBattle=before.phase==='battle'&&!!$('.battle');if(wasBattle){
   const departure=plan.played?this.leave(plan.played.uid,plan.played.destination,true):Promise.resolve();
   // v0.37: the turn ended inside this play (last AP spent) — show the play's own hits before the enemy turn.

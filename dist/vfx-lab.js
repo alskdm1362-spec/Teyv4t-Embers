@@ -40,7 +40,7 @@ const ULT={
  lohen:['필살기 (근)','어둠 → 결정이 꽂힘 → 두 창 교차 → 폭발',act('lohen','ult',()=>hit('spear',{hero:'lohen',ultimate:true})())],
  illuga:['필살기 (보호막)','어둠 → 금빛 새가 하늘로 → 밝아짐 → 금빛 보호막',act('illuga','ult',async()=>{void vfx.play('illuga-ult',ally,{hero:'illuga'});await wait(1050);return vfx.play('guard',ally,{hero:'illuga',shield:true});})],
  jahoda:['필살기','몸에 두르는 분홍-청록 기운 (중간에 draw)',act('jahoda','ult',()=>hit('jahoda-aura',{hero:'jahoda'},'ally')())],
- durin:['필살기 (원)','어둠 → 날개 펼침·펄럭 → 곧게 떨어지는 불 → 발 앞 폭발',act('durin','ult',()=>hit('spear',{hero:'durin',ultimate:true})())],
+ durin:['필살기 (원)','어둠 → 날개 펼침·펄럭 → 곧게 떨어지는 불 → 발 앞 폭발',act('durin','ult',()=>{void vfx.play('durin-wing',ally,{hero:'durin',big:true});return hit('spear',{hero:'durin',ultimate:true})();})],
  kinich:['필살기 = 모드 전환','분쇄 아쥬 켜기·끄기',act('kinich','ult',()=>kinichMode())],
  lyney:['필살기 (원)','어둠 → 스포트라이트 → 0.2초 뒤 draw → 어둠이 걷히며 펑',act('lyney','ult',async(sp,set)=>{void vfx.play('lyney-spot',ally,{hero:'lyney'});setTimeout(()=>set('draw'),450);await wait(720);return hit('spear',{hero:'lyney',ultimate:true})();})],
  cyno:['필살기 (원)','번개 + 시간차 낙뢰 셋',act('cyno','ult',()=>hit('spear',{hero:'cyno',ultimate:true})())],
@@ -82,7 +82,7 @@ groups.forEach((g,gi)=>{const d=document.createElement('details');if(gi===CAST.l
 function select(item,btn){document.querySelectorAll('.fx.on').forEach(n=>n.classList.remove('on'));btn.classList.add('on');current=item;setAlly(item.hero);$('#scrub').classList.toggle('show',item.mode==='judgment');play();}
 // v0.39: 게임과 같은 크기·발 위치로 세운다 (정사각형 그림 한 변 = 146px × 배율, 발이 자리 가운데).
 let allyId='cyno';
-function placeAlly(id,pose='idle'){const f=spriteFrame(id,pose);ally.src=pose==='idle'?castArt(id,'battle'):castPose(id,pose);ally.style.height=`calc(146px*${f.scale}*var(--scale))`;ally.style.translate=`calc((.5 - ${f.foot})*146px*${f.scale}*var(--scale)) 0`;}
+function placeAlly(id,pose='idle'){const f=spriteFrame(id,pose);ally.src=pose==='idle'?castArt(id,'battle'):castPose(id,pose);ally.style.height=`calc(146px*${f.scale}*var(--scale))`;ally.style.translate=`calc((.5 - ${f.foot})*146px*${f.scale}*var(--scale)) 0`;ally.style.setProperty('--foot-x',f.foot);ally.style.setProperty('--cast-px','146px');ally.style.setProperty('--nudge','0');}
 let liftAnim=null;function moveAlly(kind){const box=$('#ally');if(kind==='recoil'){box.animate([{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:240,composite:'add'});return;}
  const to={lift:'-20px -14px',liftHigh:'-30px -26px',home:'0 0',homeSlow:'0 0'}[kind];if(!to)return;const from=liftAnim?getComputedStyle(box).translate:'0 0';liftAnim?.cancel();liftAnim=box.animate([{translate:from==='none'?'0 0':from},{translate:to}],{duration:kind==='homeSlow'?520:220,fill:'forwards',easing:'cubic-bezier(.2,.8,.3,1)'});}
 // 추적 모드 아쥬 (분쇄 모드면 분쇄 아쥬)
