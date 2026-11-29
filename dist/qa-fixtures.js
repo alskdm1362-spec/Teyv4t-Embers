@@ -1,7 +1,7 @@
 /* Explicit test scenarios. This module is loaded only by qa.html. */
 import {EVENTS} from './expedition-content.js';
 import {createGame,act,serialize,hydrate,ownedDeck,makeUpgradeOffer,rollLoot,ROUTE,scarLimit,partyMaxHp,raidPhaseHp} from './engine.js';
-export const QA_SCENARIOS={title:'타이틀',prologue:'프롤로그 · 통신',prologueCity:'프롤로그 · 앨리스',tutorialBase:'튜토리얼 · 거점에서 로비로',tutorialLobby:'튜토리얼 · 로비에서 원정으로',lobby:'메인 로비',formation:'출전 편성 · 첫 클리어 전',formationFree:'출전 편성 · 자유 편성',tutorial:'튜토리얼 1 · 카드',partner:'튜토리얼 2 · 파트너',recruitTalk1:'첫 지원 요청 대화',recruitTalk2:'두 번째 지원 요청 대화',arrival:'합류 연출',joinDialogue:'합류 대화',care:'정신 안정 · 붕괴',refine:'전술 각성 · 네 방향',event:'랜덤 사건',loot:'정예 전리품 · 각성',equipment:'획득 장비 장착',eventRemove:'사건 · 카드 제거',elite:'정예전',lateBase:'확장 구간 거점',recruit1:'첫 동료 선택',recruit2:'두 번째 동료 선택',base:'거점',camp:'야영',awakening:'전투 중 전술 각성 · 첫 카드 사용',battle:'일반 전투',special:'특수 카드 생성',eventPremium:'고급 장비 · 디버프 사건',eyesSerious:'눈 중상 · 카드 블러',eyesLoss:'눈 결손 · 실명',collapse:'정신 붕괴',collapseStep:'붕괴 1→2단계 전환 직전',injury:'부상 상태 창',reward:'전투 보상',travel:'경로 선택',boss:'후반 보스',defeat:'전멸 · 시간 역행',ending:'개발판 엔딩',raid:'레이드 · 편성',raidMid:'레이드 · 2페이즈에서 교대',raidBattle:'레이드 · 전투',raidResult:'레이드 · 파티 교대 정산'};
+export const QA_SCENARIOS={title:'타이틀',prologue:'프롤로그 · 통신',prologueCity:'프롤로그 · 앨리스',tutorialBase:'튜토리얼 · 거점에서 로비로',tutorialLobby:'튜토리얼 · 로비에서 원정으로',lobby:'메인 로비',formation:'출전 편성 · 첫 클리어 전',formationFree:'출전 편성 · 자유 편성',tutorial:'튜토리얼 1 · 카드',partner:'튜토리얼 2 · 파트너',recruitTalk1:'첫 지원 요청 대화',recruitTalk2:'두 번째 지원 요청 대화',arrival:'합류 연출',joinDialogue:'합류 대화',care:'정신 안정 · 붕괴',refine:'전술 각성 · 네 방향',event:'랜덤 사건',loot:'정예 전리품 · 각성',equipment:'획득 장비 장착',eventRemove:'사건 · 카드 제거',elite:'정예전',lateBase:'확장 구간 거점',recruit1:'첫 동료 선택',recruit2:'두 번째 동료 선택',base:'거점',camp:'야영',awakening:'전투 중 전술 각성 · 첫 카드 사용',battle:'일반 전투',special:'특수 카드 생성',eventPremium:'고급 장비 · 디버프 사건',eyesSerious:'눈 중상 · 카드 블러',eyesLoss:'눈 결손 · 실명',collapse:'정신 붕괴',collapseStep:'붕괴 1→2단계 전환 직전',injury:'부상 상태 창',reward:'전투 보상',travel:'경로 선택',boss:'후반 보스',defeat:'전멸 · 시간 역행',ending:'개발판 엔딩',raid:'레이드 · 편성',raidMid:'레이드 · 2페이즈에서 교대',raidBattle:'레이드 · 전투',raidResult:'레이드 · 파티 교대 정산',gearOffer:'장비 · 3개 중 1개',growth:'성장 · 로비(성유물 · 잠재력 · 승천)',domainBattle:'비경 · 전투',domainResult:'비경 · 돌파 결과'};
 const go=(s,a)=>{const r=act(s,a);if(!r.ok)throw Error(r.error);};
 // v0.47: QA 장면의 첫 손패는 난수에 기대지 않는다. 대표 전투원의 각성 가능한 시작 카드, 둘째의 시작 카드 세 종, 셋째의 기본 공격.
 // (난수를 쓰는 규칙이 바뀌어도 장면과 가이드 스크린샷이 그대로 남는다.)
@@ -21,7 +21,20 @@ function raidFixture(kind,options){const s=buildFixture('base',options);for(cons
  go(s,{type:'startRaid',saves:ids.slice(0,2)});if(kind==='raidResult'){const boss=s.battle.enemies[0];boss.hp=Math.round(boss.hp*.4);go(s,{type:'finishRaid'});return s;}
  return stableHand(s);}
 const RAID_SCENES=new Set(['raid','raidMid','raidBattle','raidResult']);
-export function qaFixture(kind,options={}){if(RAID_SCENES.has(kind))return raidFixture(kind,options);const s=buildFixture(kind,options);return STABLE_HANDS.has(kind)?stableHand(s):s;}
+// v0.48: 성장 장면. 원정을 한 번 끝낸 로비에 성유물 · 재료 · 잠재력 · 승천을 채운다(성유물 수치는 고정 난수).
+import {rollArtifact} from './growth.js';
+function growthFixture(kind,options){const s=raidFixture('raid',options),gr=s.collection.growth;const party=Object.keys(s.collection.saveData).filter(id=>s.collection.saveData[id].length).slice(0,3);s.collection.endings=['first-front'];s.collection.clears=3;
+ let seed=20261129;const roll=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},add=o=>{const a=rollArtifact(roll,o);a.id=++gr.artSeq;gr.artifacts.push(a);return a;};
+ for(let i=0;i<22;i++)add({});for(const [id,set] of [[party[0],'A'],[party[1],'E']])for(const slot of [1,2,3,4])gr.equipped[id][slot-1]=add({set,slot}).id;
+ gr.dust=345;gr.common=4;gr.mats[party[0]]=9;gr.mats[party[1]]=3;Object.assign(gr.potential[party[0]],{n1:1,n2:6,n3:3,n4:1,n5:2});gr.domain.clears={1:3,2:1};gr.domain.idleAt=Date.now()-5.5*3600e3;gr.ascension.unlocked=4;gr.ascension.picked=2;gr.lastGain=null;
+ if(kind==='growth')return s;
+ go(s,{type:'startDomain',id:1,party:[...party],now:Date.now()});if(kind==='domainBattle')return stableHand(s);
+ for(let n=0;n<2&&s.mode==='domain';n++){for(const e of s.battle.enemies)e.hp=1;const c=s.battle.hand.find(c=>c.owner&&s.battle.ap>=0),atk={uid:'qa-win',owner:party[0],key:V2_STARTERS[party[0]][0]};s.battle.hand.push(atk);s.battle.ap=6;s.battle.noCrit=true;
+  for(const e of [...s.battle.enemies]){if(s.phase!=='battle')break;const live=s.battle.enemies.find(x=>x.hp>0);if(!live)break;const card={uid:'qa-win-'+n+'-'+live.id,owner:party[0],key:V2_STARTERS[party[0]][0]};s.battle.hand.push(card);s.battle.ap=6;go(s,{type:'play',uid:card.uid,target:live.id});}
+  if(s.phase==='domainNext')go(s,{type:'domainAdvance'});}
+ return s;}
+const GROWTH_SCENES=new Set(['growth','domainBattle','domainResult']);
+export function qaFixture(kind,options={}){if(RAID_SCENES.has(kind))return raidFixture(kind,options);if(GROWTH_SCENES.has(kind))return growthFixture(kind,options);const s=buildFixture(kind,options);return STABLE_HANDS.has(kind)?stableHand(s):s;}
 function buildFixture(kind,{seed=20261122,hero='lohen',pair=['durin','illuga'],breakdown='despair',failures=0,part='eyes',stage=2}={}){
  if(kind==='special')pair=['durin','jahoda'];
  const s=createGame(seed);if(kind==='title')return s;if(kind==='prologue'||kind==='prologueCity'){go(s,{type:'start',prologue:true});if(kind==='prologueCity')for(let i=0;i<6;i++)go(s,{type:'prologueNext'});return s;}go(s,{type:'start'});if(kind==='tutorial')return s;go(s,{type:'skipTutorial'});if(kind==='recruitTalk1')return s;go(s,{type:'skipRecruitDialogue'});if(kind==='recruit1')return s;
@@ -34,10 +47,11 @@ function buildFixture(kind,{seed=20261122,hero='lohen',pair=['durin','illuga'],b
  // v0.39 QA: 고른 전투원 셋으로 바로 편성한다 (예전에는 모집 순서 때문에 로엔·두린·일루가·야호다만 됐다)
  {const want=[...new Set([hero,...pair])].filter(id=>s.heroes[id]);if(want.length===3&&kind!=='special'){s.party=want;s.maxHp=partyMaxHp(s);}}
  s.gold=250;s.hp=Math.round(s.maxHp*.76);s.support=6;for(const h of Object.values(s.heroes)){h.level=2;h.xp=8;h.stress=35;}
- if(kind==='equipment'){s.inventory=['emberLance'];s.pendingEquip=['emberLance'];return s;}
+ if(kind==='equipment'){s.inventory=['plainSpear','wardCharm','nightBow'];s.heroes[s.party[0]].equipment.weapon='plainSpear';s.pendingEquip=['nightBow'];return s;}
+ if(kind==='gearOffer'){s.phase='reward';s.battle=null;s.lastReward={gold:24,xp:10,pending:false};s.gearOffer={options:['emberLance','starCape','cardFan'],source:'elite'};return s;}
  if(kind==='loot'){s.phase='reward';s.lastReward={gold:24,xp:10,pending:true,...rollLoot(s,true),upgradeOffer:makeUpgradeOffer(s,'loot','travel')};return s;}if(kind==='eventRemove'){s.phase='event';s.eventOffer=JSON.parse(JSON.stringify(EVENTS[1]));go(s,{type:'event',choice:'remove'});return s;}
  if(kind==='refine'){s.upgradeOffer=makeUpgradeOffer(s,'qa','travel');s.phase='refine';return s;}if(kind==='care'){s.heroes[hero].breakdown={type:breakdown,failures:Math.max(0,Math.min(10,Number(failures)||0))};s.heroes[hero].stress=100;}if(kind==='lateBase'){s.node=11;s.selectedStage=null;s.baseId='route-11';s.careUsed=false;}
- if(kind==='eventPremium'){s.phase='event';s.node=20;s.eventOffer=JSON.parse(JSON.stringify(EVENTS[2]));s.eventOffer.choices[1].benefit.item='emberLance';return s;}
+ if(kind==='eventPremium'){s.phase='event';s.node=20;s.eventOffer=JSON.parse(JSON.stringify(EVENTS[2]));s.eventOffer.choices[1].benefit.options=['emberLance','silverPlate','maskBall'];return s;}
  if(kind==='event'||kind==='elite'){s.phase='reward';s.node=kind==='event'?8:9;s.lastReward=null;go(s,{type:'advance'});return s;}
  if(kind==='injury'){s.heroes[hero].body={eyes:2,leftArm:3,rightArm:0,leftLeg:2,rightLeg:0};}
  // QA checkpoint is the precise base state; the production save is never read.
