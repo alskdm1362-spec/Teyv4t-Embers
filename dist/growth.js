@@ -215,7 +215,7 @@ export const ASCENSION=Object.freeze([
 ]);
 export const ASC_RULES=Object.freeze({imprint:.04,hpStep:.1,atkStep:.1,shop:.2,heal:10,stress:.25});
 // 누적 조건. lv는 고른 승천 단계(0 = 심화 원정 그대로).
-export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));return {lv,hp:1+(lv>=1?ASC_RULES.hpStep:0)+(lv>=9?ASC_RULES.hpStep:0),damage:1+(lv>=4?ASC_RULES.atkStep:0),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
+export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:r2(1+(lv>=1?ASC_RULES.hpStep:0)+(lv>=9?ASC_RULES.hpStep:0)),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
 export const imprintMul=lv=>1+ASC_RULES.imprint*Math.max(0,lv|0);
 export const ascMatBonus=lv=>Math.floor(Math.max(0,lv|0)/POT_RULES.ascPer);
 

@@ -165,8 +165,10 @@ function choose(s,items){return items[Math.floor(random(s)*items.length)];}
 function shuffle(s,items){for(let i=items.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;}
 function reject(message){throw new Error(message);}
 function heroState(){return {level:1,xp:0,stress:0,lost:0,scar:0,breakdown:null,body:Object.fromEntries(PARTS.map(p=>[p,0])),retired:false,acquired:[],removedCards:[],upgrades:{},sparks:{},equipment:{weapon:null,armor:null,accessory:null},gearWins:0,buffs:{}};}
+// v0.48: 상태 형식 4 — 장비 세 칸(무기 · 방어구 · 장신구), collection.growth(성유물 · 잠재력 · 소재 · 승천). 3 이하는 normalizeSave가 옮긴다.
+export const STATE_VERSION=4;
 export function createGame(seed=20261115,{tutorial=true}={}){
- const s={version:3,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
+ const s={version:STATE_VERSION,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
  normalizeSave(s);s.checkpoint=snapshot(s);return s;
 }
 export function currentNode(s){
@@ -189,7 +191,7 @@ export function readiness(s){
 export function serialize(s){return JSON.stringify(s);}
 export function hydrate(json){
  let s=typeof json==='string'?JSON.parse(json):clone(json);
- if(!s||![1,2,3].includes(s.version)||!Array.isArray(s.party)||!s.heroes||!s.collection)throw new Error('이 버전의 저장 데이터가 아닙니다.');
+ if(!s||![1,2,3,STATE_VERSION].includes(s.version)||!Array.isArray(s.party)||!s.heroes||!s.collection)throw new Error('이 버전의 저장 데이터가 아닙니다.');
  if(s.version===1)s=migrateLegacy(s);
  normalizeSave(s);
  for(const id of s.party)if(!HEROES[id]||!s.heroes[id])throw new Error('잘못된 편성 데이터입니다.');
@@ -198,7 +200,7 @@ export function hydrate(json){
 function normalizeSave(s){
  for(const e of s.battle?.enemies||[])if(!ENEMY_LOOKS[e.look]){e.look=pickLook(e.kind,s.mode==='raid'?'celestial':'abyss',0);if(!(s.mode==='raid'&&ENEMIES[e.kind]?.boss))e.name=ENEMY_LOOKS[e.look].name;}if(s.battle&&!s.battle.realm)s.battle.realm=s.mode==='raid'?'celestial':'abyss';
 
- s.version=3;ensureMap(s,ROUTE);
+ s.version=STATE_VERSION;ensureMap(s,ROUTE);
  // v0.36: party HP is the sum of the deployed heroes' HP; older saves used a flat 100 pool and 1/12-scale enemies.
  for(const id of Object.keys(HEROES))if(s.heroes&&!s.heroes[id])s.heroes[id]=heroState();
  // v0.36 stage 4: the card lists were rebuilt. Unknown keys from older saves are dropped.
@@ -216,7 +218,7 @@ function normalizeSave(s){
  for(const h of Object.values(s.heroes)){h.body={...Object.fromEntries(PARTS.map(p=>[p,0])),...h.body};if(!h.acquired)h.acquired=[];h.legacyLoadout=false;h.removedCards??=[];h.curses??=[];}
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
- s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false),bought:false};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
 }
 export function ownedDeck(s,owner){return [...(s.heroes[owner].legacyLoadout?LEGACY_STARTERS:STARTERS)[owner].map((key,index)=>({owner,key,uid:`${owner}-${key}-${index}`})),...(s.heroes[owner].acquired||[]).map((key,i,all)=>{const n=all.slice(0,i).filter(k=>k===key).length;return {owner,key,uid:owner+"-awaken-"+key+(n?'-'+(n+1):'')};}),...(s.heroes[owner].curses||[]).map(c=>({...c,owner}))].filter(c=>!(s.heroes[owner].removedCards||[]).includes(c.uid));}
 export function removalCost(s){return Math.round((25+15*(s.removalCount||0))*runAscension(s).shop);}
@@ -640,7 +642,10 @@ function play(s,a,events){
  if(!info.breakdown&&(info.keywords||[]).includes('unplayable'))reject('직접 사용할 수 없는 카드입니다.');
  if(!info.breakdown&&info.perTurnUse&&(b.turnUses?.[key]||0)>=info.perTurnUse)reject('이 카드는 이번 턴에 더 쓸 수 없습니다.');
  if(!info.breakdown&&c.owner==='durin'&&info.type==='attack'&&(b.persist||[]).some(p=>p.lock==='durinAttack'))reject('낙성의 불길이 타는 동안 두린은 공격 카드를 쓸 수 없습니다.');
+ // v0.48: 「보존: …」 효과는 카드가 더미로 간 뒤에 계산되므로, 보존 표시를 효과가 끝날 때까지 들고 있는다(전에는 먼저 지워져 보존 보너스가 붙지 않았다).
+ const held=!info.breakdown&&!c.parts?c.retained:0;
  pushUndo(s);b.ap-=info.cost;b.spent+=info.cost;b.playedThisTurn=(b.playedThisTurn||0)+1;b.hand.splice(index,1);for(const x of b.hand)delete x.initiative;let dest=!info.breakdown&&info.exhaust?'exhaust':'discard';if(dest==='exhaust'||(c.parts&&!info.breakdown&&info.shardsExhaust))b.exhaustedThisTurn=(b.exhaustedThisTurn||0)+1;if(c.parts&&!info.breakdown){dest=info.shardsExhaust?'exhaust':'discard';for(const part of c.parts){delete part.retained;b[dest].push(part);}}else if(dest==='exhaust'){delete c.retained;b.exhaust.push(c);}else dest=toDiscard(s,c,events);
+ if(held)c.retained=held;
  emit(events,'card',`${HEROES[c.owner].name} · ${info.name}`,{hero:c.owner,card:key,uid:c.uid,destination:dest,blind:!!view.blind,actualCost:info.cost});
  if(info.type==='breakdown'){
   const bd=h.breakdown,success=bd.failures>=10||random(s)<recoveryChance(h);
@@ -681,6 +686,7 @@ function play(s,a,events){
   applyCardExtras(s,c,info,events);
 
  }
+ if(held)delete c.retained;
  // The UI opens the choice at once; engine callers may resolve it later. One offer is pending at a time.
  if(c.epiphany&&!info.breakdown&&!view.blind&&!s.epiphanyOffer){delete c.epiphany;if(!s.heroes[c.owner].upgrades[key]){s.epiphanyOffer=makeEpiphanyOffer(s,c.owner,key);emit(events,'epiphany',`${HEROES[c.owner].name} · ${CARDS[key].name} 번뜩임`,{hero:c.owner,card:key});}}
  if(s.tutorial?.active){if(s.tutorial.step==='attack-use'){s.tutorial.attacks=(s.tutorial.attacks||0)+1;s.tutorial.step=s.tutorial.attacks<2&&s.battle.hand.some(c=>c.key==='l_strike')&&livingEnemies(s).length?'attack-select':'defense-select';}else if(s.tutorial.step==='defense-use')s.tutorial.step='end-turn';}
@@ -752,6 +758,9 @@ function discardCard(s,c,events,o={}){const b=s.battle;b.discardedThisTurn=(b.di
  if(info?.onDiscard&&!info.breakdown&&livingEnemies(s).length)runOps(s,{c,info,owner:c.owner,h:s.heroes[c.owner],target:null,rate:info.injuryRate||1,mark:events.length,followUp:true,discarded:true,apSpent:0},info.onDiscard,events);
  return 'ok';}
 export const FROST_PCT=120,FROST_DECK_BOOST=40;
+/* v0.48 §10: 로엔 필살기 600%는 각성 뒤(안정 갈래) 계수를 기준으로 잡은 값이었다. 안정 갈래는 기본의 약 1.3배
+   (100→130 · 140→180 · 300→380)이므로 기본 카드 계수 기준으로 600 ÷ 1.3 ≈ 460%. */
+export const LOHEN_ULT_PCT=460;
 function frostOut(b,c){(b.frostQueue??=[]).push(c.boost||0);delete c.boost;}
 function frostBurst(s,n,events,o={}){const b=s.battle;if(!n||!livingEnemies(s).length)return;const aoe=!!o.aoe||n>=3,pct=FROST_PCT+(o.pct||0)+(b.frostBoost||0),h=s.heroes.lohen;
  emit(events,'frost',`서리 파편 ${n}장 · 추가공격${aoe?' (전체)':''}`,{hero:'lohen',amount:n});
@@ -987,9 +996,9 @@ function ultimate(s,a,events){
  if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<3)reject('필살기는 지원 게이지 3이 필요합니다.');
  const target=livingEnemies(s).find(e=>e.id===a.target);if(['lohen','cyno'].includes(id)&&!target)reject('필살기로 공격할 적을 선택하세요.');
  pushUndo(s);s.support-=3;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
- if(id==='lohen'){ // v0.43: 뽑을 더미와 버린 더미의 서리 파편을 모두 손으로 모은 뒤 600%.
+ if(id==='lohen'){ // v0.43: 뽑을 더미와 버린 더미의 서리 파편을 모두 손으로 모은 뒤 큰 한 방(v0.48: 460%).
   let got=0;for(const pile of ['draw','discard']){const keep=[];for(const c of b[pile]){if(c.key==='l_frost'&&b.hand.length<handLimit(s)){bindBlind(s,c,true);b.hand.push(c);got++;emit(events,'createCard','서리 파편 · 손으로',{hero:'lohen',uid:c.uid});}else keep.push(c);}b[pile]=keep;}
-  if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,600*PT,id,events,10);}
+  if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,LOHEN_ULT_PCT*PT,id,events,10);}
  if(id==='durin')for(const e of [...livingEnemies(s)])damageEnemy(s,e,22,id,events);
  if(id==='illuga'){giveShield(s,id,ILLUGA_ULT_SHIELD/(1+(FLINS_SHIELD-1)*pp(s,'illuga')),events,'일루가 필살기 · 보호막');for(const ally of active(s)){const ah=s.heroes[ally];ah.buffs.reflect=Math.max(ah.buffs.reflect||0,12);ah.buffs.reflectBy='illuga';}emit(events,'reflectReady','파티 전원 · 되비춤 준비',{hero:id});}
  if(id==='jahoda'){b.ap=Math.min(6,b.ap+2);draw(s,Math.max(0,2-[h.body.leftArm,h.body.rightArm].filter(n=>n===3).length),events);emit(events,'resource','행동력 +2 · 카드 드로우',{hero:id});}
@@ -1404,6 +1413,11 @@ function perform(s,a,events){
    if(s.phase==='battle')reject('전투 중에는 성유물을 바꿀 수 없습니다.');const gr=s.collection.growth,art=gr.artifacts.find(x=>x.id===a.id);if(!HEROES[a.hero]||!art)reject('성유물을 확인하세요.');
    const prev=artOwner(gr,art.id);if(prev===a.hero)reject('이미 끼고 있습니다.');if(prev)gr.equipped[prev][art.slot-1]=null;gr.equipped[a.hero][art.slot-1]=art.id;
    refreshMaxHp(s);emit(events,'artEquip',`${HEROES[a.hero].name} · ${ART_SETS[art.set].name} 장착`,{hero:a.hero,id:art.id});break;
+  }
+  case 'artAuto':{ // 칸마다 등급 합계가 가장 높은 성유물을 끼운다(다른 전투원이 끼고 있는 것은 건드리지 않는다)
+   if(s.phase==='battle')reject('전투 중에는 성유물을 바꿀 수 없습니다.');const gr=s.collection.growth;if(!HEROES[a.hero])reject('전투원을 확인하세요.');let changed=0;
+   for(const slot of [1,2,3,4]){const cur=gr.equipped[a.hero][slot-1],pool=gr.artifacts.filter(x=>x.slot===slot&&[null,a.hero].includes(artOwner(gr,x.id))).sort((x,y)=>artScore(y)-artScore(x)||(y.id===cur)-(x.id===cur)||x.id-y.id);if(pool[0]&&pool[0].id!==cur&&(cur==null||artScore(pool[0])>artScore(gr.artifacts.find(x=>x.id===cur)))){gr.equipped[a.hero][slot-1]=pool[0].id;changed++;}}
+   if(!changed)reject('더 나은 성유물이 없습니다.');refreshMaxHp(s);emit(events,'artEquip',`${HEROES[a.hero].name} · 성유물 ${changed}칸 장착`,{hero:a.hero,changed});break;
   }
   case 'artUnequip':{
    if(s.phase==='battle')reject('전투 중에는 성유물을 바꿀 수 없습니다.');const gr=s.collection.growth;if(!HEROES[a.hero]||!(a.slot>=1&&a.slot<=4)||gr.equipped[a.hero][a.slot-1]==null)reject('비어 있는 칸입니다.');

@@ -17,6 +17,14 @@ export const EVENT_CUES={
  saveDataStored:{key:'save',gain:.7,ui:true},
  defeat:{key:'defeat',gain:.85,delay:420},
  ending:{key:'expedition_clear',gain:.9,delay:300},
+ // v0.48 성장: 새 소리를 만들지 않고 이미 있는 녹음을 쓴다(장비 · 성유물은 보상 수령음, 잠재력은 빛, 비경 돌파는 원정 완료음).
+ gearPicked:{key:'reward_claim',gain:.7},
+ artCraft:{key:'reward_claim',gain:.7},
+ artDismantle:{key:'gold',gain:.6},
+ idleClaim:{key:'gold',gain:.7},
+ potUp:{key:'spark',gain:.9},
+ potExchange:{key:'gold',gain:.5},
+ domainClear:{key:'expedition_clear',gain:.8,delay:200},
 };
 // One cue per kind per action, so a reward screen that grants three levels does not stack three chimes.
 export function eventCues(events=[]){const seen=new Set(),out=[];for(const e of events){const cue=EVENT_CUES[e.type];if(!cue||seen.has(cue.key))continue;seen.add(cue.key);out.push({delay:0,ui:false,...cue});}return out;}

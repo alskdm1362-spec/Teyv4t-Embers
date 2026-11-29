@@ -57,9 +57,9 @@ test('v0.43 로엔: 고유 카드 네 장과 필살기는 서리 파편을 센�
  s=arena(['lohen','durin','illuga'],['l_breach',...frost(2)]);assert.ok(cardInfo(s,s.battle.hand[0]).keywords.includes('retain'));r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[440,132,132]);assert.equal(s.battle.discard.filter(c=>c.key==='l_frost').length,2); // 300% + 50%×2
  s=arena(['lohen','durin','illuga'],['l_breach',...frost(3)],{enemies:2});r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.equal(dmg(r).length,1+3*2); // 3장이 한 번에 버려지면 전체로 (바르카)
  s=arena(['lohen','durin','illuga'],['l_javelin']);const deck=s.battle.draw.length;go(s,{type:'play',uid:'h0'});assert.equal(s.battle.draw.length+s.battle.hand.length,deck+2);
- // 필살기: 뽑을 더미와 버린 더미의 파편을 모두 손으로, 그리고 600%.
+ // 필살기: 뽑을 더미와 버린 더미의 파편을 모두 손으로, 그리고 460%(v0.48).
  s=arena(['lohen','durin','illuga'],['l_strike']);s.support=3;s.battle.draw.push({uid:'f1',owner:'lohen',key:'l_frost',gen:true});s.battle.discard.push({uid:'f2',owner:'lohen',key:'l_frost',gen:true});
- r=go(s,{type:'ultimate',hero:'lohen',target:foe(s).id});assert.deepEqual(s.battle.hand.filter(c=>c.key==='l_frost').map(c=>c.uid).sort(),['f1','f2']);assert.deepEqual(dmg(r),[660]);
+ r=go(s,{type:'ultimate',hero:'lohen',target:foe(s).id});assert.deepEqual(s.battle.hand.filter(c=>c.key==='l_frost').map(c=>c.uid).sort(),['f1','f2']);assert.deepEqual(dmg(r),[506]); // v0.48: 110 × 460%
 });
 
 test('v0.36 stage 4 두린: 협공 follows an ally attack, 태양화 strengthens every third, and 공명하는 손 chains from the hand',()=>{

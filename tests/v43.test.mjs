@@ -44,7 +44,7 @@ test('v0.43 로엔 follows the plan: four 1-cost starters, an ATK shield, and th
  assert.deepEqual(['l_chase','l_shatter','l_aim','l_breach'].map(k=>CARDS[k].cost),[1,1,0,1]);assert.deepEqual(CARDS.l_breach.keywords,['retain']);
  assert.match(CARDS.l_chase.text,/^피해 220%/);assert.match(CARDS.l_shatter.text,/^피해 60% × 3회.*\+20%/);assert.match(CARDS.l_aim.text,/2장까지 버리고/);assert.match(CARDS.l_breach.text,/^피해 300%.*\+50%/);
  assert.equal(CARDS.l_frost.cost,1);assert.deepEqual(CARDS.l_frost.keywords,['exhaust']);assert.match(CARDS.l_frost.text,/^피해 160%.*추가공격 피해 120%/);assert.equal(FROST_PCT,120);
- assert.match(SKILL_COPY.ultimate.lohen[1],/서리 파편을 모두 손패로.*피해 600%/);assert.match(V2_PASSIVES.lohen,/160%.*120%/);assert.ok(!V2_PARTNERS.varka.includes('+30%'));
+ assert.match(SKILL_COPY.ultimate.lohen[1],/서리 파편을 모두 손패로.*피해 460%/);assert.match(V2_PASSIVES.lohen,/160%.*120%/);assert.ok(!V2_PARTNERS.varka.includes('+30%'));
 });
 
 test('v0.43 tutorial: two 1-cost attacks, then one shield',()=>{

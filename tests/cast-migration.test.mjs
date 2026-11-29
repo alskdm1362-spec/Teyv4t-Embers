@@ -10,12 +10,12 @@ const command=(s,a)=>{const r=act(s,a);assert.ok(r.ok,r.error);return r;};
 
 test('v0.4 saves migrate live combat and checkpoint without losing growth, wounds, RNG or targets',()=>{
  const old=JSON.parse(fixture),s=hydrate(fixture);
- assert.equal(s.version,3);assert.deepEqual(s.party,['lohen','durin','illuga']);assert.equal(HEROES.mitya,undefined);
+ assert.equal(s.version,4);assert.deepEqual(s.party,['lohen','durin','illuga']);assert.equal(HEROES.mitya,undefined);
  assert.deepEqual([s.hp,s.gold,s.rng,s.support,s.retries,s.temporal],[Math.round(old.hp/100*s.maxHp),old.gold,old.rng,old.support,old.retries,old.temporal]);assert.equal(s.maxHp,420+400+560);
  const h=s.heroes.durin;assert.equal(h.level,3);assert.equal(h.xp,25);assert.equal(h.body.leftArm,2);assert.equal(h.breakdown.failures,10);assert.equal(h.upgrades.d_wave,'B');assert.equal(h.equipment.weapon,'plainSpear');
  assert.equal(s.battle.hand[0].owner,'durin');assert.ok(CARDS[s.battle.hand[0].key]);assert.equal(s.battle.ultimates.durin,true);assert.equal(s.battle.enemies[0].observed,'durin');assert.equal(s.battle.enemies[0].intent.target,'durin');
  assert.ok(s.collection.cutins.includes('support-albedo'));assert.ok(s.collection.cutins.includes('ultimate-durin'));assert.deepEqual(s.collection.endings,['first-front']);
- assert.equal(s.checkpoint.version,3);assert.equal(s.checkpoint.heroes.durin.upgrades.d_wave,'B');assert.equal(s.checkpoint.heroes.durin.body.leftArm,2);
+ assert.equal(s.checkpoint.version,4);assert.equal(s.checkpoint.heroes.durin.upgrades.d_wave,'B');assert.equal(s.checkpoint.heroes.durin.body.leftArm,2);
  assert.ok(!serialize(s).includes('mitya'));assert.ok(!serialize(s).includes('valeri'));assert.deepEqual(hydrate(serialize(s)),s);
 });
 
@@ -38,5 +38,5 @@ test('cast artwork retains non-collapse cutins and resolves replacement collapse
   const key=Object.keys(CARDS).find(k=>CARDS[k].owner===id);assert.match(cardArtwork(id,{cost:1},key),/skill-/);assert.match(cardArtwork(id,{upgraded:true},key),/skill-/);assert.match(cardArtwork(id,{breakdown:true,breakdownType:'frenzy',failures:4},key),/collapse-2/);
  }
  for(const a of manifest.assets){const bytes=fs.readFileSync(new URL(a.path,root));assert.equal(bytes.length,a.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),a.sha256);}
- assert.equal(resolved.size,64);assert.equal(createGame().version,3);
+ assert.equal(resolved.size,64);assert.equal(createGame().version,4);
 });
