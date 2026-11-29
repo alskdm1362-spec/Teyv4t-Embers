@@ -19,7 +19,7 @@ export function botTurn(s){
   if(i.type==='focus'&&b.hand.some(c=>CARDS[c.key].type==='attack'&&c.owner===x.c.owner))value=40;
   if(i.type==='energy')value=45;
   if(i.type==='draw'&&b.hand.length<6)value=35;
-  if(i.type==='guard'||i.type==='counter'){const party=x.c.owner==='illuga'&&i.type==='guard',mine=enemies.filter(e=>party||e.intent?.target===x.c.owner).reduce((n,e)=>n+(e.intent?.damage||0),0),have=party?s.shield:(s.heroes[x.c.owner].shield||0);value=have<mine?i.amount/(i.cost||.5)+(s.hp<s.maxHp*.4?10:0):0;}
+  if(i.type==='guard'||i.type==='counter'){const mine=enemies.reduce((n,e)=>n+(e.stun?0:e.intent?.damage||0),0),have=s.shield||0;value=have<mine?i.amount/(i.cost||.5)+(s.hp<s.maxHp*.4?10:0):0;}
   if(i.type==='cover')value=1;
   if(i.type==='breakdown')value=20;
   if(i.type==='skill')value=(i.keywords||[]).includes('unplayable')?-100:i.cost===0?30:4;

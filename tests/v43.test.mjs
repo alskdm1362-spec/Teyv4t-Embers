@@ -39,7 +39,7 @@ test('v0.43 a new card after battle is loot: elites always offer one, ordinary f
 
 test('v0.43 로엔 follows the plan: four 1-cost starters, an ATK shield, and the four unique cards',()=>{
  assert.deepEqual(V2_STARTERS.lohen,['l_strike','l_strike','l_guard','l_pierce']);for(const k of V2_STARTERS.lohen)assert.equal(CARDS[k].cost,1,k);
- assert.equal(CARDS.l_strike.text,'피해 100%.');assert.match(CARDS.l_guard.text,/공격력 기반 본인 보호막/);assert.equal(CARDS.l_pierce.text,'피해 140%. 서리 파편 1장 생성.');
+ assert.equal(CARDS.l_strike.text,'피해 100%.');assert.match(CARDS.l_guard.text,/공격력 기반 보호막/);assert.equal(CARDS.l_pierce.text,'피해 140%. 서리 파편 1장 생성.');
  assert.deepEqual([...V2_DISCOVERIES.lohen].sort(),['l_aim','l_breach','l_chase','l_shatter']);
  assert.deepEqual(['l_chase','l_shatter','l_aim','l_breach'].map(k=>CARDS[k].cost),[1,1,0,1]);assert.deepEqual(CARDS.l_breach.keywords,['retain']);
  assert.match(CARDS.l_chase.text,/^피해 220%/);assert.match(CARDS.l_shatter.text,/^피해 60% × 3회.*\+20%/);assert.match(CARDS.l_aim.text,/2장까지 버리고/);assert.match(CARDS.l_breach.text,/^피해 300%.*\+50%/);

@@ -72,9 +72,9 @@ test('v0.36 stage 4 두린: 협공 follows an ally attack, 태양화 strengthens
 
 test('v0.36 stage 4 야호다·일루가: springs, next-turn AP, party lantern, carry-over attack and Flins',()=>{
  const s=arena(['jahoda','illuga','lohen'],['j_reserve','j_energy','i_watch']);go(s,{type:'play',uid:'h0'});go(s,{type:'play',uid:'h1'});assert.equal(s.battle.ap,6);
- const r=go(s,{type:'play',uid:'h2'});assert.ok(s.battle.turn===2);assert.equal(s.battle.ap,4); // 종극 ended the turn; 예비 동력 gave +1
- assert.equal(s.heroes.illuga.buffs.atkBonus,Math.round(Math.round(144*1.12)*.3)); // 플린스: 보호막 +12%
- const f=arena(['illuga','lohen','durin'],['i_guard']);go(f,{type:'play',uid:'h0'});foe(f).stun=0;foe(f).intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const end=go(f,{type:'endTurn'});assert.ok(end.events.some(e=>e.text.includes('플린스')));assert.ok(dmg(end).includes(Math.round(80*.15*3))); // 보호막이 남은 세 명 × 15%
+ const r=go(s,{type:'play',uid:'h2'});assert.ok(s.battle.turn===1);assert.equal(s.shield,Math.round(160*1.12));go(s,{type:'endTurn'});assert.equal(s.battle.ap,4); // v0.48: 종극이 사라져 턴이 이어진다; 예비 동력 gave +1
+ assert.equal(s.heroes.illuga.buffs.atkBonus,Math.round(Math.round(160*1.12)*.3)); // 플린스: 보호막 +12%, 남은 공용 보호막의 30%
+ const f=arena(['illuga','lohen','durin'],['i_guard']);go(f,{type:'play',uid:'h0'});foe(f).stun=0;foe(f).intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const end=go(f,{type:'endTurn'});assert.ok(end.events.some(e=>e.text.includes('플린스')));assert.ok(dmg(end).includes(Math.round(80*.3))); // v0.48: 공용 보호막이 남으면 30% 한 번
 });
 
 test('v0.43 키니치: deck cards work in either mode; the mode decides which special card is made (추적 사격 / 비늘 포격)',()=>{

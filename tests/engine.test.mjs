@@ -160,7 +160,7 @@ test('ultimate validates target and gauge atomically and rejects retired or coll
 test('Durin ultimate hits all enemies while Illuga ultimate sets shield and a real counter',()=>{
  const s=toBase(['durin','illuga']);action(s,{type:'farm'});s.support=6;
  const hp=s.battle.enemies.map(e=>e.hp);action(s,{type:'ultimate',hero:'durin'});assert.ok(s.battle.enemies.every((e,i)=>e.hp<hp[i]));
- action(s,{type:'ultimate',hero:'illuga'});assert.equal(s.shield,3*Math.round(25*2/7*80/3));assert.ok(s.party.every(id=>s.heroes[id].shield>0));assert.ok(s.party.every(id=>s.heroes[id].buffs.reflect===12));for(const e of s.battle.enemies)if(e.intent?.damage)e.intent.damage=1;const end=action(s,{type:'endTurn'});assert.ok(end.events.some(e=>e.type==='reflect'));
+ action(s,{type:'ultimate',hero:'illuga'});assert.equal(s.shield,240);assert.ok(s.party.every(id=>s.heroes[id].shield===undefined));assert.ok(s.party.every(id=>s.heroes[id].buffs.reflect===12));for(const e of s.battle.enemies)if(e.intent?.damage)e.intent.damage=1;const end=action(s,{type:'endTurn'});assert.ok(end.events.some(e=>e.type==='reflect'));
 });
 
 test('Jahoda ultimate caps AP at six, draws two without discard, and resets only next battle',()=>{

@@ -60,7 +60,7 @@ test('v0.36 stage 8: a trip to the lobby does not hand out a second flame at the
 test('v0.36 stage 8: the guide has six categories with the planned items, short pages and one accent',()=>{
  assert.deepEqual(GUIDE.map(c=>c.name),['전투','카드','전투원','원정','로비','저장']);
  const titles=id=>GUIDE.find(c=>c.id===id).items.map(i=>i.title);
- assert.deepEqual(titles('battle'),['AP와 카드 사용','손패 10장 규칙','적의 의도','보호막','상흔 게이지와 부상','정신부담과 붕괴','파트너 지원','필살기']);
+ assert.deepEqual(titles('battle'),['AP와 카드 사용','손패 10장 규칙','적의 의도','통합 보호막','상흔 게이지와 부상','정신부담과 붕괴','파트너 지원','필살기']);
  assert.deepEqual(titles('cards'),['카드 표기(계수)','키워드 12종','특수 · 생성 카드','전술 각성 분기','잔불 각성']);
  assert.deepEqual(titles('heroes'),['능력치',...Object.values(HEROES).map(h=>h.name)]);
  assert.deepEqual(titles('expedition'),['분기 지도','전투 보상','사건','거점과 야영','카드 복제 · 제거']);

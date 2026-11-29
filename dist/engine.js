@@ -19,7 +19,7 @@ export {LOOT_RULES} from './expedition-content.js';
 export const HEROES = {
  lohen:{id:'lohen',name:'로엔',role:'단일 딜 · 버리기 추가공격',partner:'varka',partnerName:'바르카',color:'#70d5ce',weakness:'의태',summary:'서리 파편을 만들고 버려서 추가공격을 잇는 단일 대상 전투원.'},
  durin:{id:'durin',name:'두린',role:'서브딜 · 광역',partner:'albedo',partnerName:'알베도',color:'#bb91ef',weakness:'관측',summary:'광역 공격과 협공. 동료의 공격에 맞춰 적 전체를 태운다.'},
- illuga:{id:'illuga',name:'일루가',role:'파티 보호막',partner:'flins',partnerName:'플린스',color:'#f0ce65',weakness:'침식',summary:'등불로 파티 전원을 지키고, 남은 보호막을 다음 턴의 공격력으로 바꾼다.'},
+ illuga:{id:'illuga',name:'일루가',role:'파티 보호막',partner:'flins',partnerName:'플린스',color:'#f0ce65',weakness:'침식',summary:'등불로 공용 보호막을 가장 두껍게 쌓고, 남은 보호막을 다음 턴의 공격력으로 바꾼다.'},
  jahoda:{id:'jahoda',name:'야호다',role:'행동력 보충',partner:'nefer',partnerName:'네페르',color:'#ee99bf',weakness:'추적',summary:'0코스트 태엽 카드로 행동력을 채워 동료의 큰 카드를 돕는다.'},
  kinich:{id:'kinich',name:'키니치',role:'모드 전환 연타',partner:'mualani',partnerName:'말라니',partners:['mualani','kachina'],partnerNames:{mualani:'말라니',kachina:'카치나'},color:'#58c98a',weakness:'침식',summary:'「추적」 모드의 연타로 추적흔을 쌓고 「분쇄」 모드에서 터뜨린다. 필살기 버튼이 모드 전환이다.'},
  lyney:{id:'lyney',name:'리니',role:'드로우 보충',partner:'lynette',partnerName:'리넷',color:'#e2607c',weakness:'관측',summary:'카드를 빠르게 뽑는다. 손패 10장에 막히기 전에 버리는 마술로 푼다.'},
@@ -121,23 +121,26 @@ export const STRESS_PER_DAMAGE=.75;
 // v0.47: 전투원의 치명 확률은 모두 25%로 통일한다(나모 님 지시 11-29).
 export const HERO_CRIT=.25;
 export const HERO_STATS={lohen:{hp:420,atk:110,def:40,cr:.25,cd:1.5},durin:{hp:400,atk:95,def:50,cr:.25,cd:1.4},jahoda:{hp:380,atk:70,def:45,cr:.25,cd:1.2},illuga:{hp:560,atk:75,def:80,cr:.25,cd:1.2},kinich:{hp:430,atk:85,def:50,cr:.25,cd:1.3},lyney:{hp:380,atk:80,def:40,cr:.25,cd:1.4},cyno:{hp:400,atk:120,def:45,cr:.25,cd:2.0}};
+// v0.48 §1: 파티 전원 보호막이던 것의 공용 환산값 — 알베도 124%×3명 → 160%, 일루가 필살기 238%×3명 → 300%.
+export const ALBEDO_SHIELD=160,ILLUGA_ULT_SHIELD=300,ILLUGA_CARRY=.3;
 export const ATK_PER_POINT=1/9,SHIELD_PER_POINT=2/7,PARTY_SHIELD_SHARE=1/3,ENEMY_HP_SCALE=9,ENEMY_DAMAGE_SCALE=17;
 // v0.44: 카드·파트너 계수가 오른 만큼 적 체력을 올린다(훈련용 점액은 제외). 봇 원정의 클리어 실패 수를 v0.42에 맞춘 값.
 export const ENEMY_HP_TUNE=11/9;
 export function heroStats(id){return HERO_STATS[id]||{hp:400,atk:100,def:45,cr:.1,cd:1.4};}
 export function defMitigation(def){return 100/(100+Math.max(0,def||0));}
 export function attackPercent(points){return Math.round(points*100*ATK_PER_POINT);}
-export function shieldPercent(points,party=false){return Math.round(points*100*SHIELD_PER_POINT*(party?PARTY_SHIELD_SHARE:1));}
+export function shieldPercent(points){return Math.round(points*100*SHIELD_PER_POINT);}
+function reflectOwner(s){return s.party.filter(id=>!s.heroes[id].retired&&s.heroes[id].buffs?.reflect).sort((a,b)=>s.heroes[b].buffs.reflect-s.heroes[a].buffs.reflect)[0]||null;}
 export function partyMaxHp(s){return s.party.filter(id=>!s.heroes[id]?.retired).reduce((n,id)=>n+heroStats(id).hp,0)||1;}
 function hpPts(s,n){return Math.round(n*s.maxHp/100);}
-function syncShield(s){s.shield=s.party.reduce((n,id)=>n+(s.heroes[id]?.shield||0),0);}
-function clearShields(s){for(const h of Object.values(s.heroes))h.shield=0;s.shield=0;}
-function addShield(s,source,pts,events,{party=false,label=''}={}){
- const ids=party?s.party.filter(id=>!s.heroes[id].retired):[source].filter(id=>s.party.includes(id)&&!s.heroes[id]?.retired);if(!ids.length||pts<=0)return 0;
- const each=Math.max(1,Math.round(pts*SHIELD_PER_POINT*heroStats(source).def*(party?PARTY_SHIELD_SHARE:1)));
- for(const id of ids)s.heroes[id].shield=(s.heroes[id].shield||0)+each;syncShield(s);
- emit(events,'shield',`${label||(HEROES[source]?.name||'')+' 보호막'} +${each}${party?' · 파티 전원':''}`,{hero:source,amount:each*ids.length,each,targets:ids});return each;
+// v0.48 §1: 보호막은 파티 공용 하나(s.shield). 누가 맞든 먼저 깎이고, 누구의 방어 카드든 여기에 더한다.
+function clearShields(s){s.shield=0;}
+function gainShield(s,source,amount,events,label='',wide=source==='illuga'){
+ if(!s.party.includes(source)||!(amount>0))return 0;amount=Math.max(1,Math.round(amount));s.shield=(s.shield||0)+amount;
+ emit(events,'shield',`${label||(HEROES[source]?.name||'')+' 보호막'} +${amount}`,{hero:source,amount,each:amount,targets:wide?s.party.filter(id=>!s.heroes[id].retired):[source]});
+ if(s.battle&&s.party.includes('cyno')&&!s.heroes.cyno.retired)verdictHook(s,'cynoShield',events);return amount;
 }
+function addShield(s,source,pts,events,{label=''}={}){return pts>0?gainShield(s,source,pts*SHIELD_PER_POINT*heroStats(source).def,events,label):0;}
 function refreshMaxHp(s){const next=partyMaxHp(s);if(next===s.maxHp)return;const d=next-s.maxHp;s.maxHp=next;s.hp=Math.max(0,Math.min(next,s.hp+Math.max(0,d)));}
 function spreadHeal(s,gain){const ids=s.party.filter(id=>(s.heroes[id]?.lost||0)>0),total=ids.reduce((n,id)=>n+s.heroes[id].lost,0);if(gain<=0||!total)return;for(const id of ids){const h=s.heroes[id];h.lost=Math.max(0,h.lost-Math.round(gain*h.lost/total));}}
 export const PART_NAMES={eyes:'눈',leftArm:'왼팔',rightArm:'오른팔',leftLeg:'왼다리',rightLeg:'오른다리'};
@@ -150,7 +153,7 @@ function random(s){s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;return s.rng/
 function choose(s,items){return items[Math.floor(random(s)*items.length)];}
 function shuffle(s,items){for(let i=items.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;}
 function reject(message){throw new Error(message);}
-function heroState(){return {level:1,xp:0,stress:0,shield:0,lost:0,scar:0,breakdown:null,body:Object.fromEntries(PARTS.map(p=>[p,0])),retired:false,acquired:[],removedCards:[],upgrades:{},sparks:{},equipment:{weapon:null,accessory:null},buffs:{}};}
+function heroState(){return {level:1,xp:0,stress:0,lost:0,scar:0,breakdown:null,body:Object.fromEntries(PARTS.map(p=>[p,0])),retired:false,acquired:[],removedCards:[],upgrades:{},sparks:{},equipment:{weapon:null,accessory:null},buffs:{}};}
 export function createGame(seed=20261115,{tutorial=true}={}){
  const s={version:3,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
  normalizeSave(s);s.checkpoint=snapshot(s);return s;
@@ -187,7 +190,7 @@ function normalizeSave(s){
  // v0.36: party HP is the sum of the deployed heroes' HP; older saves used a flat 100 pool and 1/12-scale enemies.
  for(const id of Object.keys(HEROES))if(s.heroes&&!s.heroes[id])s.heroes[id]=heroState();
  // v0.36 stage 4: the card lists were rebuilt. Unknown keys from older saves are dropped.
- for(const [id,h] of Object.entries(s.heroes||{})){h.shield??=0;h.lost??=0;h.scar??=0;h.legacyLoadout=false;if(Array.isArray(h.acquired))h.acquired=h.acquired.filter(k=>CARDS[k]&&!CARDS[k].generated&&!CARDS[k].combined);for(const f of ['upgrades','sparks'])for(const k of Object.keys(h[f]||{}))if(!V2_BRANCHES[k])delete h[f][k];}
+ for(const [id,h] of Object.entries(s.heroes||{})){delete h.shield;h.lost??=0;h.scar??=0;h.legacyLoadout=false;if(Array.isArray(h.acquired))h.acquired=h.acquired.filter(k=>CARDS[k]&&!CARDS[k].generated&&!CARDS[k].combined);for(const f of ['upgrades','sparks'])for(const k of Object.keys(h[f]||{}))if(!V2_BRANCHES[k])delete h[f][k];}
  if(s.battle){for(const zone of ['hand','draw','discard','exhaust'])s.battle[zone]=(s.battle[zone]||[]).filter(c=>CARDS[c.key]);for(const id of s.party||[]){const h=s.heroes[id],all=['hand','draw','discard'].flatMap(z=>s.battle[z]).filter(c=>c.owner===id&&!c.gen&&!c.parts);if((h?.body?.eyes||0)>=2&&all.length&&!all.some(c=>c.blindMark))all.sort((x,y)=>uidHash(x.uid)-uidHash(y.uid))[0].blindMark=true;}s.battle.kmode??='chase';s.battle.tracks??=0;s.battle.modeLeft??=1;s.battle.persist??=[];}
  if(s.upgradeOffer?.candidates)s.upgradeOffer.candidates=s.upgradeOffer.candidates.filter(c=>V2_BRANCHES[c.key]);if(s.cardOffer?.candidates)s.cardOffer.candidates=s.cardOffer.candidates.filter(c=>CARDS[c.key]);
  for(const e of s.battle?.enemies||[]){if(e.crack==null){e.crack=Math.min(5,(e.vulnerable||0)*2);e.wither=0;}delete e.vulnerable;}
@@ -295,10 +298,10 @@ export function cardInfo(s,c){
  if(sparkId==='ember_cost')cost=Math.max(0,cost-1);
  if(sparkId==='ember_force'&&form.type==='attack')amount+=Math.floor(3*rate);
  if(sparkId==='ember_bastion'&&['guard','counter'].includes(form.type))amount+=Math.floor(4*rate);
- const partyGuard=c.owner==='illuga'&&form.type==='guard',text={tactic:'특수 지원.',attack:`${form.target==='all'?'전체 ':''}피해 ${attackPercent(amount)}%.`,guard:partyGuard?`방어력 기반 파티 전원 보호막 ${shieldPercent(amount,true)}%.`:`방어력 기반 본인 보호막 ${shieldPercent(amount)}%.`,counter:`방어력 기반 본인 보호막 ${shieldPercent(amount)}%.`,focus:`이번 턴 다음 ${HEROES[c.owner].name} 공격 피해 +${attackPercent(amount)}%.`,cover:`${effects.coverAll?'아군 전체':'선택한 동료'}가 다음에 받을 정신력 피해 ${amount} 감소.`,draw:`${amount}장 뽑${form.discard===0?'는다.':'고 1장을 골라 버린다.'}`,energy:`행동력 ${amount} 회복.`};
+ const partyGuard=c.owner==='illuga'&&form.type==='guard',text={tactic:'특수 지원.',attack:`${form.target==='all'?'전체 ':''}피해 ${attackPercent(amount)}%.`,guard:`방어력 기반 보호막 ${shieldPercent(amount)}%.`,counter:`방어력 기반 보호막 ${shieldPercent(amount)}%.`,focus:`이번 턴 다음 ${HEROES[c.owner].name} 공격 피해 +${attackPercent(amount)}%.`,cover:`${effects.coverAll?'아군 전체':'선택한 동료'}가 다음에 받을 정신력 피해 ${amount} 감소.`,draw:`${amount}장 뽑${form.discard===0?'는다.':'고 1장을 골라 버린다.'}`,energy:`행동력 ${amount} 회복.`};
  const described={...effects};delete described.extraPierce;const pressure=Math.floor((form.pierce||0)*rate)+(effects.extraPierce||0);let desc=(keywords.length?keywordLine(keywords)+'. ':'')+(text[form.type]||form.desc)+(pressure?` 장막 추가 압박 ${attackPercent(pressure)}%.`:'')+' '+effectDescription(described);
  if(sparkInfo)desc+=` ${sparkInfo.desc}`;desc=desc.replace(/\s{2,}/g,' ');
- const st=heroStats(c.owner),numbers=form.type==='attack'?{damage:Math.round(amount*st.atk*ATK_PER_POINT),crit:st.cr,critDamage:Math.round(amount*st.atk*ATK_PER_POINT*st.cd)}:['guard','counter'].includes(form.type)?{shield:Math.round(amount*SHIELD_PER_POINT*st.def*(partyGuard?PARTY_SHIELD_SHARE:1)),party:partyGuard}:null;
+ const st=heroStats(c.owner),numbers=form.type==='attack'?{damage:Math.round(amount*st.atk*ATK_PER_POINT),crit:st.cr,critDamage:Math.round(amount*st.atk*ATK_PER_POINT*st.cd)}:['guard','counter'].includes(form.type)?{shield:Math.round(amount*SHIELD_PER_POINT*st.def)}:null;
  const actual={...form,amount,numbers,keywords,cost:c.epiphany&&!blind?0:cost,baseCost:cost,epiphany:!!c.epiphany&&!blind,desc:desc.trim(),effects,upgraded:!!branch,branch,spark:sparkId,sparkName:sparkInfo?.name||null,effectiveKey,injuryRate:rate,blurred:isBlurred(s,c)};return blind?{...actual,name:'실명',desc:'??',displayCost:'?',upgraded:false,blind:true,target:'none',type:'blind',actual}:actual;
 }
 function makeEnemy(s,kind,index){const d=ENEMIES[kind],hp=Math.round(d.hp*depthScale(s).hp*ENEMY_HP_SCALE*(kind==='trainingSlime'?1:ENEMY_HP_TUNE))+Math.max(0,s.temporal)*3*ENEMY_HP_SCALE,realm=s.battle?.realm||s.pendingRealm||'abyss',look=kind==='cherubim'?RAID_LOOK:pickLook(kind,realm,index+(s.node||0));return {id:`${kind}-${index}`,kind,look,name:ENEMY_LOOKS[look]?.name||d.name,hp,maxHp:hp,def:d.def??(d.boss?25:10),ward:s.mode==='raid'?(d.ward||0)*ENEMY_HP_SCALE:0,hitWard:s.mode==='raid'?d.hits||0:0,turn:0,stun:0,crack:0,wither:0,observed:null,observedCount:0,echo:false,intent:null,hitBy:{},dmgBy:{},mimic:null};}
@@ -423,7 +426,7 @@ function injury(s,id,part,events,extra={}){
  if(h.body[part]>=3)return;h.body[part]=Math.min(3,h.body[part]+1);emit(events,'injury',`${HEROES[id].name} · ${PART_NAMES[part]} ${BODY_STAGES[h.body[part]]}`,{hero:id,part,stage:h.body[part],...extra});
  if(part==='eyes'&&h.body.eyes>=2&&s.battle&&s.phase==='battle')markBlind(s,id);
  if(h.body[part]>=2)for(const ally of active(s))if(ally!==id)stress(s,ally,4,events);
- if(Object.values(h.body).filter(x=>x>=3).length>=2){h.retired=true;{const full=heroStats(id).hp;s.hp=Math.max(0,s.hp-Math.max(0,full-(h.lost||0)));s.maxHp=Math.max(1,s.maxHp-full);h.shield=0;syncShield(s);}emit(events,'retire',`${HEROES[id].name} · 전투 이탈. 거점에서 회복하면 복귀합니다. 파트너 지원은 유지됩니다.`,{hero:id});if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])s.battle[zone]=s.battle[zone].filter(c=>c.owner!==id);for(const ally of active(s))stress(s,ally,10,events);}
+ if(Object.values(h.body).filter(x=>x>=3).length>=2){h.retired=true;{const full=heroStats(id).hp;s.hp=Math.max(0,s.hp-Math.max(0,full-(h.lost||0)));s.maxHp=Math.max(1,s.maxHp-full);}emit(events,'retire',`${HEROES[id].name} · 전투 이탈. 거점에서 회복하면 복귀합니다. 파트너 지원은 유지됩니다.`,{hero:id});if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])s.battle[zone]=s.battle[zone].filter(c=>c.owner!==id);for(const ally of active(s))stress(s,ally,10,events);}
  if(!active(s).length)defeat(s,events);
 }
 function raidSavesLeft(s){const used=new Set(s.collection.raid.used||[]);return Object.values(s.collection.saveData||{}).flat().filter(e=>!used.has(e.id)).length;}
@@ -462,7 +465,7 @@ export function defaultFormation(s){
  return formationError(s,pick)?['lohen','durin','illuga']:pick;
 }
 function deploy(s,party){
- s.party=[...party].sort((a,b)=>(b==='lohen')-(a==='lohen'));for(const id of Object.keys(s.heroes)){s.heroes[id].lost=0;s.heroes[id].scar=0;s.heroes[id].shield=0;}
+ s.party=[...party].sort((a,b)=>(b==='lohen')-(a==='lohen'));for(const id of Object.keys(s.heroes)){s.heroes[id].lost=0;s.heroes[id].scar=0;}
  s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.hpScaled=true;s.shield=0;s.collection.unlocked=Object.keys(HEROES);s.collection.lastParty=[...s.party];s.checkpoint=snapshot(s);
 }
 // The two opening fights were sized for one and two heroes; a full party meets a first-tier patrol instead.
@@ -572,7 +575,7 @@ function play(s,a,events){
  }else if(info.v2){playV2(s,c,info,target,a,events);
  }else{
   if(info.type==='attack'){
-   const targets=info.target==='all'?[...livingEnemies(s)]:[target];let amount=info.amount+Math.floor(Math.min(info.effects?.shieldDamageCap||0,Math.floor((h.shield||0)*(info.effects?.shieldDamage||0)/(heroStats(c.owner).atk*ATK_PER_POINT)))*info.injuryRate)+attackBonus(s,c.owner)+(h.buffs.focus||0)+(h.buffs.flins||0)+(h.buffs.awaken||0)-Math.min(3,b.morale||0);delete h.buffs.awaken;
+   const targets=info.target==='all'?[...livingEnemies(s)]:[target];let amount=info.amount+Math.floor(Math.min(info.effects?.shieldDamageCap||0,Math.floor((s.shield||0)*(info.effects?.shieldDamage||0)/(heroStats(c.owner).atk*ATK_PER_POINT)))*info.injuryRate)+attackBonus(s,c.owner)+(h.buffs.focus||0)+(h.buffs.flins||0)+(h.buffs.awaken||0)-Math.min(3,b.morale||0);delete h.buffs.awaken;
    const totalPierce=Math.floor((info.pierce||0)*(info.injuryRate||1))+(info.effects?.extraPierce||0)+(h.buffs.nextPierce||0);
    for(const e of targets){damageEnemy(s,e,Math.max(1,amount),c.owner,events,totalPierce);if(info.effects?.crack&&e.hp>0)addCrack(e,info.effects.crack,events);}
    delete h.buffs.nextPierce;delete b.nextAttackDiscount;
@@ -580,7 +583,7 @@ function play(s,a,events){
    delete h.buffs.focus;delete h.buffs.flins;h.buffs.firstAttack=false;
    if(c.owner==='durin'&&h.level>=3&&info.cost>=2)h.buffs.discount=true;else if(c.owner==='durin'&&h.buffs.discount)delete h.buffs.discount;
   }
-  if(info.type==='guard'||info.type==='counter'){let amount=info.amount+Math.floor((h.level-1)*info.injuryRate)+(h.buffs.awaken||0);delete h.buffs.awaken;addShield(s,c.owner,amount,events,{party:c.owner==='illuga'&&info.type==='guard'});}
+  if(info.type==='guard'||info.type==='counter'){let amount=info.amount+Math.floor((h.level-1)*info.injuryRate)+(h.buffs.awaken||0);delete h.buffs.awaken;addShield(s,c.owner,amount,events);}
   if(info.type==='focus')h.buffs.focus=(h.buffs.focus||0)+info.amount;
   if(info.type==='cover'){for(const id of info.effects?.coverAll?active(s):[a.target]){s.heroes[id].buffs.cover=info.amount;if(s.party.includes('illuga'))s.heroes[id].stress=Math.max(0,s.heroes[id].stress-2);emit(events,'cover',`${HEROES[id].name}을 엄호합니다.`,{hero:id});}}
   if(info.type==='energy')b.ap=Math.min(6,b.ap+info.amount);
@@ -607,7 +610,7 @@ function applyCardExtras(s,c,info,events){
  const b=s.battle,h=s.heroes[c.owner],e=info.effects||{},key=info.effectiveKey||c.key,turnKey=c.owner+':'+key;
  b.effectUsed??={};b.generatedUsed??={};b.rewardUsed??={};
  const proc=!b.effectUsed[turnKey],killed=events.some(x=>x.type==='kill');
- if(e.shield)addShield(s,c.owner,e.shield,events,{party:c.owner==='illuga'});
+ if(e.shield)addShield(s,c.owner,e.shield,events);
  if(e.focus)h.buffs.focus=(h.buffs.focus||0)+e.focus;if(e.nextPierce)h.buffs.nextPierce=e.nextPierce;
  if(e.reflect){h.buffs.reflect=Math.max(h.buffs.reflect||0,e.reflect);h.buffs.reflectBy=c.owner;emit(events,'reflectReady',`${HEROES[c.owner].name} · 되비춤 준비`,{hero:c.owner});}
  if(e.heal&&proc){b.effectUsed[turnKey]=true;const n=Math.min(hpPts(s,e.heal),s.maxHp-s.hp);s.hp+=n;emit(events,'cardHeal',`공용 체력 +${n}`,{hero:c.owner,amount:n});}
@@ -639,8 +642,8 @@ function dmgInc(s,id,info){const h=s.heroes[id],b=s.battle,item=EQUIPMENT[h.equi
 function kinichMode(b,m){return !!b&&(b.bothModes||(b.kmode||'chase')===m);}
 function addTracks(s,n,events){const b=s.battle,before=b.tracks||0;b.tracks=Math.max(0,Math.min(10,before+n));if(b.tracks!==before)emit(events,'track',`추적흔 ${b.tracks}`,{hero:'kinich',amount:b.tracks});}
 function lastTarget(s){const live=livingEnemies(s);return live.find(e=>e.id===s.battle.lastTarget)||live[0]||null;}
-export const FLINS_SHIELD=1.12,FLINS_GLOW=15;
-function giveShield(s,owner,ids,pct,events,label='',basis='def'){ids=ids.filter(id=>s.party.includes(id)&&!s.heroes[id].retired);if(!ids.length||pct<=0)return 0;const st=heroStats(owner),each=Math.max(1,Math.round((basis==='atk'?st.atk:st.def)*pct/100*(owner==='illuga'?FLINS_SHIELD:1)));for(const id of ids)s.heroes[id].shield=(s.heroes[id].shield||0)+each;syncShield(s);emit(events,'shield',`${label||(HEROES[owner]?.name||'')+' 보호막'} +${each}${ids.length>1?' · 파티 전원':''}`,{hero:owner,amount:each*ids.length,each,targets:ids});if(ids.includes('cyno'))verdictHook(s,'cynoShield',events);return each;}
+export const FLINS_SHIELD=1.12,FLINS_GLOW=30; // v0.48: 공용 보호막이 남아 있으면 적 전체 30% (턴당 1회)
+function giveShield(s,owner,pct,events,label='',basis='def',wide){if(pct<=0)return 0;const st=heroStats(owner);return gainShield(s,owner,(basis==='atk'?st.atk:st.def)*pct/100*(owner==='illuga'?FLINS_SHIELD:1),events,label,wide);}
 function gainAp(s,owner,n,events){const b=s.battle;if(n>0){b.ap=Math.min(6,b.ap+n);b.apRestored=true;emit(events,'resource',`행동력 +${n}`,{hero:owner,amount:n});verdictHook(s,'apGain',events);if(owner==='jahoda'&&active(s).includes('jahoda')){const e=[...livingEnemies(s)].sort((x,y)=>y.hp-x.hp)[0];if(e)addCrack(e,1,events);b.neferCr=Math.min(3,(b.neferCr||0)+1);b.apGained=(b.apGained||0)+n;if(b.apGained>=2&&!b.neferEdge){b.neferEdge=true;emit(events,'partnerBuff','네페르 · 이번 턴 아군 공격 카드 피해 +20%',{hero:'jahoda'});}}}else b.ap=Math.max(0,b.ap+n);}
 function drawN(s,n,events,owner=null){const b=s.battle,before=new Set(b.hand.map(c=>c.uid));if(n>0)draw(s,n,events);const drawn=b.hand.filter(c=>!before.has(c.uid));b.drawnThisTurn=(b.drawnThisTurn||0)+drawn.length;if(owner==='lyney'&&drawn.length&&active(s).includes('lyney'))b.nyx=Math.min(3,(b.nyx||0)+1);if(drawn.length)verdictHook(s,'abilityDraw',events);return drawn;}
 function createCard(s,owner,key,events,o={}){const b=s.battle;if(!CARDS[key])return null;if(o.to!=='draw'&&!o.force&&b.hand.length>=HAND_LIMIT)return null;
@@ -736,9 +739,9 @@ function runOps(s,ctx,ops,events){
     let hits=o.hits||1;
     if(o.multi){hits+=(b.bonusHits||0)+(b.multiPlus||0);b.bonusHits=0;if(ctx.owner==='kinich'&&kinichMode(b,'chase')&&(b.mualaniUsed||0)<2){hits++;b.mualaniUsed=(b.mualaniUsed||0)+1;}}
     const opts={inc:ctx.followUp?levelInc(h):dmgInc(s,ctx.owner,info)};
-    if(o.ifShield&&(h.shield||0)>0)opts.inc+=o.ifShield/100;
+    if(o.ifShield&&(s.shield||0)>0)opts.inc+=o.ifShield/100;
     if(o.basis==='def')opts.stat='def';
-    if(o.basis==='shield'){const sh=h.shield||0;opts.base=sh;h.shield=Math.round(sh*(o.keepShield||0));syncShield(s);}
+    if(o.basis==='shield'){const sh=s.shield||0;opts.base=sh;s.shield=Math.round(sh*(o.keepShield||0));}
     else if(h.buffs?.atkBonus)opts.atkAdd=h.buffs.atkBonus;
     if(ctx.owner==='kinich'&&kinichMode(b,'crush')){opts.defMul=.7;opts.wardMul=2;}
     if(o.pierceWard)opts.pierceWard=true;if(o.verdictWhole)opts.verdict=true;
@@ -755,8 +758,8 @@ function runOps(s,ctx,ops,events){
     break;}
    case 'shield':{
     let pct=o.pct+(o.retainPct&&c.retained?o.retainPct:0)+(o.perHand?o.perHand*b.hand.length:0);pct*=(ctx.rate||1)*(1+levelInc(h)+(h.buffs.awaken?.3:0)+(info?.spark==='ember_bastion'?.5:0));
-    const ids=o.who==='party'?active(s):[ctx.owner];giveShield(s,ctx.owner,ids,pct,events,'',o.basis);
-    if(o.scarDouble){const top=[...active(s)].sort((x,y)=>(s.heroes[y].scar||0)-(s.heroes[x].scar||0))[0];if(top&&(s.heroes[top].scar||0)>0)giveShield(s,ctx.owner,[top],pct,events,'상흔이 깊은 동료 보호막');}
+    if(o.scarPct&&active(s).some(id=>(s.heroes[id].scar||0)>0))pct*=1+o.scarPct/100;
+    giveShield(s,ctx.owner,pct,events,'',o.basis);
     break;}
    case 'create':{
     if(o.battleCap){b.createCount??={};if((b.createCount[key]||0)>=o.battleCap)break;b.createCount[key]=(b.createCount[key]||0)+1;}
@@ -791,8 +794,8 @@ function runOps(s,ctx,ops,events){
    case 'bigNext':b.bigNext=o.pct;break;
    case 'persist':{if(!(b.persist??=[]).some(p=>p.owner===ctx.owner&&p.key===key))b.persist.push({owner:ctx.owner,key,name:CARDS[key]?.name||'',ops:o.ops||null,lock:o.lock||null,watch:o.watch||null});const at=b.discard.indexOf(c);if(at>=0){b.discard.splice(at,1);b.exhaust.push(c);}emit(events,'persist',`${CARDS[key]?.name||'카드'} · 지속 효과`,{hero:ctx.owner});break;}
    case 'reflect':h.buffs.reflect=Math.max(h.buffs.reflect||0,Math.round(o.pct*(ctx.rate||1)*PT*100)/100);h.buffs.reflectBy=ctx.owner;if(o.aoe)h.buffs.reflectAoe=true;if(o.ap)h.buffs.reflectAp=o.ap;if(ctx.owner==='illuga')b.flinsEdge=true;emit(events,'reflectReady',`${HEROES[ctx.owner].name} · 되비춤 준비`,{hero:ctx.owner});break;
-   case 'cover':{for(const id of o.all?active(s):[ctx.ally].filter(x=>s.party.includes(x))){const t=s.heroes[id];t.buffs.cover=o.stress;if(o.shieldPct)giveShield(s,ctx.owner,[id],o.shieldPct*(ctx.rate||1),events);if(o.buff)t.buffs.nextPct=(t.buffs.nextPct||0)+o.buff;emit(events,'cover',`${HEROES[id].name}에게 길잡이 불빛`,{hero:id});}break;}
-   case 'heal':{const want=Math.round(hpPts(s,o.pct)*(ctx.rate||1)),n=Math.min(want,s.maxHp-s.hp);s.hp+=n;for(const id of o.scarAll?active(s):[ctx.owner])s.heroes[id].scar=Math.max(0,(s.heroes[id].scar||0)-want);emit(events,'cardHeal',`공용 체력 +${n}`,{hero:ctx.owner,amount:n});if(o.overShield&&want>n){h.shield=(h.shield||0)+(want-n);syncShield(s);emit(events,'shield',`넘친 온기 · 보호막 +${want-n}`,{hero:ctx.owner,amount:want-n,each:want-n,targets:[ctx.owner]});}break;}
+   case 'cover':{if(o.shieldPct)giveShield(s,ctx.owner,o.shieldPct*(ctx.rate||1),events);for(const id of o.all?active(s):[ctx.ally].filter(x=>s.party.includes(x))){const t=s.heroes[id];t.buffs.cover=o.stress;if(o.buff)t.buffs.nextPct=(t.buffs.nextPct||0)+o.buff;emit(events,'cover',`${HEROES[id].name}에게 길잡이 불빛`,{hero:id});}break;}
+   case 'heal':{const want=Math.round(hpPts(s,o.pct)*(ctx.rate||1)),n=Math.min(want,s.maxHp-s.hp);s.hp+=n;for(const id of o.scarAll?active(s):[ctx.owner])s.heroes[id].scar=Math.max(0,(s.heroes[id].scar||0)-want);emit(events,'cardHeal',`공용 체력 +${n}`,{hero:ctx.owner,amount:n});if(o.overShield&&want>n)gainShield(s,ctx.owner,want-n,events,'넘친 온기 · 보호막');break;}
    case 'stressImmune':b.stressImmune=true;break;
    case 'track':addTracks(s,o.n,events);break;
    case 'modeExtra':b.modeLeft=(b.modeLeft??1)+(o.n||1);break;
@@ -865,12 +868,12 @@ function support(s,a,events){
  const e=livingEnemies(s).find(x=>x.id===a.target),partner=id==='kinich'?(b.kmode==='crush'?'kachina':'mualani'):HEROES[id].partner;if((['illuga','jahoda','cyno'].includes(id)||partner==='kachina')&&!e)reject('지원 공격의 대상을 선택하세요.');
  pushUndo(s);s.support-=2;b.supportUsed=true;if(s.tutorial?.active&&s.tutorial.step==='partner-use')s.tutorial.step='free';emit(events,'support',`${HEROES[id].partnerNames?.[partner]||HEROES[id].partnerName}의 지원`,{hero:id,partner});const cutin=`support-${partner}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
  if(id==='lohen'){const enemies=[...livingEnemies(s)];for(const x of enemies)damageEnemy(s,x,enemies.length===1?24:16,id,events,enemies.length===1?6:0);if(livingEnemies(s).length){drawN(s,1,events);b.frostBoost=(b.frostBoost||0)+30;}}
- if(id==='durin'){addShield(s,id,13,events,{party:true,label:'알베도의 보호막'});const mine=c=>c.owner==='durin'&&cardInfo(s,c)?.type==='attack',got=drawWhere(s,mine,events);if(got&&cardInfo(s,got).cost===0)drawWhere(s,mine,events);}
- if(id==='illuga'){damageEnemy(s,e,20,id,events);s.heroes.illuga.buffs.flins=7;giveShield(s,id,[id],100/FLINS_SHIELD,events,'플린스 · 보호막');}
+ if(id==='durin'){giveShield(s,id,ALBEDO_SHIELD,events,'알베도의 보호막','def',true);const mine=c=>c.owner==='durin'&&cardInfo(s,c)?.type==='attack',got=drawWhere(s,mine,events);if(got&&cardInfo(s,got).cost===0)drawWhere(s,mine,events);}
+ if(id==='illuga'){damageEnemy(s,e,20,id,events);s.heroes.illuga.buffs.flins=7;giveShield(s,id,100/FLINS_SHIELD,events,'플린스 · 보호막');}
  if(id==='jahoda'){damageEnemy(s,e,17,id,events);if(e.hp>0)addCrack(e,2,events);if(livingEnemies(s).length){drawN(s,2,events);b.neferFog=10*Math.min(5,b.hand.filter(c=>c.owner==='jahoda').length);if(b.neferFog)emit(events,'partnerBuff',`네페르 · 이번 턴 아군 공격 카드 피해 +${b.neferFog}%`,{hero:'jahoda'});}}
  if(partner==='mualani'){for(const x of [...livingEnemies(s)])damageEnemy(s,x,120*PT,id,events,0,{inc:levelInc(s.heroes[id])});addTracks(s,3,events);if(livingEnemies(s).length)createCard(s,'kinich','k_shot',events);}
  if(partner==='kachina'){if(e.ward||e.hitWard){e.ward=0;e.hitWard=0;e.stun=1;emit(events,'break',`${e.name}의 장막이 부서집니다.`,{enemy:e.id});}addCrack(e,2,events);b.basicFree=true;emit(events,'partnerBuff','카치나 · 이번 턴 기본 공격 카드 비용 0',{hero:'kinich'});}
- if(id==='lyney'){giveShield(s,id,[id],150,events,'리넷의 엄호 · 보호막');startDiscard(s,{owner:id},{n:3,optional:true,thenDrawEqual:true,extraDraw:1,drawAlways:true},events);}
+ if(id==='lyney'){giveShield(s,id,150,events,'리넷의 엄호 · 보호막');startDiscard(s,{owner:id},{n:3,optional:true,thenDrawEqual:true,extraDraw:1,drawAlways:true},events);}
  if(id==='cyno'){e.aim=true;b.aimGiven=true;emit(events,'aim',`타이나리 · ${e.name}에게 조준점`,{enemy:e.id,hero:id});for(let i=0;i<2&&e.hp>0;i++)damageEnemy(s,e,80*PT,id,events,0,{inc:levelInc(s.heroes[id]),crBonus:.3});b.tighnariTurns=2;}
  plans(s);checkVictory(s,events);
 }
@@ -887,7 +890,7 @@ function ultimate(s,a,events){
   let got=0;for(const pile of ['draw','discard']){const keep=[];for(const c of b[pile]){if(c.key==='l_frost'&&b.hand.length<HAND_LIMIT){bindBlind(s,c,true);b.hand.push(c);got++;emit(events,'createCard','서리 파편 · 손으로',{hero:'lohen',uid:c.uid});}else keep.push(c);}b[pile]=keep;}
   if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,600*PT,id,events,10);}
  if(id==='durin')for(const e of [...livingEnemies(s)])damageEnemy(s,e,22,id,events);
- if(id==='illuga'){addShield(s,id,25,events,{party:true,label:'일루가 필살기 · 보호막'});for(const ally of active(s)){const ah=s.heroes[ally];ah.buffs.reflect=Math.max(ah.buffs.reflect||0,12);ah.buffs.reflectBy='illuga';}emit(events,'reflectReady','파티 전원 · 되비춤 준비',{hero:id});}
+ if(id==='illuga'){giveShield(s,id,ILLUGA_ULT_SHIELD/FLINS_SHIELD,events,'일루가 필살기 · 보호막');for(const ally of active(s)){const ah=s.heroes[ally];ah.buffs.reflect=Math.max(ah.buffs.reflect||0,12);ah.buffs.reflectBy='illuga';}emit(events,'reflectReady','파티 전원 · 되비춤 준비',{hero:id});}
  if(id==='jahoda'){b.ap=Math.min(6,b.ap+2);draw(s,Math.max(0,2-[h.body.leftArm,h.body.rightArm].filter(n=>n===3).length),events);emit(events,'resource','행동력 +2 · 카드 드로우',{hero:id});}
  if(id==='lyney'){for(const e of [...livingEnemies(s)])damageEnemy(s,e,200*PT,id,events,0,{inc:levelInc(h)});if(s.phase==='battle')drawN(s,3,events);}
  if(id==='cyno'){const hp0=target.hp;damageEnemy(s,target,350*PT,id,events,0,{inc:levelInc(h),crBonus:target.aim?.3:0});if(s.phase==='battle'){b.verdictEcho=Math.round((hp0-target.hp)*.3);if(b.verdictEcho)emit(events,'verdictEcho',`다음 「심판」 · 추가 고정 피해 ${b.verdictEcho}`,{hero:'cyno',amount:b.verdictEcho});}}
@@ -902,9 +905,10 @@ function endTurn(s,events){
   if(s.phase!=='battle')break;const it=e.intent;if(e.hp<=0)continue;if(e.stun){e.stun--;e.turn++;continue;}
   if(it.restore&&e.echo){e.echo=false;e.hp=Math.ceil(e.maxHp*.35);emit(events,'echoRestore','잔향이 육체를 복원합니다.',{enemy:e.id});}
   emit(events,'enemyAction',`${e.name} · ${it.name}`,{enemy:e.id,hero:it.target,name:it.name,damage:it.damage||0,stress:it.stress||0});
-  const th=s.heroes[it.target],blocked=Math.min(th?.shield||0,it.damage||0);if(th)th.shield-=blocked;syncShield(s);const taken=Math.max(0,(it.damage||0)-blocked);s.hp=Math.max(0,s.hp-taken);if(th&&taken){th.lost=Math.min(heroStats(it.target).hp,(th.lost||0)+taken);th.scar=(th.scar||0)+taken;}
+  const th=s.heroes[it.target],blocked=Math.min(s.shield||0,it.damage||0);s.shield=(s.shield||0)-blocked;const taken=Math.max(0,(it.damage||0)-blocked);s.hp=Math.max(0,s.hp-taken);if(th&&taken){th.lost=Math.min(heroStats(it.target).hp,(th.lost||0)+taken);th.scar=(th.scar||0)+taken;}
   if(it.damage)emit(events,'enemyAttack',`${e.name} · ${it.name}: 피해 ${taken}`,{enemy:e.id,hero:it.target,amount:taken,blocked});
-  if(blocked>0&&taken===0&&th?.buffs?.reflect&&e.hp>0){emit(events,'reflect',`${HEROES[it.target].name} · 되비춤`,{hero:it.target,enemy:e.id});for(const x of th.buffs.reflectAoe?[...livingEnemies(s)]:[e])damageEnemy(s,x,th.buffs.reflect,th.buffs.reflectBy||it.target,events,0,{stat:'def'});if(th.buffs.reflectAp&&!b.reflectApUsed){b.reflectApUsed=true;b.apNext=(b.apNext||0)+th.buffs.reflectAp;}if(e.hp<=0)continue;}
+  // v0.48 §1-2: 되비춤은 누가 맞든 보호막으로 다 막으면 발동한다(준비한 전투원이 반격).
+  if(blocked>0&&taken===0&&e.hp>0){const rid=reflectOwner(s);if(rid){const rb=s.heroes[rid].buffs,by=rb.reflectBy||rid;emit(events,'reflect',`${HEROES[by].name} · 되비춤`,{hero:by,enemy:e.id});for(const x of rb.reflectAoe?[...livingEnemies(s)]:[e])damageEnemy(s,x,rb.reflect,by,events,0,{stat:'def'});if(rb.reflectAp&&!b.reflectApUsed){b.reflectApUsed=true;b.apNext=(b.apNext||0)+rb.reflectAp;}if(e.hp<=0)continue;}}
   b.hitStress??={};let mental=it.stress||0;if(taken>0&&(b.hitStress[it.target]||0)<HIT_STRESS_CAP){b.hitStress[it.target]=(b.hitStress[it.target]||0)+1;mental+=ENEMIES[e.kind]?.boss?HIT_STRESS.boss:isEliteFight(s)?HIT_STRESS.elite:HIT_STRESS.normal;}if(mental)stress(s,it.target,mental,events,it.mental?'정신공격':it.tag);
   if(it.corrosion)b.corrosion=Math.max(b.corrosion,it.corrosion);
   if(taken>0)scarCheck(s,it.target,events);
@@ -918,9 +922,9 @@ function endTurn(s,events){
  }
  if(s.phase!=='battle')return;if(s.tutorial?.active&&s.tutorial.step==='end-turn')s.tutorial.step='refill';
  if(b.corrosion){const cor=hpPts(s,2);s.hp=Math.max(0,s.hp-cor);b.corrosion--;emit(events,'corrosion',`침식 · 공용 체력 -${cor}`,{amount:cor});if(s.hp<=0){defeat(s,events);return;}}
- {const il=s.heroes.illuga,lit=active(s).includes('illuga')&&!il.breakdown?active(s).filter(id=>(s.heroes[id].shield||0)>0).length:0;
-  if(lit&&livingEnemies(s).length){emit(events,'assist',`플린스 · 등불의 여운 (보호막 ${lit}명)`,{hero:'illuga'});for(const e of [...livingEnemies(s)])damageEnemy(s,e,FLINS_GLOW*lit*PT,'illuga',events,0,{stat:'def',inc:levelInc(il)});checkVictory(s,events);if(s.phase!=='battle')return;}}
- {const il=s.heroes.illuga;if(il){const carry=active(s).includes('illuga')?Math.round((il.shield||0)*.3):0;if(carry)il.buffs.atkBonus=carry;else delete il.buffs.atkBonus;}}
+ {const il=s.heroes.illuga,lit=active(s).includes('illuga')&&!il.breakdown&&(s.shield||0)>0;
+  if(lit&&livingEnemies(s).length){emit(events,'assist','플린스 · 등불의 여운',{hero:'illuga'});for(const e of [...livingEnemies(s)])damageEnemy(s,e,FLINS_GLOW*PT,'illuga',events,0,{stat:'def',inc:levelInc(il)});checkVictory(s,events);if(s.phase!=='battle')return;}}
+ {const il=s.heroes.illuga;if(il){const carry=active(s).includes('illuga')?Math.round((s.shield||0)*ILLUGA_CARRY):0;if(carry)il.buffs.atkBonus=carry;else delete il.buffs.atkBonus;}}
  clearShields(s);for(const id of s.party){const h=s.heroes[id];if(h.buffs.focus)delete h.buffs.focus;delete h.buffs.counterReady;delete h.buffs.reflect;delete h.buffs.reflectBy;delete h.buffs.reflectAoe;delete h.buffs.reflectAp;delete h.buffs.nextPierce;delete h.buffs.nextPct;}
  for(const e of livingEnemies(s))if(e.crack)e.crack--;
  {const keep=[];for(const c of b.hand.splice(0)){const kw=cardInfo(s,c)?.keywords||[];
@@ -1284,7 +1288,7 @@ function perform(s,a,events){
  }
 }
 export function act(state,action){
- const draft=clone(state),events=[];try{const hp0=draft.hp,max0=draft.maxHp;perform(draft,action,events);refreshMaxHp(draft);if(!['restart','undo','retry'].includes(action.type))spreadHeal(draft,draft.hp-hp0-Math.max(0,draft.maxHp-max0));syncShield(draft);}catch(e){return {ok:false,error:e.message,events:[]};}
+ const draft=clone(state),events=[];try{const hp0=draft.hp,max0=draft.maxHp;perform(draft,action,events);refreshMaxHp(draft);if(!['restart','undo','retry'].includes(action.type))spreadHeal(draft,draft.hp-hp0-Math.max(0,draft.maxHp-max0));}catch(e){return {ok:false,error:e.message,events:[]};}
  draft.history=[...(draft.history||[]),...events.filter(e=>!['draw','shuffle','enemyAction'].includes(e.type)&&!(e.type==='discard'&&action.type==='endTurn')).map(e=>e.text)].slice(-60);for(const k of Object.keys(state))delete state[k];Object.assign(state,draft);return {ok:true,error:null,events};
 }
 export function applyStress(state,hero,amount,tag=''){const events=[];stress(state,hero,amount,events,tag);return events;}

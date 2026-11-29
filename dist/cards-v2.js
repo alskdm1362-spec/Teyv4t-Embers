@@ -28,11 +28,11 @@ add(card('lohen','l_strike','정확한 일격',1,'attack','enemy',1,'피해 100%
  C:br('정확한 일격 · 변형','피해 65% × 2회.',{ops:[D(65,{hits:2})]}),
  D:br('정확한 일격 · 빌드','피해 100%. 버려질 때: 서리 파편 1장 생성.',{onDiscard:[FROST(1)]}),
 });
-add(card('lohen','l_guard','방어 태세',1,'guard','none',4,'공격력 기반 본인 보호막 100%.',[SH(100,{basis:'atk'})]),{
- A:br('방어 태세 · 안정','공격력 기반 본인 보호막 130%.',{ops:[SH(130,{basis:'atk'})]}),
- B:br('방어 태세 · 자원','공격력 기반 본인 보호막 100%.',{cost:0,keywords:['exhaust']}),
- C:br('방어 태세 · 변형','공격력 기반 본인 보호막 75%. 서리 파편 1장 생성.',{ops:[SH(75,{basis:'atk'}),FROST(1)]}),
- D:br('방어 태세 · 빌드','공격력 기반 본인 보호막 100%. 보존: 보호막 +50%.',{keywords:['retain'],ops:[SH(100,{basis:'atk',retainPct:50})]}),
+add(card('lohen','l_guard','방어 태세',1,'guard','none',4,'공격력 기반 보호막 60%.',[SH(60,{basis:'atk'})]),{
+ A:br('방어 태세 · 안정','공격력 기반 보호막 80%.',{ops:[SH(80,{basis:'atk'})]}),
+ B:br('방어 태세 · 자원','공격력 기반 보호막 60%.',{cost:0,keywords:['exhaust']}),
+ C:br('방어 태세 · 변형','공격력 기반 보호막 45%. 서리 파편 1장 생성.',{ops:[SH(45,{basis:'atk'}),FROST(1)]}),
+ D:br('방어 태세 · 빌드','공격력 기반 보호막 60%. 보존: 보호막 +30%.',{keywords:['retain'],ops:[SH(60,{basis:'atk',retainPct:30})]}),
 });
 add(card('lohen','l_pierce','서릿발 관통',1,'attack','enemy',3,'피해 140%. 서리 파편 1장 생성.',[D(140),FROST(1)]),{
  A:br('서릿발 관통 · 안정','피해 180%. 서리 파편 1장 생성.',{ops:[D(180),FROST(1)]}),
@@ -79,11 +79,11 @@ add(card('durin','d_strike','용의 발톱',1,'attack','enemy',1,'피해 100%.',
  C:br('용의 발톱 · 변형','전체 피해 60%.',{target:'all',ops:[ALL(60)]}),
  D:br('용의 발톱 · 빌드','피해 100%. 균열 대상이면 피해 +60%.',{ops:[D(100,{ifCrack:60})]}),
 });
-add(card('durin','d_guard','비늘의 수호',1,'guard','none',4,'공격력 기반 본인 보호막 100%.',[SH(100,{basis:'atk'})]),{
- A:br('비늘의 수호 · 안정','공격력 기반 본인 보호막 130%.',{ops:[SH(130,{basis:'atk'})]}),
- B:br('비늘의 수호 · 자원','공격력 기반 본인 보호막 100%. 다음 카드 비용 -1.',{ops:[SH(100,{basis:'atk'}),op('costNext',{n:1,count:1})]}),
- C:br('비늘의 수호 · 변형','공격력 기반 본인 보호막 100%.',{cost:0,keywords:['exhaust']}),
- D:br('비늘의 수호 · 빌드','공격력 기반 본인 보호막 100%. 이번 턴 협공 확률 +25%.',{ops:[SH(100,{basis:'atk'}),op('assistBoost',{chance:.25})]}),
+add(card('durin','d_guard','비늘의 수호',1,'guard','none',4,'공격력 기반 보호막 60%.',[SH(60,{basis:'atk'})]),{
+ A:br('비늘의 수호 · 안정','공격력 기반 보호막 80%.',{ops:[SH(80,{basis:'atk'})]}),
+ B:br('비늘의 수호 · 자원','공격력 기반 보호막 60%. 다음 카드 비용 -1.',{ops:[SH(60,{basis:'atk'}),op('costNext',{n:1,count:1})]}),
+ C:br('비늘의 수호 · 변형','공격력 기반 보호막 60%.',{cost:0,keywords:['exhaust']}),
+ D:br('비늘의 수호 · 빌드','공격력 기반 보호막 60%. 이번 턴 협공 확률 +25%.',{ops:[SH(60,{basis:'atk'}),op('assistBoost',{chance:.25})]}),
 });
 add(card('durin','d_wave','흑염의 날개',1,'attack','all',3,'전체 피해 60%. 뽑을 카드 더미에 「타다 남은 불티」 1장을 섞어 넣는다.',[ALL(60),op('create',{card:'d_resonance',n:1,to:'draw'})]),{
  A:br('흑염의 날개 · 안정','전체 피해 80%. 뽑을 카드 더미에 「타다 남은 불티」 1장을 섞어 넣는다.',{ops:[ALL(80),op('create',{card:'d_resonance',n:1,to:'draw'})]}),
@@ -136,11 +136,11 @@ add(card('jahoda','j_wind','태엽 감기',0,'skill','none',3,'행동력 +1.',[o
  C:br('태엽 감기 · 변형','행동력 +1.',{keywords:['opening','exhaust']}),
  D:br('태엽 감기 · 빌드','행동력 +2. 다음 턴 행동력 -1.',{ops:[op('ap',{n:2}),op('apNext',{n:-1})]}),
 });
-add(card('jahoda','j_cache','은닉 보급품',1,'guard','none',6,'방어력 기반 본인 보호막 150%. 손패에 「여분의 태엽」 생성 (전투당 2회).',[SH(150),op('create',{card:'j_spring',n:1,battleCap:2})]),{
- A:br('은닉 보급품 · 안정','방어력 기반 본인 보호막 200%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(200),op('create',{card:'j_spring',n:1,battleCap:2})]}),
- B:br('은닉 보급품 · 자원','방어력 기반 본인 보호막 150%. 「여분의 태엽」 생성 (전투당 3회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:3})]}),
- C:br('은닉 보급품 · 변형','방어력 기반 본인 보호막 150%. 보존이 붙은 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:2,retain:true})]}),
- D:br('은닉 보급품 · 빌드','방어력 기반 본인 보호막 150%, 손패 1장당 +20%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150,{perHand:20}),op('create',{card:'j_spring',n:1,battleCap:2})]}),
+add(card('jahoda','j_cache','은닉 보급품',1,'guard','none',6,'방어력 기반 보호막 150%. 손패에 「여분의 태엽」 생성 (전투당 2회).',[SH(150),op('create',{card:'j_spring',n:1,battleCap:2})]),{
+ A:br('은닉 보급품 · 안정','방어력 기반 보호막 200%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(200),op('create',{card:'j_spring',n:1,battleCap:2})]}),
+ B:br('은닉 보급품 · 자원','방어력 기반 보호막 150%. 「여분의 태엽」 생성 (전투당 3회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:3})]}),
+ C:br('은닉 보급품 · 변형','방어력 기반 보호막 150%. 보존이 붙은 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:2,retain:true})]}),
+ D:br('은닉 보급품 · 빌드','방어력 기반 보호막 150%, 손패 1장당 +20%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150,{perHand:20}),op('create',{card:'j_spring',n:1,battleCap:2})]}),
 });
 add(card('jahoda','j_energy','행동 지원',1,'skill','none',5,'행동력 +2.',[op('ap',{n:2})],{keywords:['initiative','exhaust']}),{
  A:br('행동 지원 · 안정','행동력 +3.',{ops:[op('ap',{n:3})]}),
@@ -167,26 +167,26 @@ add(card('jahoda','j_dart','독 묻은 다트',1,'attack','enemy',4,'피해 110%
  D:br('독 묻은 다트 · 빌드','피해 110%. 균열 2. 균열 5인 적에게 피해 2배.',{ops:[D(110,{crack:2,crackMaxDouble:true})]}),
 });
 
-/* ---------------- 일루가 — 파티 보호막 · 등불 ---------------- */
+/* ---------------- 일루가 — 공용 보호막 · 등불 (v0.48: 행동력 1당 방어력 100%) ---------------- */
 add(card('illuga','i_strike','등불 휘두르기',1,'attack','enemy',3,'방어력 기반 피해 100%.',[D(100,{basis:'def'})]),{
  A:br('등불 휘두르기 · 안정','방어력 기반 피해 130%.',{ops:[D(130,{basis:'def'})]}),
- B:br('등불 휘두르기 · 자원','방어력 기반 피해 100%. 방어력 기반 본인 보호막 80%.',{ops:[D(100,{basis:'def'}),SH(80)]}),
+ B:br('등불 휘두르기 · 자원','방어력 기반 피해 100%. 방어력 기반 보호막 80%.',{ops:[D(100,{basis:'def'}),SH(80)]}),
  C:br('등불 휘두르기 · 변형','방어력 기반 전체 피해 60%.',{target:'all',ops:[ALL(60,{basis:'def'})]}),
- D:br('등불 휘두르기 · 빌드','방어력 기반 피해 100%. 본인 보호막이 있으면 피해 +60%.',{ops:[D(100,{basis:'def',ifShield:60})]}),
+ D:br('등불 휘두르기 · 빌드','방어력 기반 피해 100%. 보호막이 있으면 피해 +60%.',{ops:[D(100,{basis:'def',ifShield:60})]}),
 });
-add(card('illuga','i_guard','등불 밝히기',1,'guard','none',6,'방어력 기반 파티 전원 보호막 70%.',[SH(70,{who:'party'})]),{
- A:br('등불 밝히기 · 안정','방어력 기반 파티 전원 보호막 95%.',{ops:[SH(95,{who:'party'})]}),
- B:br('등불 밝히기 · 자원','방어력 기반 파티 전원 보호막 50%.',{cost:0,keywords:['exhaust'],ops:[SH(50,{who:'party'})]}),
- C:br('등불 밝히기 · 변형','방어력 기반 파티 전원 보호막 70%. 상흔이 가장 높은 동료는 2배.',{ops:[SH(70,{who:'party',scarDouble:true})]}),
- D:br('등불 밝히기 · 빌드','방어력 기반 파티 전원 보호막 70%, 손패 1장당 +8%.',{ops:[SH(70,{who:'party',perHand:8})]}),
+add(card('illuga','i_guard','등불 밝히기',1,'guard','none',6,'방어력 기반 보호막 100%.',[SH(100)]),{
+ A:br('등불 밝히기 · 안정','방어력 기반 보호막 135%.',{ops:[SH(135)]}),
+ B:br('등불 밝히기 · 자원','방어력 기반 보호막 70%.',{cost:0,keywords:['exhaust'],ops:[SH(70)]}),
+ C:br('등불 밝히기 · 변형','방어력 기반 보호막 100%. 상흔이 있는 아군이 있으면 +40%.',{ops:[SH(100,{scarPct:40})]}),
+ D:br('등불 밝히기 · 빌드','방어력 기반 보호막 100%, 손패 1장당 +12%.',{ops:[SH(100,{perHand:12})]}),
 });
-add(card('illuga','i_counter','되비추는 빛',2,'guard','none',4,'방어력 기반 본인 보호막 200%. 되비춤(방어력 기반 피해 100%).',[SH(200),op('reflect',{pct:100})]),{
- A:br('되비추는 빛 · 안정','방어력 기반 본인 보호막 260%. 되비춤(방어력 기반 피해 130%).',{ops:[SH(260),op('reflect',{pct:130})]}),
- B:br('되비추는 빛 · 자원','방어력 기반 본인 보호막 130%. 되비춤(방어력 기반 피해 100%).',{cost:1,ops:[SH(130),op('reflect',{pct:100})]}),
- C:br('되비추는 빛 · 변형','방어력 기반 본인 보호막 200%. 되비춤(방어력 기반 피해 100%)이 적 전체를 노린다.',{ops:[SH(200),op('reflect',{pct:100,aoe:true})]}),
- D:br('되비추는 빛 · 빌드','방어력 기반 본인 보호막 200%. 되비춤(방어력 기반 피해 100%). 되비춤 발동 시 행동력 +1 (턴당 1회).',{ops:[SH(200),op('reflect',{pct:100,ap:1})]}),
+add(card('illuga','i_counter','되비추는 빛',2,'guard','none',4,'방어력 기반 보호막 200%. 되비춤(방어력 기반 피해 100%).',[SH(200),op('reflect',{pct:100})]),{
+ A:br('되비추는 빛 · 안정','방어력 기반 보호막 260%. 되비춤(방어력 기반 피해 130%).',{ops:[SH(260),op('reflect',{pct:130})]}),
+ B:br('되비추는 빛 · 자원','방어력 기반 보호막 130%. 되비춤(방어력 기반 피해 100%).',{cost:1,ops:[SH(130),op('reflect',{pct:100})]}),
+ C:br('되비추는 빛 · 변형','방어력 기반 보호막 200%. 되비춤(방어력 기반 피해 100%)이 적 전체를 노린다.',{ops:[SH(200),op('reflect',{pct:100,aoe:true})]}),
+ D:br('되비추는 빛 · 빌드','방어력 기반 보호막 200%. 되비춤(방어력 기반 피해 100%). 되비춤 발동 시 행동력 +1 (턴당 1회).',{ops:[SH(200),op('reflect',{pct:100,ap:1})]}),
 });
-add(card('illuga','i_cover','길잡이 불빛',0,'skill','ally',2,'선택한 동료가 다음에 받을 정신부담 10 감소, 방어력 기반 보호막 50%.',[op('cover',{stress:10,shieldPct:50})],{keywords:['exhaust']}),{
+add(card('illuga','i_cover','길잡이 불빛',0,'skill','ally',2,'선택한 동료가 다음에 받을 정신부담 10 감소. 방어력 기반 보호막 50%.',[op('cover',{stress:10,shieldPct:50})],{keywords:['exhaust']}),{
  A:br('길잡이 불빛 · 안정','선택한 동료가 다음에 받을 정신부담 10 감소, 방어력 기반 보호막 100%.',{ops:[op('cover',{stress:10,shieldPct:100})]}),
  B:br('길잡이 불빛 · 자원','선택한 동료가 다음에 받을 정신부담 10 감소, 보호막 50%. 1장 드로우.',{ops:[op('cover',{stress:10,shieldPct:50}),op('draw',{n:1})]}),
  C:br('길잡이 불빛 · 변형','파티 전원이 다음에 받을 정신부담 10 감소, 보호막 50%.',{cost:1,target:'none',ops:[op('cover',{stress:10,shieldPct:50,all:true})]}),
@@ -196,19 +196,19 @@ add(card('illuga','i_lantern','등불의 온기',1,'skill','none',1,'최대 체�
  A:br('등불의 온기 · 안정','최대 체력 기반 회복 9%. 상흔도 같은 양 감소.',{ops:[op('heal',{pct:9})]}),
  B:br('등불의 온기 · 자원','최대 체력 기반 회복 6%. 상흔도 같은 양 감소.',{cost:0,keywords:['exhaust']}),
  C:br('등불의 온기 · 변형','최대 체력 기반 회복 6%. 파티 전원의 상흔이 같은 양 감소.',{ops:[op('heal',{pct:6,scarAll:true})]}),
- D:br('등불의 온기 · 빌드','최대 체력 기반 회복 6%. 넘친 회복량만큼 본인 보호막.',{ops:[op('heal',{pct:6,overShield:true})]}),
+ D:br('등불의 온기 · 빌드','최대 체력 기반 회복 6%. 넘친 회복량만큼 보호막.',{ops:[op('heal',{pct:6,overShield:true})]}),
 });
-add(card('illuga','i_riposte','빛의 응수',1,'attack','enemy',5,'본인 보호막을 소모해 그 80%만큼 피해.',[D(80,{basis:'shield'})]),{
- A:br('빛의 응수 · 안정','본인 보호막을 소모해 그 110%만큼 피해.',{ops:[D(110,{basis:'shield'})]}),
- B:br('빛의 응수 · 자원','본인 보호막의 70%를 소모해 그 80%만큼 피해. 보호막 30%는 남는다.',{ops:[D(80,{basis:'shield',keepShield:.3})]}),
- C:br('빛의 응수 · 변형','본인 보호막을 소모해 그 60%만큼 전체 피해.',{target:'all',ops:[D(60,{basis:'shield',aoe:true})]}),
- D:br('빛의 응수 · 빌드','본인 보호막을 소모해 그 80%만큼 피해. 보존: 피해 +50%.',{keywords:['retain'],ops:[D(80,{basis:'shield',retainPct:50})]}),
+add(card('illuga','i_riposte','빛의 응수',1,'attack','enemy',5,'보호막을 소모해 그 80%만큼 피해.',[D(80,{basis:'shield'})]),{
+ A:br('빛의 응수 · 안정','보호막을 소모해 그 110%만큼 피해.',{ops:[D(110,{basis:'shield'})]}),
+ B:br('빛의 응수 · 자원','보호막의 70%를 소모해 그 80%만큼 피해. 보호막 30%는 남는다.',{ops:[D(80,{basis:'shield',keepShield:.3})]}),
+ C:br('빛의 응수 · 변형','보호막을 소모해 그 60%만큼 전체 피해.',{target:'all',ops:[D(60,{basis:'shield',aoe:true})]}),
+ D:br('빛의 응수 · 빌드','보호막을 소모해 그 80%만큼 피해. 보존: 피해 +50%.',{keywords:['retain'],ops:[D(80,{basis:'shield',retainPct:50})]}),
 });
-add(card('illuga','i_watch','꺼지지 않는 등대',2,'guard','none',7,'방어력 기반 파티 전원 보호막 180%.',[SH(180,{who:'party'})],{keywords:['unique','finale']}),{
- A:br('꺼지지 않는 등대 · 안정','방어력 기반 파티 전원 보호막 230%.',{ops:[SH(230,{who:'party'})]}),
- B:br('꺼지지 않는 등대 · 자원','방어력 기반 파티 전원 보호막 120%.',{keywords:['unique'],ops:[SH(120,{who:'party'})]}),
- C:br('꺼지지 않는 등대 · 변형','방어력 기반 파티 전원 보호막 180%. 이번 턴 받는 정신부담 무효.',{ops:[SH(180,{who:'party'}),op('stressImmune')]}),
- D:br('꺼지지 않는 등대 · 빌드','지속: 턴 시작 시 방어력 기반 파티 전원 보호막 50%.',{keywords:['unique'],ops:[op('persist',{ops:[SH(50,{who:'party'})]})]}),
+add(card('illuga','i_watch','꺼지지 않는 등대',2,'guard','none',7,'방어력 기반 보호막 200%. 보존: 보호막 250%.',[SH(200,{retainPct:50})],{keywords:['unique','retain']}),{
+ A:br('꺼지지 않는 등대 · 안정','방어력 기반 보호막 260%. 보존: 보호막 320%.',{ops:[SH(260,{retainPct:60})]}),
+ B:br('꺼지지 않는 등대 · 자원','방어력 기반 보호막 130%. 보존: 보호막 160%.',{cost:1,ops:[SH(130,{retainPct:30})]}),
+ C:br('꺼지지 않는 등대 · 변형','방어력 기반 보호막 200%. 보존: 보호막 250%. 이번 턴 받는 정신부담 무효.',{ops:[SH(200,{retainPct:50}),op('stressImmune')]}),
+ D:br('꺼지지 않는 등대 · 빌드','지속: 턴 시작 시 방어력 기반 보호막 60%.',{keywords:['unique'],ops:[op('persist',{ops:[SH(60)]})]}),
 });
 
 /* ---------------- 키니치 — 모드에 따라 생성되는 특수 카드 (v0.43: 테네브리아의 리듬 구조) ----------------
@@ -224,11 +224,11 @@ add(card('kinich','k_dash','정글 질주',1,'attack','enemy',5,'피해 100%.',[
  C:br('정글 질주 · 변형','피해 35% × 3회. 타당 추적흔 1.',{ops:[M(35,3)]}),
  D:br('정글 질주 · 빌드','피해 100%. 추적흔 +1.',{ops:[D(100),op('track',{n:1})]}),
 });
-add(card('kinich','k_dodge','회피 기동',1,'guard','none',9,'공격력 기반 본인 보호막 100%.',[SH(100,{basis:'atk'})]),{
- A:br('회피 기동 · 안정','공격력 기반 본인 보호막 130%.',{ops:[SH(130,{basis:'atk'})]}),
- B:br('회피 기동 · 자원','공격력 기반 본인 보호막 100%.',{cost:0,keywords:['exhaust']}),
- C:br('회피 기동 · 변형','공격력 기반 본인 보호막 100%. 추적흔 +2.',{ops:[SH(100,{basis:'atk'}),op('track',{n:2})]}),
- D:br('회피 기동 · 빌드','공격력 기반 본인 보호막 100%. 이번 턴 모드 전환 1회 추가.',{ops:[SH(100,{basis:'atk'}),op('modeExtra',{n:1})]}),
+add(card('kinich','k_dodge','회피 기동',1,'guard','none',9,'공격력 기반 보호막 60%.',[SH(60,{basis:'atk'})]),{
+ A:br('회피 기동 · 안정','공격력 기반 보호막 80%.',{ops:[SH(80,{basis:'atk'})]}),
+ B:br('회피 기동 · 자원','공격력 기반 보호막 60%.',{cost:0,keywords:['exhaust']}),
+ C:br('회피 기동 · 변형','공격력 기반 보호막 60%. 추적흔 +2.',{ops:[SH(60,{basis:'atk'}),op('track',{n:2})]}),
+ D:br('회피 기동 · 빌드','공격력 기반 보호막 60%. 이번 턴 모드 전환 1회 추가.',{ops:[SH(60,{basis:'atk'}),op('modeExtra',{n:1})]}),
 });
 add(card('kinich','k_loop','고리 선회',1,'attack','enemy',2,'피해 40% × 2회. 지금 모드의 특수 카드 1장 생성(추적: 「추적 사격」 / 분쇄: 「비늘 포격」).',[M(40,2),HUNT(1)]),{
  A:br('고리 선회 · 안정','피해 40% × 3회. 지금 모드의 특수 카드 1장 생성.',{ops:[M(40,3),HUNT(1)]}),
@@ -275,11 +275,11 @@ add(card('lyney','y_trick','카드 마술',1,'skill','none',6,'2장 드로우.',
  C:br('카드 마술 · 변형','뽑을 카드 더미에서 1장을 골라 손으로 가져온다.',{ops:[op('pickDraw',{n:1})]}),
  D:br('카드 마술 · 빌드','2장 드로우. 그중 생성 카드가 있으면 1장 더.',{ops:[op('draw',{n:2,bonusIfGenerated:1})]}),
 });
-add(card('lyney','y_hat','모자 인사',1,'guard','none',8,'방어력 기반 본인 보호막 150%. 1장 드로우.',[SH(150),op('draw',{n:1})]),{
- A:br('모자 인사 · 안정','방어력 기반 본인 보호막 200%. 1장 드로우.',{ops:[SH(200),op('draw',{n:1})]}),
- B:br('모자 인사 · 자원','방어력 기반 본인 보호막 150%. 2장 드로우.',{ops:[SH(150),op('draw',{n:2})]}),
- C:br('모자 인사 · 변형','방어력 기반 본인 보호막 150%. 1장 드로우. 「마술 모자」 1장 생성.',{ops:[SH(150),op('draw',{n:1}),op('create',{card:'y_tophat',n:1})]}),
- D:br('모자 인사 · 빌드','방어력 기반 본인 보호막 150%, 손패 1장당 +15%. 1장 드로우.',{ops:[SH(150,{perHand:15}),op('draw',{n:1})]}),
+add(card('lyney','y_hat','모자 인사',1,'guard','none',8,'방어력 기반 보호막 150%. 1장 드로우.',[SH(150),op('draw',{n:1})]),{
+ A:br('모자 인사 · 안정','방어력 기반 보호막 200%. 1장 드로우.',{ops:[SH(200),op('draw',{n:1})]}),
+ B:br('모자 인사 · 자원','방어력 기반 보호막 150%. 2장 드로우.',{ops:[SH(150),op('draw',{n:2})]}),
+ C:br('모자 인사 · 변형','방어력 기반 보호막 150%. 1장 드로우. 「마술 모자」 1장 생성.',{ops:[SH(150),op('draw',{n:1}),op('create',{card:'y_tophat',n:1})]}),
+ D:br('모자 인사 · 빌드','방어력 기반 보호막 150%, 손패 1장당 +15%. 1장 드로우.',{ops:[SH(150,{perHand:15}),op('draw',{n:1})]}),
 });
 add(card('lyney','y_cane','지팡이 묘기',1,'attack','enemy',4,'피해 120%. 손패에 「마술 모자」 생성.',[D(120),op('create',{card:'y_tophat',n:1})]),{
  A:br('지팡이 묘기 · 안정','피해 150%. 손패에 「마술 모자」 생성.',{ops:[D(150),op('create',{card:'y_tophat',n:1})]}),
@@ -347,14 +347,14 @@ add(card('cyno','c_gaze','심판관의 응시',1,'skill','none',3,'의식의 판
 add(card('cyno','c_judgment','심판',0,'attack','enemy',10,'피해 400%. 결합한 턴에는 의식의 판정 1당 +80%.',[D(400,{verdictWhole:true})],{keywords:['unique','verdict'],combined:true,verdictPart:'whole'}),{
  A:br('심판 · 안정','피해 600%. 죄·명계의 피해 120%.',{ops:[D(600,{verdictWhole:true})],verdictPct:120}),
  B:br('심판 · 자원','피해 600%. 죄는 능력으로 카드를 버릴 때, 명계는 능력으로 카드를 뽑을 때 발동하고 피해 120%.',{ops:[D(600,{verdictWhole:true})],verdictPct:120,verdictRule:'cycle'}),
- C:br('심판 · 변형','피해 400%, 방어력 기반 본인 보호막 120%. 죄는 사이노가 피격될 때, 명계는 사이노가 보호막을 얻을 때 발동(턴당 1회)하고 피해 240%.',{ops:[D(400,{verdictWhole:true}),SH(120)],verdictPct:240,verdictRule:'aegis'}),
+ C:br('심판 · 변형','피해 400%, 방어력 기반 보호막 120%. 죄는 사이노가 피격될 때, 명계는 보호막을 얻을 때 발동(턴당 1회)하고 피해 240%.',{ops:[D(400,{verdictWhole:true}),SH(120)],verdictPct:240,verdictRule:'aegis'}),
  D:br('심판 · 빌드','보유 행동력을 전부 소모. 피해 400% + 행동력 1당 120%. 죄는 능력으로 행동력을 얻을 때, 명계는 비용 1 이상 카드를 쓸 때 발동하고 피해 120%.',{xCost:true,keywords:['unique','verdict','finale'],ops:[D(400,{verdictWhole:true,judgment:true,perAp:120,perShard:0})],verdictPct:120,verdictRule:'unbound'}),
 });
-add(card('cyno','c_stance','침묵의 자세',1,'guard','none',2,'공격력 기반 본인 보호막 100%.',[SH(100,{basis:'atk'})]),{
- A:br('침묵의 자세 · 안정','공격력 기반 본인 보호막 130%.',{ops:[SH(130,{basis:'atk'})]}),
- B:br('침묵의 자세 · 자원','공격력 기반 본인 보호막 100%.',{cost:0,keywords:['exhaust']}),
- C:br('침묵의 자세 · 변형','공격력 기반 본인 보호막 100%. 의식의 판정 +1.',{ops:[SH(100,{basis:'atk'}),op('verdict',{n:1})]}),
- D:br('침묵의 자세 · 빌드','공격력 기반 본인 보호막 100%. 보존: 보호막 +50%.',{keywords:['retain'],ops:[SH(100,{basis:'atk',retainPct:50})]}),
+add(card('cyno','c_stance','침묵의 자세',1,'guard','none',2,'공격력 기반 보호막 60%.',[SH(60,{basis:'atk'})]),{
+ A:br('침묵의 자세 · 안정','공격력 기반 보호막 80%.',{ops:[SH(80,{basis:'atk'})]}),
+ B:br('침묵의 자세 · 자원','공격력 기반 보호막 60%.',{cost:0,keywords:['exhaust']}),
+ C:br('침묵의 자세 · 변형','공격력 기반 보호막 60%. 의식의 판정 +1.',{ops:[SH(60,{basis:'atk'}),op('verdict',{n:1})]}),
+ D:br('침묵의 자세 · 빌드','공격력 기반 보호막 60%. 보존: 보호막 +30%.',{keywords:['retain'],ops:[SH(60,{basis:'atk',retainPct:30})]}),
 });
 add(card('cyno','c_low','낮은 자세',0,'skill','none',5,'「심판」 카드가 아닌 손패 1장을 버리고 1장 드로우.',[op('discard',{n:1,filter:'nonShard',then:[op('draw',{n:1})]})],{keywords:['exhaust']}),{
  A:br('낮은 자세 · 안정','「심판」 카드가 아닌 손패 1장을 버리고 2장 드로우.',{ops:[op('discard',{n:1,filter:'nonShard',then:[op('draw',{n:2})]})]}),
@@ -399,11 +399,11 @@ SP('j_reserve','1장 드로우. 다음 턴 행동력 +1. 보존: +2.',{ops:[op('
 SP('j_draw','2장 뽑고 1장을 뽑을 카드 더미 맨 위로 올린다.',{ops:[op('draw',{n:2}),op('discard',{n:1,toTop:true})]});
 SP('j_dart','피해 110%. 균열 2. 처치 시 행동력 +1.',{ops:[D(110,{crack:2}),op('ifKill',{ops:[op('ap',{n:1})]})]});
 // 일루가 (마그나 · 나인: 방어력으로 때리고, 반격을 쥔다)
-SP('i_counter','방어력 기반 본인 보호막 200%. 되비춤(방어력 기반 피해 100%). 보존.',{keywords:['retain']});
+SP('i_counter','방어력 기반 보호막 200%. 되비춤(방어력 기반 피해 100%). 보존.',{keywords:['retain']});
 SP('i_cover','선택한 동료가 다음에 받을 정신부담 10 감소, 방어력 기반 보호막 50%. 보존.',{keywords:['retain','exhaust']});
-SP('i_lantern','최대 체력 기반 회복 6%. 상흔도 같은 양 감소. 방어력 기반 본인 보호막 60%.',{ops:[op('heal',{pct:6}),SH(60)]});
+SP('i_lantern','최대 체력 기반 회복 6%. 상흔도 같은 양 감소. 방어력 기반 보호막 60%.',{ops:[op('heal',{pct:6}),SH(60)]});
 SP('i_riposte','방어력 기반 피해 220%. 보호막을 소모하지 않는다.',{ops:[D(220,{basis:'def'})]});
-SP('i_watch','방어력 기반 파티 전원 보호막 180%. 일루가 되비춤(방어력 기반 피해 80%).',{ops:[SH(180,{who:'party'}),op('reflect',{pct:80})]});
+SP('i_watch','방어력 기반 보호막 200%. 보존: 보호막 250%. 되비춤(방어력 기반 피해 80%).',{ops:[SH(200,{retainPct:50}),op('reflect',{pct:80})]});
 // 키니치 (테네브리아: 생성되는 특수 카드를 늘린다)
 SP('k_loop','피해 40% × 2회. 지금 모드의 특수 카드 2장 생성.',{cost:2,ops:[M(40,2),HUNT(2)]});
 SP('k_fist','피해 110%. 지금 모드의 특수 카드 1장 생성. 추적흔 5 이상이면 비용 0.',{ops:[D(110),HUNT(1)]});
@@ -449,7 +449,7 @@ export const V2_PARTNERS={
  varka:'뽑을 카드 더미에 생성된 서리 파편은 첫 추가공격 피해 +40%. 한 번에 서리 파편이 3장 이상 버려지면 추가공격이 적 전체로 퍼진다.',
  albedo:'협공이 발동하거나 뽑을 카드 더미에 「타다 남은 불티」가 생성될 때마다 태양화 1(최대 5, 전투 동안 유지). 태양화 1당 두린 피해 +5%. 5가 되면 두린 치명 피해 +20%, 협공 상한 +1.',
  nefer:'야호다 카드로 행동력이 회복될 때마다 체력이 가장 높은 적에게 균열 1, 이번 턴 아군 치명 확률 +6%(최대 3회). 한 턴에 행동력을 2 이상 회복하면 그 턴 아군 공격 카드 피해 +20%.',
- flins:'일루가의 보호막 획득량 +12%. 적의 공격이 끝난 뒤에도 보호막이 남은 아군 1명당 적 전체에게 일루가 방어력 기반 피해 15%. 일루가가 되비춤을 준비한 턴에는 일루가 피해 +15%.',
+ flins:'일루가의 보호막 획득량 +12%. 적의 공격이 끝난 뒤에도 보호막이 남아 있으면 적 전체에게 일루가 방어력 기반 피해 30%(턴당 1회). 일루가가 되비춤을 준비한 턴에는 일루가 피해 +15%.',
  mualani:'「추적」 모드: 연타 카드 타수 +1 (턴당 2회). 생성된 특수 카드의 피해 +15%.',
  kachina:'「분쇄」 모드: 키니치가 공격하는 대상의 방어력 -30%, 적 장막에 주는 피해 2배. 기본 공격 카드 피해 +24%, 기본 공격 카드를 쓸 때마다 키니치 치명 피해 +5%(최대 4회).',
  lynette:'리니가 능력으로 카드를 뽑을 때마다 이번 턴 아군 피해 +5%(최대 3회). 「마술 모자」를 3장 만들 때마다 다음 아군 공격 카드 피해 +15%(최대 2중첩). 리니의 카드로 카드를 버리면 턴당 1회 전체 피해 20%.',
@@ -459,7 +459,7 @@ export const V2_PASSIVES={
  lohen:'서리 파편: 1코스트 [소멸] 피해 160%. 손패에서 버린 카드 더미로 갈 때마다(턴 종료 포함) 마지막 대상에게 추가공격 피해 120%. 더미에 남아 다시 뽑힌다.',
  durin:'협공: 아군이 공격 카드를 쓰면 50% 확률로 전체 피해 25% (턴당 최대 3회).',
  jahoda:'행동력 보충: 0코스트 행동력 카드로 다른 전투원의 카드를 이어 준다.',
- illuga:'턴 종료 시 본인에게 남은 보호막의 30%를 다음 턴 공격력에 더한다.', kinich:'필살기 카드로 「추적」↔「분쇄」 모드를 바꾼다(게이지 소모 없음, 턴당 1회). 전환할 때 「아쥬의 참견」 생성. 모드에 따라 생성되는 특수 카드가 달라진다(추적: 「추적 사격」 / 분쇄: 「비늘 포격」). 연타 1타마다 추적흔 1(최대 10).',
+ illuga:'턴 종료 시 남은 보호막의 30%를 다음 턴 공격력에 더한다.', kinich:'필살기 카드로 「추적」↔「분쇄」 모드를 바꾼다(게이지 소모 없음, 턴당 1회). 전환할 때 「아쥬의 참견」 생성. 모드에 따라 생성되는 특수 카드가 달라진다(추적: 「추적 사격」 / 분쇄: 「비늘 포격」). 연타 1타마다 추적흔 1(최대 10).',
  lyney:'손패 10장 규칙 때문에 뽑기만 하면 막힌다. 버리는 카드가 출구다.',
  cyno:'명암: 「심판」은 턴이 시작되면 「죄」·「명계」·「의식」으로 나뉜다. 손에 죄·명계와 사용 불가 카드만 남으면 다시 「심판」으로 결합한다.',
 };
