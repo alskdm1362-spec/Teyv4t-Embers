@@ -35,7 +35,7 @@ export function effectDescription(e={}){
  if(e.killRefund)out.push(`처치 시 행동력 ${e.killRefund} 회수 (턴당 1회).`);
  if(e.killGold)out.push(`처치 시 모라 ${e.killGold} 획득 (전투당 1회).`);
  if(e.discountNext)out.push('이번 턴 다음 공격 카드 비용 -1 (중첩 불가).');
- if(e.shieldDamage)out.push(`본인 보호막 기반 피해 ${Math.round(e.shieldDamage*100)}% 추가 (최대 ${Math.round(e.shieldDamageCap*100/9)}%).`);
+ if(e.shieldDamage)out.push(`보호막 기반 피해 ${Math.round(e.shieldDamage*100)}% 추가 (최대 ${Math.round(e.shieldDamageCap*100/9)}%).`);
  if(e.create)out.push(`${e.create==='d_resonance'?'타다 남은 불티':'비밀 수첩'} 1장 생성 (전투당 1회).`);
  return out.join(' ');
 }

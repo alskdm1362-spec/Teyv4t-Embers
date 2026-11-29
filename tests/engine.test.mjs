@@ -74,8 +74,8 @@ test('save roundtrip preserves cards, RNG, and committed dice results',()=>{
  const loaded=hydrate(serialize(s));assert.deepEqual(loaded,s);assert.equal(act(loaded,{type:'event',choice:'risk'}).ok,false);assert.equal(loaded.eventResult.roll,e.roll);
 });
 
-test('upgrades remain on benched heroes and equipment is fixed two-slot growth',()=>{
- const s=toBase(['durin','illuga']);s.gold=300;s.upgradeOffer={candidates:[{owner:'durin',key:'d_wave'}],returnPhase:'base'};action(s,{type:'upgrade',hero:'durin',card:'d_wave',branch:'B'});action(s,{type:'equip',hero:'durin',slot:'weapon',item:'plainSpear'});action(s,{type:'swap',out:'durin',in:'jahoda'});action(s,{type:'swap',out:'jahoda',in:'durin'});
+test('upgrades remain on benched heroes and equipment stays with its wearer',()=>{
+ const s=toBase(['durin','illuga']);s.gold=300;s.upgradeOffer={candidates:[{owner:'durin',key:'d_wave'}],returnPhase:'base'};action(s,{type:'upgrade',hero:'durin',card:'d_wave',branch:'B'});s.inventory.push('plainSpear');action(s,{type:'equipOwned',hero:'durin',item:'plainSpear'});action(s,{type:'swap',out:'durin',in:'jahoda'});action(s,{type:'swap',out:'jahoda',in:'durin'});
  assert.equal(s.heroes.durin.upgrades.d_wave,'B');assert.equal(s.heroes.durin.equipment.weapon,'plainSpear');assert.equal(act(s,{type:'upgrade',hero:'durin',card:'d_wave',branch:'A'}).ok,false);
 });
 
@@ -84,7 +84,6 @@ test('all three parties can finish post-base challenge with modest preparation',
   const s=toBase(pair,61);action(s,{type:'heal'});for(const hero of s.party)if(s.heroes[hero].breakdown&&!s.careUsed)finishCare(s,hero);
   for(let n=0;n<2;n++){action(s,{type:'farm'});for(let k=0;k<400&&s.phase==='battle';k++)turn(s);assert.equal(s.phase,'reward',s.history.slice(-6).join(' / '));action(s,{type:'advance'});action(s,{type:'heal'});for(const hero of s.party)if(s.heroes[hero].breakdown&&!s.careUsed)finishCare(s,hero);}
   s.upgradeOffer={candidates:[{owner:'lohen',key:'l_pierce'}],returnPhase:'base'};action(s,{type:'upgrade',hero:'lohen',card:'l_pierce',branch:'A'});
-  if(s.gold>=30)action(s,{type:'equip',hero:'lohen',slot:'weapon',item:'plainSpear'});
   // v0.47: 보스전이 4~6턴으로 길어졌다. 마지막 도전은 원정을 다 돈 준비(레벨 5, 전투원마다 각성 하나와 무기)를 전제로 한다.
   for(const id of s.party){const h=s.heroes[id];h.level=5;h.upgrades={...h.upgrades,[{lohen:'l_pierce',durin:'d_wave',illuga:'i_counter',jahoda:'j_wind'}[id]]:'A'};h.equipment.weapon='plainSpear';}s.maxHp=partyMaxHp(s);s.hp=s.maxHp;
   s.node=ROUTE.length-1;action(s,{type:'challenge'});
@@ -160,7 +159,7 @@ test('ultimate validates target and gauge atomically and rejects retired or coll
 test('Durin ultimate hits all enemies while Illuga ultimate sets shield and a real counter',()=>{
  const s=toBase(['durin','illuga']);action(s,{type:'farm'});s.support=6;
  const hp=s.battle.enemies.map(e=>e.hp);action(s,{type:'ultimate',hero:'durin'});assert.ok(s.battle.enemies.every((e,i)=>e.hp<hp[i]));
- action(s,{type:'ultimate',hero:'illuga'});assert.equal(s.shield,3*Math.round(25*2/7*80/3));assert.ok(s.party.every(id=>s.heroes[id].shield>0));assert.ok(s.party.every(id=>s.heroes[id].buffs.reflect===12));for(const e of s.battle.enemies)if(e.intent?.damage)e.intent.damage=1;const end=action(s,{type:'endTurn'});assert.ok(end.events.some(e=>e.type==='reflect'));
+ action(s,{type:'ultimate',hero:'illuga'});assert.equal(s.shield,240);assert.ok(s.party.every(id=>s.heroes[id].shield===undefined));assert.ok(s.party.every(id=>s.heroes[id].buffs.reflect===12));for(const e of s.battle.enemies)if(e.intent?.damage)e.intent.damage=1;const end=action(s,{type:'endTurn'});assert.ok(end.events.some(e=>e.type==='reflect'));
 });
 
 test('Jahoda ultimate caps AP at six, draws two without discard, and resets only next battle',()=>{

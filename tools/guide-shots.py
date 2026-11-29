@@ -4,7 +4,7 @@
   node start.mjs            # 다른 창에서 서버를 먼저 띄운다
   python3 tools/guide-shots.py            # 전부 다시 찍는다
   python3 tools/guide-shots.py raid-1 ap-2  # 이름을 준 화면만 다시 찍는다
-  python3 tools/guide-shots.py --sheet docs/V047-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
+  python3 tools/guide-shots.py --sheet docs/V048-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
 
 필요: python playwright(크로미움) · Pillow. 게임 코드는 건드리지 않고 QA 장면(dist/qa-fixtures.js)으로 화면을 고정해 찍는다.
 규칙: 1280×720, 화면 후처리 끔, 튜토리얼 말풍선 숨김, 같은 시드(EMBR-QAQA). 강조 표시는 그림에 새기지 않는다(guide.js의 marks).
@@ -29,8 +29,8 @@ SHOTS = [
  ('ap-2', "F.qaFixture('battle')", '', ['hover:.hand [data-card]']),
  ('hand-1', "F.qaFixture('battle')", "const d=s.battle.draw;while(s.battle.hand.length<10&&d.length)s.battle.hand.push(d.shift());", []),
  ('intent-2', "F.qaFixture('boss')", "const e=s.battle.enemies[0];e.mimic='lohen';e.intent.gimmick={tag:'의태',hero:'lohen',value:'-40%',text:'로엔을(를) 흉내 냈다. 로엔에게 받는 피해 -40%.'};", []),
- ('shield-1', "F.qaFixture('battle')", "s.heroes.durin.shield=120;s.heroes.illuga.shield=86;s.shield=206;", []),
- ('shield-2', "F.qaFixture('battle')", "s.heroes.durin.shield=120;s.shield=120;", ['hover:.hand [data-card^="durin-d_guard"]']),
+ ('shield-1', "F.qaFixture('battle')", "s.shield=206;", []),
+ ('shield-2', "F.qaFixture('battle')", "s.shield=120;", ['hover:.hand [data-card^="durin-d_guard"]']),
  ('scar-1', "F.qaFixture('battle')", "s.heroes.lohen.scar=150;s.heroes.durin.scar=90;s.heroes.illuga.scar=40;", []),
  ('scar-2', "F.qaFixture('injury')", '', [click('[data-action="status-hero"][data-hero="lohen"]')]),
  ('scar-3', "F.qaFixture('eyesSerious')", '', []),
@@ -55,6 +55,10 @@ SHOTS = [
  ('event-2', "F.qaFixture('eventPremium')", '', []),
  ('base-1', "F.qaFixture('base')", '', []),
  ('base-2', "F.qaFixture('camp')", '', []),
+ ('gear-1', "F.qaFixture('gearOffer')", '', []),
+ ('gear-2', "F.qaFixture('equipment')", '', []),
+ ('escape-1', "F.qaFixture('lateBase')", '', []),
+ ('escape-2', "F.qaFixture('lateBase')", '', [click('[data-action="escape-confirm"]')]),
  ('copy-1', "F.qaFixture('base')", '', [click('[data-action="shop"]'), text('카드 제거', f"{Q}('#overlay')")]),
  ('copy-2', "F.qaFixture('eventRemove')", '', []),
  ('formation-1', "F.qaFixture('formation')", '', [click('[data-action="new-expedition"]')]),
@@ -62,6 +66,12 @@ SHOTS = [
  ('records-1', "F.qaFixture('raid')", '', [click('[data-action="save-data"]')]),
  ('raid-1', "F.qaFixture('raidMid')", '', [click('[data-action="open-raid"]'), click('.raid-save:not(.used)')]),
  ('raid-2', "F.qaFixture('raidBattle')", '', []),
+ ('artifacts-1', "F.qaFixture('growth')", '', hero('lohen', 'artifacts')),
+ ('artifacts-2', "F.qaFixture('growth')", '', [click('[data-action="open-domain"]'), click('[data-action="open-melt"]'), click('[data-action="melt-auto"]'), click('.art-melt .art-cell.marked')]),
+ ('domain-1', "F.qaFixture('growth')", '', [click('[data-action="open-domain"]')]),
+ ('potential-1', "F.qaFixture('growth')", '', hero('lohen', 'potential') + [click('[data-action="pot-node"][data-node="n5"]')]),
+ ('ascension-1', "F.qaFixture('growth')", '', [click('[data-action="new-expedition"]')]),
+ ('ascension-2', "F.qaFixture('growth')", "for(const e of Object.values(s.collection.saveData).flat())e.ascension=2;", [click('[data-action="open-raid"]')]),
  ('codex-1', "F.qaFixture('lobby')", "s.collection.codex=[...new Set([...(s.collection.codex||[]),'abyss-slime','abyss-tick','abyss-grub','abyss-worm','abyss-mantis','abyss-jelly','hound','wanderer','hunter','angler'])];", [click('[data-action="hub-menu"]'), text('도감')]),
  ('seed-1', None, '', [text('원정 시작')]),
  ('autosave-1', "F.qaFixture('lobby')", '', [click('[data-action="hub-menu"]'), text('설정'), text('저장', f"{Q}('#overlay')")]),
@@ -132,4 +142,4 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--sheet']: sheet(args[1])
     else:
-        capture(set(args)); sheet(str(ROOT / 'docs' / 'V047-GUIDE-SHEET.png'))
+        capture(set(args)); sheet(str(ROOT / 'docs' / 'V048-GUIDE-SHEET.webp'))

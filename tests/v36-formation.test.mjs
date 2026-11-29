@@ -60,7 +60,7 @@ test('v0.36 stage 6: the tutorial still meets two companions on the road, chosen
 
 test('v0.36 stage 6: a new campaign after the tutorial waits in the lobby; the lobby opens the party picker',()=>{
  const s=lobby();assert.equal(s.phase,'lobby');const again=hydrate(serialize(s));assert.equal(again.runActive,false);
- const app=read('app.js');assert.ok(app.includes("case'new-expedition':if(state.collection.tutorialDone){partyPick=null;expeditionFormation();}"));assert.ok(app.includes("run({type:'newExpedition',party:[...partyPick]})"));
+ const app=read('app.js');assert.ok(app.includes("case'new-expedition':if(state.collection.tutorialDone){partyPick=null;expeditionFormation();}"));assert.ok(app.includes("run({type:'newExpedition',party:[...partyPick],ascension:"));
  assert.ok(app.includes('deploy-toggle'));assert.ok(read('feedback-v28.css').includes('.deploy-roster'));
  assert.ok(QA_SCENARIOS.formation&&QA_SCENARIOS.formationFree);assert.equal(lohenFixed(qaFixture('formation')),true);assert.equal(lohenFixed(qaFixture('formationFree')),false);assert.equal(qaFixture('formation').phase,'lobby');
 });

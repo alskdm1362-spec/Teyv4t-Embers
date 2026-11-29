@@ -10,7 +10,7 @@ import {EMBER_TERMS} from '../dist/keywords.js';
 
 const go=(s,a)=>{const r=act(s,a);Object.assign(s,r.state);return r;};
 const read=p=>fs.readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
-function arena(){const s=qaFixture('battle');for(const id of s.party)s.heroes[id].shield=0;s.shield=0;s.battle.enemies=s.battle.enemies.slice(0,1);const e=s.battle.enemies[0];e.hp=e.maxHp=99999;e.stun=0;return s;}
+function arena(){const s=qaFixture('battle');s.shield=0;s.battle.enemies=s.battle.enemies.slice(0,1);const e=s.battle.enemies[0];e.hp=e.maxHp=99999;e.stun=0;return s;}
 const hit=(s,target,damage)=>{const e=s.battle.enemies[0];e.stun=0;e.intent={name:'시험',damage,stress:0,target,tag:'시험'};return go(s,{type:'endTurn'});};
 
 test('v0.36 stage 5: every hero has a scar limit from their own max HP, and the rule text states the same share',()=>{
@@ -21,7 +21,7 @@ test('v0.36 stage 5: every hero has a scar limit from their own max HP, and the 
 test('v0.36 stage 5: one big hit can roll the roulette more than once, shields keep scars away, and a shielded hero is never rolled',()=>{
  const s=arena(),L=scarLimit('durin'),r=hit(s,'durin',L*2+10),rolls=r.events.filter(e=>e.type==='injury');
  assert.equal(rolls.length,2);assert.ok(rolls.every(e=>e.roulette&&e.hero==='durin'));assert.equal(s.heroes.durin.scar,10);assert.equal(Object.values(s.heroes.durin.body).reduce((a,n)=>a+n,0),2);
- const t=arena();t.heroes.illuga.shield=500;const q=hit(t,'illuga',300);assert.equal(t.heroes.illuga.scar||0,0);assert.ok(!q.events.some(e=>e.type==='injury'));
+ const t=arena();t.shield=500;const q=hit(t,'illuga',300);assert.equal(t.heroes.illuga.scar||0,0);assert.ok(!q.events.some(e=>e.type==='injury'));
 });
 
 test('v0.36 stage 5: the roulette event lists only parts that are not lost, and a hero with nothing left to wound stops rolling',()=>{

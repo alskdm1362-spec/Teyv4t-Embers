@@ -45,8 +45,8 @@ test('hero battle sprites come in poses on feet-centred canvases',()=>{
  const motion=dist('motion.js');assert.ok(motion.includes('pose(owner,source,start=')&&motion.includes('void unpose?.()')&&motion.includes('choreoFor('),'v0.40: 카드별 움직임 표로 포즈를 고른다');
 });
 
-test('shop opens the party only after an item is picked; awakening preview uses the card viewer spread',()=>{
+test('shop: buying opens the compare window; awakening preview uses the card viewer spread',()=>{
  const app=dist('app.js');
- assert.ok(app.includes("case'shop':statusHero=state.party[0];shopItem=null;"));assert.ok(app.includes("case'shop-back':shopItem=null;"));assert.ok(app.includes('shop-party-open'));
+ assert.ok(app.includes("case'shop':statusHero=state.party[0];shopItem=null;"));assert.ok(app.includes("case'shop-buy':")); // v0.48: 사면 비교 창이 열린다
  assert.ok(app.includes("case'file-branch':"));assert.ok(app.includes('file-view cv is-branch'));assert.ok(app.includes("action:'file-branch'"));
 });

@@ -1,3 +1,4 @@
+import {ascMods} from './growth.js';
 /* v0.26 branching expedition map. Columns keep the ROUTE indices, so every save field
    that stores s.node (bases, checkpoints, farm returns) keeps its meaning; a lane picks
    which of the column's two or three nodes the party is standing on. */
@@ -22,7 +23,7 @@ const ELITES=[
 function rng(seed){let a=(seed^0x5eed1234)>>>0;return ()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
 const pick=(r,list)=>list[Math.floor(r()*list.length)];
 function tier(c,last){return Math.min(2,Math.floor((c-MAP_START)/Math.max(1,(last-MAP_START+1)/3)));}
-export function generateMap(seed,route){
+export function generateMap(seed,route,{extraElite=0}={}){
  const r=rng(Number(seed)>>>0),last=route.length-1,columns={},edges={},used=new Set();
  const name=type=>{const options=NAMES[type].filter(n=>!used.has(n));const n=pick(r,options.length?options:NAMES[type]);used.add(n);return n;};
  for(let c=MAP_START;c<=last;c++){
@@ -48,9 +49,13 @@ export function generateMap(seed,route){
   for(const a of from)if(!thinned.some(e=>e[0]===a.lane))thinned.push([a.lane,a.lane]);
   edges[c]=thinned;
  }
- return {v:1,start:MAP_START,last,columns,edges};
+ // v0.48 §7 승천 2단계: 갈림길의 평범한 전투 하나가 정예로 바뀐다.
+ for(let i=0;i<extraElite;i++){const spots=[];for(let c=MAP_START+2;c<=last;c++)for(const n of columns[c]||[])if(n.type==='battle'&&n.lane!==1)spots.push([c,n]);if(!spots.length)break;const [c,n]=pick(r,spots);n.type='elite';n.name=name('elite');n.description=DESC.elite;n.enemies=pick(r,ELITES[tier(c,last)]);}
+ return {v:1,x:extraElite,start:MAP_START,last,columns,edges};
 }
-export function ensureMap(s,route){if(!s.map||s.map.v!==1||s.map.last!==route.length-1)s.map=generateMap(s.seed,route);s.lane??=1;return s.map;}
+export function ensureMap(s,route){const x=runAscension(s).extraElite;if(!s.map||s.map.v!==1||s.map.last!==route.length-1||(s.map.x||0)!==x)s.map=generateMap(s.seed,route,{extraElite:x});s.lane??=1;return s.map;}
+// 승천은 심화 원정에만 걸린다. 레이드 · 비경에는 걸리지 않는다.
+export function runAscension(s){return ascMods(s?.veteran&&!['raid','domain'].includes(s?.mode)?s.ascension||0:0);}
 export function mapChoices(s,route){
  const map=ensureMap(s,route),next=s.node+1,nodes=map.columns[next];if(!nodes)return [];
  const lane=s.lane??1,links=(map.edges[s.node]||[]).filter(([a])=>a===lane||(map.columns[s.node]||[]).length<=1||s.node<MAP_START).map(([,b])=>b);
@@ -60,9 +65,11 @@ export function mapChoices(s,route){
 // v0.45: the first expedition is the tutorial. Every expedition started after the first clear
 // (s.veteran, set in newExpedition) fights tougher, harder-hitting enemies. Raids are untouched.
 export const VETERAN_SCALE=Object.freeze({hp:1.2,damage:1.15});
+export const DOMAIN_SCALE=Object.freeze({hp:1.15,damage:1.1});
 export function depthScale(s){
- const base=baseDepthScale(s);if(!s.veteran||s.mode==='raid'||(s.mode==='route'&&s.node<MAP_START))return base;
- return {hp:base.hp*VETERAN_SCALE.hp,damage:base.damage*VETERAN_SCALE.damage};
+ const base=baseDepthScale(s);if(s.mode==='domain')return {hp:DOMAIN_SCALE.hp,damage:DOMAIN_SCALE.damage};if(!s.veteran||s.mode==='raid'||(s.mode==='route'&&s.node<MAP_START))return base;
+ const asc=runAscension(s);
+ return {hp:base.hp*VETERAN_SCALE.hp*asc.hp,damage:base.damage*VETERAN_SCALE.damage*asc.damage};
 }
 function baseDepthScale(s){
  if(s.mode==='challenge')return {hp:1.3+.08*(s.challengeStage||0),damage:1.3};

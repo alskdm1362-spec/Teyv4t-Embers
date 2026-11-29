@@ -9,7 +9,7 @@ import {sortSceneDepth} from '../dist/scene-interactions.js';
 const go=(s,a)=>{const r=act(s,a);assert.ok(r.ok,r.error);return r;};
 function battle(key,branch=null){
  const owner=CARDS[key].owner,s=createGame(38,{tutorial:false});s.party=[...new Set([owner,'lohen',...['durin','illuga','jahoda'].filter(x=>x!==owner)])].slice(0,3);s.phase='base';s.node=7;go(s,{type:'farm'});
- s.hp=Math.round(s.maxHp*.5);for(const id of s.party)s.heroes[id].shield=0;s.shield=0;s.support=0;s.battle.ap=6;s.battle.noCrit=true;s.battle.hand=[{uid:'one',owner,key}];s.battle.draw=[];s.battle.discard=[];s.battle.exhaust=[];
+ s.hp=Math.round(s.maxHp*.5);s.shield=0;s.support=0;s.battle.ap=6;s.battle.noCrit=true;s.battle.hand=[{uid:'one',owner,key}];s.battle.draw=[];s.battle.discard=[];s.battle.exhaust=[];
  for(const e of s.battle.enemies){e.kind='hound';e.hp=e.maxHp=5000;e.ward=0;e.hitWard=0;}
  if(branch)s.heroes[owner].upgrades[key]=branch;return s;
 }
@@ -27,10 +27,10 @@ test('the forecast leaves state untouched, shows the non-crit number and matches
  const result=play(s);assert.equal(result.events.find(e=>e.type==='damage').amount,p.enemies[enemy].damage);
 });
 test('Illuga: shield conversion, healing with scar relief and 되비춤 have different payoffs',()=>{
- const attack=battle('i_riposte');attack.heroes.illuga.shield=300;attack.shield=300;assert.equal(play(attack).events.find(e=>e.type==='damage').amount,Math.round(300*.8*100/110));assert.equal(attack.heroes.illuga.shield,0);
+ const attack=battle('i_riposte');attack.shield=300;assert.equal(play(attack).events.find(e=>e.type==='damage').amount,Math.round(300*.8*100/110));assert.equal(attack.shield,0);
  const heal=battle('i_lantern');heal.heroes.illuga.scar=200;const hp0=heal.hp,want=Math.round(heal.maxHp*.06);play(heal);assert.equal(heal.hp,hp0+want);assert.equal(heal.heroes.illuga.scar,200-want);
- const counter=battle('i_counter');play(counter);assert.equal(counter.heroes.illuga.shield,Math.round(160*1.12));counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:'illuga',tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*1.15*100/110)); // 플린스: 되비춤을 준비한 턴 +15%
- const party=battle('i_guard');play(party);assert.ok(party.party.every(id=>party.heroes[id].shield===Math.round(56*1.12)));
+ const counter=battle('i_counter');play(counter);assert.equal(counter.shield,Math.round(160*1.12));counter.battle.enemies=counter.battle.enemies.slice(0,1);const foe=counter.battle.enemies[0];foe.stun=0;foe.intent={name:'시험',damage:10,stress:0,target:counter.party.find(id=>id!=='illuga'),tag:'시험'};const r=go(counter,{type:'endTurn'});assert.ok(r.events.some(e=>e.type==='reflect'));assert.equal(r.events.find(e=>e.type==='damage'&&e.enemy===foe.id).amount,Math.round(80*1.15*100/110)); // 플린스: 되비춤을 준비한 턴 +15%
+ const party=battle('i_guard');play(party);assert.equal(party.shield,Math.round(80*1.12)); // v0.48: 공용 보호막 100%
 });
 test('a turn-limited card refuses a second use in the same turn',()=>{
  const s=battle('j_wind','B');s.battle.ap=0;s.battle.hand.push({uid:'two',owner:'jahoda',key:'j_wind'});play(s);assert.equal(s.battle.ap,1);const before=serialize(s);assert.equal(act(s,{type:'play',uid:'two'}).ok,false);assert.equal(serialize(s),before);
@@ -54,7 +54,7 @@ test('every rare modifier offered is compatible, and options persist through sav
  for(let seed=1;seed<100;seed++){const s=createGame(seed,{tutorial:false});s.party=['lohen','durin','illuga'];s.phase='base';const o=makeUpgradeOffer(s,'elite','base');s.upgradeOffer=o;const c=o.candidates.find(c=>c.spark),form={...CARDS[c.key],...INSIGHTS[c.key][c.sparkBranch]};assert.ok(compatibleSparkIds(form).includes(c.spark));assert.deepEqual(hydrate(serialize(s)).upgradeOffer,o);go(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.sparkBranch});assert.equal(s.heroes[c.owner].sparks[c.key],c.spark);}
 });
 test('equipment shown before an event is the equipment granted after confirming, including reload',()=>{
- let checked=0;for(let seed=1;seed<60;seed++){const s=createGame(seed,{tutorial:false});s.phase='event';s.eventOffer=rollEventOffer(s);const c=s.eventOffer.choices.find(c=>c.benefit.kind==='equipment');if(!c)continue;const expected=c.benefit.item;assert.ok(EQUIPMENT[expected]);const loaded=hydrate(serialize(s));go(loaded,{type:'event',choice:c.id});assert.equal(loaded.eventResult.item,expected);assert.ok(loaded.inventory.includes(expected));checked++;}assert.ok(checked>20);
+ let checked=0;for(let seed=1;seed<60;seed++){const s=createGame(seed,{tutorial:false});s.phase='event';s.eventOffer=rollEventOffer(s);const c=s.eventOffer.choices.find(c=>c.benefit.kind==='equipment');if(!c)continue;const expected=c.benefit.options;assert.equal(expected.length,3);assert.ok(expected.every(k=>EQUIPMENT[k]));const loaded=hydrate(serialize(s));go(loaded,{type:'event',choice:c.id});assert.deepEqual(loaded.gearOffer.options,expected);go(loaded,{type:'pickGear',item:expected[1]});assert.ok(loaded.inventory.includes(expected[1]));checked++;}assert.ok(checked>20);
 });
 test('reward and route preserve the battlefield until actually entering the next stage',()=>{
  const s=battle('d_wave');for(const e of s.battle.enemies)e.hp=1;play(s);assert.equal(s.phase,'reward');const battleSnapshot=serialize(s.battle);go(s,{type:'claimReward'});if(s.phase==='cardReward')go(s,{type:'skipCard'});if(s.phase==='refine')go(s,{type:'skipUpgrade'});assert.equal(s.phase,'travel');assert.equal(serialize(s.battle),battleSnapshot);go(s,{type:'travel',id:'return-base'});assert.equal(s.phase,'base');assert.equal(s.battle,null);

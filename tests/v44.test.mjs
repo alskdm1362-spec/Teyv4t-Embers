@@ -15,9 +15,9 @@ function arena(party,hand,{enemies=1}={}){
  b.hand=hand.map((key,i)=>({uid:'h'+i,owner:CARDS[key].owner,key}));b.draw=[];b.discard=[];b.exhaust=[];s.support=6;return s;}
 const dmg=r=>r.events.filter(e=>e.type==='damage').map(e=>e.amount),foe=s=>s.battle.enemies[0];
 
-test('v0.44 attackers share one guard card: ATK-based personal shield 100%',()=>{
+test('v0.44 attackers share one guard card: ATK-based shield 60% (v0.48 shared)',()=>{
  for(const [id,key] of [['lohen','l_guard'],['durin','d_guard'],['cyno','c_stance'],['kinich','k_dodge']]){
-  assert.equal(CARDS[key].text,'공격력 기반 본인 보호막 100%.',key);const s=arena([id,...['lohen','durin','illuga'].filter(x=>x!==id).slice(0,2)],[key]);go(s,{type:'play',uid:'h0'});assert.equal(s.heroes[id].shield,HERO_STATS[id].atk,key);}
+  assert.equal(CARDS[key].text,'공격력 기반 보호막 60%.',key);const s=arena([id,...['lohen','durin','illuga'].filter(x=>x!==id).slice(0,2)],[key]);go(s,{type:'play',uid:'h0'});assert.equal(s.shield,Math.round(HERO_STATS[id].atk*.6),key);}
 });
 
 test('v0.44 enemy HP is tuned up for everything but the training slime',()=>{
@@ -35,14 +35,14 @@ test('v0.44 바르카 · 알베도: deck-made shards hit harder; embers and assi
  s=arena(['durin','lohen','illuga'],['d_wave','d_wave','d_strike']);go(s,{type:'play',uid:'h0'});go(s,{type:'play',uid:'h1'});assert.equal(s.battle.solar,2);
  const hit=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(hit),[Math.round(95*1.1)]);s.battle.solar=SOLAR_MAX;assert.deepEqual(partnerMods(s,'durin'),{inc:.25,cr:0,cd:.2});
  s=arena(['durin','lohen','illuga'],[]);s.battle.draw=[{uid:'a',owner:'lohen',key:'l_strike'},{uid:'b',owner:'durin',key:'d_strike'},{uid:'c',owner:'durin',key:'d_resonance'}];go(s,{type:'support',hero:'durin'});
- assert.deepEqual(s.battle.hand.filter(c=>c.owner==='durin').map(c=>c.uid).sort(),['b','c']);assert.ok(s.party.every(id=>s.heroes[id].shield>0)); // 0코스트면 1장 더
+ assert.deepEqual(s.battle.hand.filter(c=>c.owner==='durin').map(c=>c.uid).sort(),['b','c']);assert.equal(s.shield,80); // 0코스트면 1장 더 · 알베도 공용 보호막 160%
 });
 
 test('v0.44 플린스 · 네페르: shields that survive the enemy turn burn; AP recovery sharpens the party',()=>{
- assert.equal(FLINS_SHIELD,1.12);assert.equal(FLINS_GLOW,15);
- let s=arena(['illuga','lohen','durin'],['i_guard','i_strike']);go(s,{type:'play',uid:'h0'});assert.ok(s.party.every(id=>s.heroes[id].shield===Math.round(80*.7*1.12)));
- let r=go(s,{type:'support',hero:'illuga',target:foe(s).id});assert.equal(s.heroes.illuga.shield,Math.round(80*.7*1.12)+80);
- r=go(s,{type:'endTurn'});assert.ok(r.events.some(e=>e.text.includes('등불의 여운')));assert.ok(dmg(r).includes(Math.round(80*.15*3)));
+ assert.equal(FLINS_SHIELD,1.12);assert.equal(FLINS_GLOW,30);
+ let s=arena(['illuga','lohen','durin'],['i_guard','i_strike']);go(s,{type:'play',uid:'h0'});assert.equal(s.shield,Math.round(80*1.12));
+ let r=go(s,{type:'support',hero:'illuga',target:foe(s).id});assert.equal(s.shield,Math.round(80*1.12)+80);
+ r=go(s,{type:'endTurn'});assert.ok(r.events.some(e=>e.text.includes('등불의 여운')));assert.ok(dmg(r).includes(Math.round(80*.3)));
  s=arena(['jahoda','lohen','durin'],['j_wind','j_energy','l_strike']);go(s,{type:'play',uid:'h0'});assert.equal(s.battle.neferCr,1);assert.ok(!s.battle.neferEdge);
  go(s,{type:'play',uid:'h1'});assert.equal(s.battle.neferEdge,true);assert.ok(Math.abs(partnerMods(s,'lohen').cr-.12)<1e-9);
  r=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.2*(1+.08*foe(s).crack))]); // +20%, 그리고 네페르가 낸 균열

@@ -21,7 +21,7 @@ test('v0.47 §1 display fixes: buff percent, banner title, shield total, enemy i
  const app=src('app.js');
  assert.doesNotMatch(app,/nextPct\*100/);assert.match(app,/Math\.round\(f\.nextPct\)\+'%'/);
  assert.doesNotMatch(app,/esc\(CARDS\[cardKey\]\?\.name\|\|'카드 강화'\)\}\$\{specA\?' · '\+specA\.title/);
- assert.doesNotMatch(app,/data-shield-number>◇/);assert.doesNotMatch(app,/class="shared-shield"/);assert.match(app,/data-hero-shield/);assert.doesNotMatch(src('motion.js'),/sh\.textContent='◇ '/);
+ assert.doesNotMatch(app,/class="shared-shield"/);assert.doesNotMatch(app,/data-hero-shield/);assert.match(src('motion.js'),/sh\.textContent='◇ '/); // v0.48: 공용 보호막 숫자가 돌아왔다
  assert.match(app,/current\.hp\} \/ \$\{current\.maxHp\}/);assert.match(app,/baseEnemyHp\(kind\)/);
  assert.match(VERSION,/^0\.\d+$/);assert.equal(VERSION_LABEL,'개발판 '+VERSION);assert.match(app,/\$\{VERSION_LABEL\}/);assert.match(src('title-screen.js'),/\$\{VERSION_LABEL\}/);
  for(const f of ['app.js','title-screen.js'])assert.doesNotMatch(src(f),/개발판 0\.\d+/,f);
@@ -68,7 +68,7 @@ test('v0.47 §2-2 the three expedition bosses each have one gimmick, and the rai
  for(let i=0;i<2;i++){const c={uid:'k'+i,key:'d_strike',owner:'durin'};k.battle.hand.push(c);k.battle.ap=6;go(k,{type:'play',uid:c.uid,target:kb.id});}
  const ki=k.battle.enemies[0].intent;assert.equal(ki.name,'관측된 결말');assert.equal(ki.target,'durin');assert.equal(ki.gimmick.hero,'durin');assert.equal(ki.gimmick.value,2);
  // 파수: 검출 때 결정 둘을 펼치고, 남은 결정 수만큼 「별의 심판」이 강해진다. 깨면 약해진다.
- const p=qaFixture('boss');p.battle.enemies[0].kind='sentinel';const pb=p.battle.enemies[0];pb.hp=pb.maxHp=9999999;pb.turn=0;p.battle.hand.push({uid:'p0',key:'l_strike',owner:'lohen'});p.battle.ap=6;go(p,{type:'play',uid:'p0',target:pb.id});assert.equal(p.battle.enemies[0].intent.stars,true);for(const h of Object.values(p.heroes))h.shield=99999;go(p,{type:'endTurn'});
+ const p=qaFixture('boss');p.battle.enemies[0].kind='sentinel';const pb=p.battle.enemies[0];pb.hp=pb.maxHp=9999999;pb.turn=0;p.battle.hand.push({uid:'p0',key:'l_strike',owner:'lohen'});p.battle.ap=6;go(p,{type:'play',uid:'p0',target:pb.id});assert.equal(p.battle.enemies[0].intent.stars,true);p.shield=99999;go(p,{type:'endTurn'});
  const stars=()=>p.battle.enemies.filter(e=>e.kind==='star'&&e.hp>0);assert.equal(stars().length,BOSS_GIMMICK.stars);
  p.battle.enemies[0].turn=2;const hit=(uid,target)=>{p.battle.hand.push({uid,key:'l_strike',owner:'lohen'});p.battle.ap=6;go(p,{type:'play',uid,target});};
  hit('p1',p.battle.enemies[0].id);const strong=p.battle.enemies[0].intent.raw;assert.equal(p.battle.enemies[0].intent.name,'별의 심판');assert.equal(p.battle.enemies[0].intent.gimmick.value,BOSS_GIMMICK.stars);
@@ -82,7 +82,7 @@ test('v0.47 §3 raid: three phases, health carries between parties, used saves s
  const {s,ids}=raidReady();const raid=()=>s.collection.raid;assert.equal(raid().v,2);assert.equal(raidRemaining(raid()),raidTotal(1));
  go(s,{type:'startRaid',saves:[ids[0]]});const boss=()=>s.battle.enemies.find(e=>e.kind==='cherubim');assert.equal(boss().maxHp,raidPhaseHp(1,1));assert.equal(boss().ward,raidWard(1,1));assert.equal(boss().name,'천공의 사도·케루빔');
  // 턴 제한 없음: 6턴을 넘겨도 전투가 이어진다
- for(let i=0;i<8&&s.mode==='raid';i++){for(const h of Object.values(s.heroes))h.shield=99999;s.hp=s.maxHp;go(s,{type:'endTurn'});}assert.equal(s.mode,'raid');assert.ok(s.battle.turn>6);
+ for(let i=0;i<8&&s.mode==='raid';i++){s.shield=99999;s.hp=s.maxHp;go(s,{type:'endTurn'});}assert.equal(s.mode,'raid');assert.ok(s.battle.turn>6);
  // 페이즈 전환: 체력이 바닥나면 새 체력 바, 1턴 행동 중단
  boss().ward=0;boss().hp=1;s.battle.hand.push({uid:'r1',key:'l_strike',owner:s.party[0]==='lohen'?'lohen':s.party[0]});const key={lohen:'l_strike',durin:'d_strike',illuga:'i_strike'}[s.party[0]];s.battle.hand.at(-1).key=key;s.battle.ap=6;
  const ev=go(s,{type:'play',uid:'r1',target:boss().id}).events;assert.ok(ev.some(e=>e.type==='raidPhase'&&e.phase===2));assert.equal(boss().phase,2);assert.equal(boss().hp,raidPhaseHp(1,2));assert.equal(boss().stun,1);assert.equal(boss().intent.stunned,true);
@@ -92,7 +92,7 @@ test('v0.47 §3 raid: three phases, health carries between parties, used saves s
  assert.equal(act(s,{type:'startRaid',saves:[ids[0]]}).ok,false);go(s,{type:'startRaid',saves:[ids[1]]});assert.equal(boss().phase,2);assert.equal(boss().hp,700);assert.equal(boss().maxHp,raidPhaseHp(1,2));
  // 3페이즈 광폭: 행동할 때마다 공격력이 오르고, 파티가 바뀌어도 남는다
  boss().hp=1;s.battle.hand.push({uid:'r2',key:{lohen:'l_strike',durin:'d_strike',illuga:'i_strike'}[s.party[0]],owner:s.party[0]});s.battle.ap=6;go(s,{type:'play',uid:'r2',target:boss().id});assert.equal(boss().phase,3);
- for(const h of Object.values(s.heroes))h.shield=99999;go(s,{type:'endTurn'});for(const h of Object.values(s.heroes))h.shield=99999;go(s,{type:'endTurn'});assert.ok(boss().rage>=1);assert.equal(boss().intent.gimmick.tag,'광폭');
+ s.shield=99999;go(s,{type:'endTurn'});s.shield=99999;go(s,{type:'endTurn'});assert.ok(boss().rage>=1);assert.equal(boss().intent.gimmick.tag,'광폭');
  const rage=boss().rage;go(s,{type:'finishRaid'});assert.equal(raid().rage,rage);assert.equal(raid().phase,3);
  // 토벌: 기록이 남고 다음 난이도가 열린다
  go(s,{type:'startRaid',saves:[ids[2]]});assert.equal(boss().rage,rage);boss().hp=1;s.battle.hand.push({uid:'r3',key:{lohen:'l_strike',durin:'d_strike',illuga:'i_strike'}[s.party[0]],owner:s.party[0]});s.battle.ap=6;go(s,{type:'play',uid:'r3',target:boss().id});
@@ -114,13 +114,13 @@ import {HERO_STATS,HERO_CRIT,EVENT_BY_PLACE,rollEventOffer} from '../dist/engine
 import {GUIDE,GUIDE_SHOTS} from '../dist/guide.js';
 test('v0.47 every fighter has a 25% crit rate, and tutorial battles never crit',()=>{
  assert.equal(HERO_CRIT,.25);for(const [id,st] of Object.entries(HERO_STATS))assert.equal(st.cr,.25,id);
- assert.match(src('engine.js'),/!s\.tutorial\?\.active&&random\(s\)<st\.cr/);
+ assert.match(src('engine.js'),/!s\.tutorial\?\.active&&\(!!gm\.sure\|\|random\(s\)<st\.cr/);
 });
 test('v0.47 §5 screens: stacked skill card, whole-option awakening pick, no empty loot after camp, place names match their events',()=>{
  const app=src('app.js'),css=src('feedback-v28.css');
  assert.match(css,/\.ability-card>strong\{position:relative!important/);assert.match(css,/\.ability-card>p\{position:relative!important/);assert.match(app,/data-len="\$\{desc\.length>95\?'xlong':desc\.length>62\?'long':''\}"/);
  assert.match(app,/class="awaken-option [^"]*" data-action="awaken-pick" data-branch="\$\{b\}"/);
- assert.match(css,/\.enemy-preview-badge\{top:0!important/);assert.match(app,/capsule-effect/);assert.match(app,/new TutorialFocus\(\(\)=>state,\(\)=>!!modal\|\|busy\)/);
+ assert.match(css,/\.enemy-preview-badge\{top:0!important/);assert.match(src('growth-ui.js'),/capsule-effect/);assert.match(app,/new TutorialFocus\(\(\)=>state,\(\)=>!!modal\|\|busy\)/);
  // 야영을 떠나면 빈 전리품 화면을 거치지 않는다
  const camp=qaFixture('camp');go(camp,{type:'leaveCamp'});assert.ok(!['camp','reward'].includes(camp.phase),camp.phase);
  // 「이름 없는 상인」에서는 상인이, 「버려진 보급함」에서는 보급함이 나온다
