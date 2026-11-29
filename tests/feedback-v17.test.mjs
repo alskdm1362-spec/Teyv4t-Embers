@@ -51,14 +51,15 @@ test('v0.17 Branch A upgrades have concrete titles/effects and card artwork does
  assert.ok(upgInfo.upgraded&&!upgInfo.desc.includes('['));
 });
 
-test('v0.17 looted equipment enters pendingEquip and can be equipped immediately to a chosen ally', () => {
+test('v0.17 looted equipment enters pendingEquip (after the v0.48 pick of three) and can be equipped immediately to a chosen ally', () => {
  const s = createGame(55, { tutorial: false });
  s.party = ['lohen', 'durin', 'illuga'];
  s.phase = 'reward';
- s.lastReward = { gold: 10, xp: 10, pending: true, equipment: [Object.keys(EQUIPMENT).find(k => EQUIPMENT[k].slot === 'weapon')] };
+ s.lastReward = { gold: 10, xp: 10, pending: true, gearOffer: [Object.keys(EQUIPMENT).find(k => EQUIPMENT[k].slot === 'weapon'), 'wardCharm', 'windCloak'] };
 
  const claim = act(s, { type: 'claimReward' });
  assert.equal(claim.ok, true);
+ assert.equal(act(s, { type: 'pickGear', item: s.gearOffer.options[0] }).ok, true);
  assert.deepEqual(s.pendingEquip, [Object.keys(EQUIPMENT).find(k => EQUIPMENT[k].slot === 'weapon')]);
 
  const eq = act(s, { type: 'equipPending', hero: 'durin', item: Object.keys(EQUIPMENT).find(k => EQUIPMENT[k].slot === 'weapon') });

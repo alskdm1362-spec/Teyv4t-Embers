@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
-import {act,cardInfo,CARDS,healingNeeds,travelOptions,legLocked} from '../dist/engine.js';
+import {act,cardInfo,CARDS,healingNeeds,travelOptions,legLocked,gearPrice} from '../dist/engine.js';
+import {GEAR,gearUsable} from '../dist/growth.js';
 export function completeJoin(s){const go=a=>{const r=act(s,a);assert.ok(r.ok,r.error);};if(s.phase==='arrival')go({type:'ackRecruit'});while(s.phase==='joinDialogue')go({type:'joinNext'});}
 export function finishCare(s,hero){const go=a=>{const r=act(s,a);assert.ok(r.ok,r.error);};go({type:'careStart',hero});for(let i=0;i<20;i++)go({type:'careNext'});go({type:'calm',hero});}
 
 function action(s,a){const r=act(s,a);assert.equal(r.ok,true,r.error);return r;}
+// v0.48 §2: 3택 1에서 등급이 높은 것을 고르고, 빈 칸이 있거나 지금 것보다 등급이 높으면 끼운다. 아니면 가방에 둔다.
+const GRADE_RANK={common:1,rare:2,elite:3};
+export function botGear(s){
+ if(s.gearOffer?.options?.length){const pick=[...s.gearOffer.options].sort((a,b)=>GRADE_RANK[GEAR[b].grade]-GRADE_RANK[GEAR[a].grade])[0];action(s,{type:'pickGear',item:pick});}
+ for(let n=0;n<9&&s.pendingEquip?.length;n++){const key=s.pendingEquip[0],e=GEAR[key],rank=id=>GRADE_RANK[GEAR[s.heroes[id].equipment[e.slot]]?.grade]||0,cand=s.party.filter(id=>gearUsable(key,id)&&!s.heroes[id].retired).sort((a,b)=>rank(a)-rank(b));
+  if(cand.length&&rank(cand[0])<GRADE_RANK[e.grade])action(s,{type:'equipPending',hero:cand[0],item:key});else action(s,{type:'skipPendingEquip'});}
+}
+export function botShop(s){const shop=s.shop;if(s.phase!=='base'||!shop||shop.bought)return;const best=shop.stock.filter(k=>gearPrice(s,k)<=s.gold&&s.party.some(id=>gearUsable(k,id)&&(GRADE_RANK[GEAR[s.heroes[id].equipment[GEAR[k].slot]]?.grade]||0)<GRADE_RANK[GEAR[k].grade])).sort((a,b)=>GRADE_RANK[GEAR[b].grade]-GRADE_RANK[GEAR[a].grade])[0];if(best){action(s,{type:'buyGear',item:best});botGear(s);}}
 // A plain greedy player: best value card first, guards only when a hit is coming.
 export function botTurn(s){
  const b=s.battle;
@@ -33,13 +42,13 @@ export function botTurn(s){
 export function botExpedition(s,{maxRestarts=12}={}){
   const visited=new Set(),turn=botTurn;
   let restarts=0,lastFarm=-1;for(let n=0;n<12000&&s.phase!=='ending'&&restarts<maxRestarts;n++){
-   visited.add(s.node);
+   visited.add(s.node);if(s.phase!=='battle'&&(s.gearOffer||s.pendingEquip?.length))botGear(s);
    if(s.phase==='base'){
     if(healingNeeds(s).needed&&!s.healUsed)action(s,{type:"heal"});
     else if(lastFarm!==restarts&&restarts>0&&s.healUsed&&healingNeeds(s).needed){lastFarm=restarts;action(s,{type:'farm'});continue;}
     const broken=s.party.find(id=>s.heroes[id].breakdown);if(broken&&!s.careUsed)finishCare(s,broken);
     if(s.upgradeOffer){const c=s.upgradeOffer.candidates[0];action(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.branches?.[0]||'A'});}
-    for(const id of s.party)if(!s.heroes[id].equipment.weapon&&s.gold>=30)act(s,{type:'equip',hero:id,slot:'weapon',item:'plainSpear'});
+    botShop(s);
     action(s,{type:'challenge'});
    }else if(s.phase==='battle')turn(s);
    else if(s.phase==='reward')action(s,{type:'claimReward'});

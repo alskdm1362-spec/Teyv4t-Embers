@@ -7,12 +7,12 @@ const dist=p=>fs.readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
 test('v0.35: attackers draw above enemies, dash lands feet to feet, removal tab is visible',()=>{
  assert.ok(dist('feedback-v28.css').includes('.in-battle .fighter.acting,.in-battle .fighter.melee-dashing{z-index:60!important}'));
  const motion=dist('motion.js');assert.ok(motion.includes("actor?.classList?.add('acting')"));assert.ok(motion.includes('y:sr.bottom'));
- assert.ok(dist('app.js').includes(`data-state="\${tab==='remove'?'remove':item?'picked':'idle'}"`));
+ assert.ok(dist('app.js').includes(`data-state="\${tab==='remove'?'remove':'gear'}"`));
 });
 
-test('v0.35: loot equipment uses the shop picked layout',()=>{
+test('v0.48: loot equipment opens the compare window (was the shop picked layout)',()=>{
  const app=dist('app.js'),i=app.indexOf('function pendingEquipModal'),body=app.slice(i,app.indexOf('\n',i));
- for(const s of ['loot-equip','shop-equip-layout','shop-showcase','showcase-capsule','shop-hero','equip-pending','skip-pending-equip'])assert.ok(body.includes(s),s);
+ assert.ok(body.includes('gearCompareModal('));const ui=dist('growth-ui.js');for(const s of ['gc-tabs','gc-cols','gc-stats','gear-equip','gear-store','gc-bag'])assert.ok(ui.includes(s),s);
  assert.ok(!body.includes('equipment-recipient'));
 });
 

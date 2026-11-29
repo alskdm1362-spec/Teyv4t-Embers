@@ -1,4 +1,4 @@
-export const LOOT_RULES=Object.freeze({normalUpgrade:.15,normalEquipment:.25,eliteUpgrade:.55,eliteEquipment:1,eliteRarity:.25,baseRefinement:.35,normalCard:.45,eliteCard:1});
+export const LOOT_RULES=Object.freeze({normalUpgrade:.15,normalEquipment:0,eliteUpgrade:.55,eliteEquipment:1,eliteRarity:.25,baseRefinement:.35,normalCard:.45,eliteCard:1});
 export const EXTRA_ROUTE=[
  {type:'battle',name:'잿빛 바람길',description:'수계의 발자국을 따라 보급로를 연다.',enemies:['hound','wanderer']},
  {type:'event',name:'버려진 보급함',description:'잠금쇠 너머에서 익숙한 목소리가 들린다.'},

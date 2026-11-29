@@ -1,7 +1,7 @@
 // v0.47 §4 밸런스 측정 봇.  node tools/balance-sim.mjs expedition <seeds...>   |   node tools/balance-sim.mjs raid <seeds...>
 // 원정: 편성별 클리어·재시작·보스전 턴 수.  레이드: 원정을 깬 세이브로 케루빔을 치며 턴당 피해(D)·버틴 턴·사용 파티 수.
 import {createGame,act,ENEMIES,HEROES,travelOptions,healingNeeds,legLocked,RAID_RULES,raidTotal} from '../dist/engine.js';
-import {botTurn,finishCare} from '../tests/flow-helpers.mjs';
+import {botTurn,finishCare,botGear,botShop} from '../tests/flow-helpers.mjs';
 const go=(s,a)=>{const r=act(s,a);if(!r.ok)throw Error(a.type+': '+r.error);return r;};
 export const PARTIES=[['lohen','durin','illuga'],['lohen','durin','jahoda'],['lohen','illuga','jahoda'],['lohen','kinich','cyno'],['lohen','lyney','cyno'],['lohen','kinich','lyney'],['lohen','illuga','kinich'],['lohen','jahoda','cyno'],['kinich','lyney','cyno'],['durin','illuga','jahoda'],['illuga','cyno','jahoda'],['durin','kinich','lyney'],['cyno','jahoda','lyney'],['kinich','illuga','durin']];
 export const SYNERGY=new Set(['lohen+lyney+cyno','lohen+jahoda+cyno','illuga+cyno+jahoda','cyno+jahoda+lyney','lohen+kinich+lyney']);
@@ -11,11 +11,12 @@ export function expedition(s,party,seed,{maxRestarts=20}={}){
  go(s,{type:'newExpedition',party,seed});const bosses=[];let restarts=0,lastFarm=-1,cur=null,collapses=0;const was={};
  for(let n=0;n<20000&&s.phase!=='ending'&&restarts<maxRestarts;n++){
   for(const id of s.party){const on=!!s.heroes[id].breakdown;if(on&&!was[id])collapses++;was[id]=on;}
+  if(s.phase!=='battle'&&(s.gearOffer||s.pendingEquip?.length))botGear(s);
   if(s.phase==='battle'){const boss=s.battle.enemies.find(e=>ENEMIES[e.kind]?.boss);cur=boss?{kind:boss.kind,node:s.node,turn:s.battle.turn,hp:boss.maxHp}:null;botTurn(s);if(cur&&s.phase!=='battle'&&s.phase!=='defeat')bosses.push({...cur,won:true});continue;}
   if(s.phase==='base'){if(healingNeeds(s).needed&&!s.healUsed)go(s,{type:'heal'});else if(lastFarm!==restarts&&restarts>0&&s.healUsed&&healingNeeds(s).needed){lastFarm=restarts;go(s,{type:'farm'});continue;}
    const broken=s.party.find(id=>s.heroes[id].breakdown);if(broken&&!s.careUsed)finishCare(s,broken);
    if(s.upgradeOffer){const c=s.upgradeOffer.candidates[0];go(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.branches?.[0]||'A'});}
-   for(const id of s.party)if(!s.heroes[id].equipment.weapon&&s.gold>=30)act(s,{type:'equip',hero:id,slot:'weapon',item:'plainSpear'});go(s,{type:'challenge'});}
+   botShop(s);go(s,{type:'challenge'});}
   else if(s.phase==='reward')go(s,{type:'claimReward'});
   else if(s.phase==='travel')go(s,{type:'travel',id:travelOptions(s)[0].id});
   else if(s.phase==='refine'){const c=s.upgradeOffer.candidates[0];go(s,{type:'upgrade',hero:c.owner,card:c.key,branch:c.branches?.[0]||'A'});}

@@ -114,13 +114,13 @@ import {HERO_STATS,HERO_CRIT,EVENT_BY_PLACE,rollEventOffer} from '../dist/engine
 import {GUIDE,GUIDE_SHOTS} from '../dist/guide.js';
 test('v0.47 every fighter has a 25% crit rate, and tutorial battles never crit',()=>{
  assert.equal(HERO_CRIT,.25);for(const [id,st] of Object.entries(HERO_STATS))assert.equal(st.cr,.25,id);
- assert.match(src('engine.js'),/!s\.tutorial\?\.active&&random\(s\)<st\.cr/);
+ assert.match(src('engine.js'),/!s\.tutorial\?\.active&&\(!!gm\.sure\|\|random\(s\)<st\.cr/);
 });
 test('v0.47 §5 screens: stacked skill card, whole-option awakening pick, no empty loot after camp, place names match their events',()=>{
  const app=src('app.js'),css=src('feedback-v28.css');
  assert.match(css,/\.ability-card>strong\{position:relative!important/);assert.match(css,/\.ability-card>p\{position:relative!important/);assert.match(app,/data-len="\$\{desc\.length>95\?'xlong':desc\.length>62\?'long':''\}"/);
  assert.match(app,/class="awaken-option [^"]*" data-action="awaken-pick" data-branch="\$\{b\}"/);
- assert.match(css,/\.enemy-preview-badge\{top:0!important/);assert.match(app,/capsule-effect/);assert.match(app,/new TutorialFocus\(\(\)=>state,\(\)=>!!modal\|\|busy\)/);
+ assert.match(css,/\.enemy-preview-badge\{top:0!important/);assert.match(src('growth-ui.js'),/capsule-effect/);assert.match(app,/new TutorialFocus\(\(\)=>state,\(\)=>!!modal\|\|busy\)/);
  // 야영을 떠나면 빈 전리품 화면을 거치지 않는다
  const camp=qaFixture('camp');go(camp,{type:'leaveCamp'});assert.ok(!['camp','reward'].includes(camp.phase),camp.phase);
  // 「이름 없는 상인」에서는 상인이, 「버려진 보급함」에서는 보급함이 나온다

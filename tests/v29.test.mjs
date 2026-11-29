@@ -17,7 +17,7 @@ test('tutorial is skipped after it is done and comes back when replay is request
 
 test('shop, raid and save data use the v0.29 layouts',()=>{
  const app=dist('app.js');
- for(const marker of ['class="shop-capsule','data-action="shop-item"','class="shop-hero','raid-slot','class="raid-save','raid-go','class="save-slot','data-action="save-select"','class="save-detail'])assert.ok(app.includes(marker),marker);
+ for(const marker of ['shopGearView(','case\'shop-item\'','gearCompareView(','raid-slot','class="raid-save','raid-go','class="save-slot','data-action="save-select"','class="save-detail'])assert.ok(app.includes(marker),marker);
  const css=dist('feedback-v28.css');
  for(const sel of ['.shop-capsule','.raid-team','.save-columns','surface-headerless'])assert.ok(css.includes(sel),sel);
 });
