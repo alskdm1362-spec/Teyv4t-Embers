@@ -1342,4 +1342,5 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 
 /* ===== v0.50 ===== */
 /* §1 필살기 카메라: 배경(#game::before)에 전장과 같은 카메라(ult-camera.js가 --cam-s · --cam-x · --cam-y를 넣는다). 걸려 있을 때만. */
-#game.ult-cam::before{transform-origin:0 0;transform:translate(var(--cam-x,0px),var(--cam-y,0px)) scale(var(--cam-s,1));will-change:transform}
+/* 배경에는 will-change를 걸지 않는다: 화면 후처리 캔버스와 겹치면 필살기 중 프레임이 반으로 떨어짐(v0.50 측정, §5-8). */
+#game.ult-cam::before{transform-origin:0 0;transform:translate(var(--cam-x,0px),var(--cam-y,0px)) scale(var(--cam-s,1))}
