@@ -27,10 +27,10 @@ test('v0.49 §2-0 위치값 한곳: sprite numbers live in layout-tuning.js and 
 
 test('v0.49 §2-0 등록부: every draggable value has a fixed key, a kind, a unit and a place it applies to',()=>{
  const keys=[...TUNABLES.keys()],count=p=>keys.filter(k=>k.startsWith(p)).length;
- assert.equal(count('sprite.'),39*3+7);assert.equal(count('loss.'),39+39*4,'눈 39 + 팔다리는 모든 자세(2판)');assert.equal(count('cutin.'),7*7);assert.equal(TUNABLES.size,368);
+ assert.equal(count('sprite.'),39*3+7);assert.equal(count('loss.'),39+39*4,'눈 39 + 팔다리는 모든 자세(2판)');assert.equal(count('cutin.'),7*7);assert.equal(TUNABLES.size-[...TUNABLES.keys()].filter(k=>/^(camera|fx)\./.test(k)).length,368,'v0.49 칸 수(v0.50의 camera · fx 칸 제외)');
  for(const k of ['sprite.lohen.guard.foot','sprite.lohen.guard.y','sprite.lohen.guard.scale','sprite.jahoda.nudge','loss.lyney.idle.eyes','loss.cyno.collapse.leftLeg','cutin.cyno.injury-eye','cutin.kinich.injury-arm','cutin.durin.breakdown-2'])assert.ok(tunable(k),k);
  assert.equal(tunable('loss.lohen.attack1.leftArm').kind,'lossbox','2판: 공격 자세의 팔다리도 등록부에 있다');assert.equal(TUNABLE_KINDS.lossbox,'결손 상자');
- for(const d of TUNABLES.values()){assert.ok(TUNABLE_KINDS[d.kind],d.key);assert.ok(d.unit&&d.applies,d.key);assert.ok(['sprite','loss','cutin'].includes(d.group));assert.ok(Object.keys(d.fields).length>=1);const v=d.get();assert.ok(isSingle(d)?typeof v==='number':Object.entries(d.fields).every(([f,spec])=>spec.enum?spec.enum.includes(v[f]):typeof v[f]==='number'),d.key);}
+ for(const d of TUNABLES.values()){assert.ok(TUNABLE_KINDS[d.kind],d.key);assert.ok(d.unit&&d.applies,d.key);if(['camera','fx'].includes(d.group))continue;assert.ok(['sprite','loss','cutin'].includes(d.group));assert.ok(Object.keys(d.fields).length>=1);const v=d.get();assert.ok(isSingle(d)?typeof v==='number':Object.entries(d.fields).every(([f,spec])=>spec.enum?spec.enum.includes(v[f]):typeof v[f]==='number'),d.key);}
  assert.equal(tunable('sprite.lohen.guard.foot').kind,'point');assert.equal(tunable('sprite.lohen.guard.scale').kind,'size');assert.equal(tunable('loss.lyney.idle.eyes').kind,'box');assert.equal(tunable('cutin.cyno.injury-eye').kind,'frame');
  // 쓰고 읽기 — 등록부를 거친 값이 게임이 읽는 값이다
  const before=getTunable('sprite.cyno.guard.foot');assert.ok(setTunable('sprite.cyno.guard.foot',.5123));assert.equal(spriteFrame('cyno','guard').foot,.512);assert.equal(CAST_FEET.cyno.guard,.512);setTunable('sprite.cyno.guard.foot',before);assert.equal(spriteFrame('cyno','guard').foot,before);
@@ -145,7 +145,7 @@ test('v0.49 §2 배치 편집 모드: only behind ?qa=1&edit=1, registry-only, a
  assert.deepEqual(part,{from:{band:10,gap:0},to:{band:8,gap:4}});assert.equal(Object.keys(changedFields(limb,limb0,limb1,true).to).length,11,'임시값 자세를 처음 고치면 to를 통째로');assert.deepEqual(changedFields(tunable('sprite.cyno.guard.foot'),.735,.5),{from:.735,to:.5});
  const limbText=formatFeedback({version:VERSION,date:'2026-12-01T21:40',changes:[{scene:'injury',key:limbKey,...part,note:'붙은 쪽보다 떠 있는 쪽'},{scene:'injury',key:'loss.cyno.guard.rightArm',from:{joint:'a'},to:{joint:'b'},note:''}]});
  assert.match(limbText,/\n- loss\.cyno\.guard\.leftLeg +band 10→8  gap 0→4  · 붙은 쪽보다 떠 있는 쪽\n- loss\.cyno\.guard\.rightArm +joint a→b\n/);assert.match(limbText,/"from":\{"band":10,"gap":0\},"to":\{"band":8,"gap":4\}/);
- const arm0=getTunable('loss.cyno.guard.rightArm'),lr=applyFeedback(parseFeedback(limbText));assert.deepEqual(lr,{applied:[limbKey,'loss.cyno.guard.rightArm'],unknown:[],moved:[]});assert.deepEqual(getTunable(limbKey),limb1,'나머지 칸은 그대로');assert.equal(getTunable('loss.cyno.guard.rightArm').joint,'b');
+ const arm0=getTunable('loss.cyno.guard.rightArm'),lr=applyFeedback(parseFeedback(limbText));assert.deepEqual(lr,{applied:[limbKey,'loss.cyno.guard.rightArm'],unknown:[],moved:[],problems:{}});assert.deepEqual(getTunable(limbKey),limb1,'나머지 칸은 그대로');assert.equal(getTunable('loss.cyno.guard.rightArm').joint,'b');
  assert.deepEqual(applyFeedback({changes:[{key:limbKey,from:{gap:0},to:{gap:6}}]}).moved,[{key:limbKey,expected:{gap:0},found:{gap:4}}]);
  assert.deepEqual(applyFeedback({changes:[{key:limbKey,to:{joint:'c'}},{key:limbKey,to:{nope:1}},{key:limbKey,to:{}},{key:limbKey,to:{gap:'4'}}]}).unknown,[limbKey,limbKey,limbKey,limbKey],'모르는 칸 · 형이 다른 값은 반영하지 않는다');
  setTunable(limbKey,limb0);setTunable('loss.cyno.guard.rightArm',arm0);assert.deepEqual(getTunable(limbKey),limb0);
@@ -157,7 +157,7 @@ test('v0.49 §2 배치 편집 모드: only behind ?qa=1&edit=1, registry-only, a
 });
 
 test('v0.49 왼쪽 메뉴 · 가이드 · 판 번호: the domain-style side menu on 상세 정보 · 도감 · 환경설정, the guide line, and no rule changes',()=>{
- assert.equal(VERSION,'0.49');
+ assert.match(VERSION,/^0\.(49|[5-9]\d)$/);
  const item=sideNavItem({action:'czn-tab',attrs:'data-tab="cards"',name:'카드',sub:'4장',icon:'cards',current:true});
  assert.match(item,/^<button type="button" class="side-nav-item current active" data-action="czn-tab" data-tab="cards" aria-pressed="true"><span class="sn-icon"><svg/);assert.match(item,/<span class="sn-text"><strong>카드<\/strong><small>4장<\/small><\/span><\/button>$/);
  assert.doesNotMatch(sideNavItem({action:'x',name:'이름'}),/sn-icon|<small>/);

@@ -12,6 +12,7 @@ function warmPoses(ids){for(const id of ids){const P=CAST_SPRITES[id]?.poses;if(
 import {presentationPlan} from './motion-plan.js';
 import {SuppliedVFX,blindnessTransitions,cardTexture} from './supplied-vfx.js';
 import {CameraFeedback} from './feedback.js';
+import {UltCamera} from './ult-camera.js';
 import {ATTACK_SOUNDS,OWNER_SOUNDS,enemyActionSound,attackCue} from './sound.js';
 import {resourceCue,FOCUS_CUE,cardLeaveCue} from './sound-cues.js';
 import {judgmentScene,combineFlash,verdictSpark,BEATS as JUDGE_BEATS} from './judgment-vfx.js';
@@ -22,9 +23,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // v0.49: 스프라이트에 거는 움직임은 결손 글리치 덮개(.loss-glitch)에도 똑같이 건다 — 덮개가 스프라이트를 그대로 따라 움직이게. 원본을 취소하면 짝도 취소된다.
 function twinAnimate(el,frames,timing){const a=el.animate(frames,timing),twin=lossTwin(el);if(twin?.childElementCount){const b=twin.animate(frames,timing);a.addEventListener('cancel',()=>b.cancel());}return a;}
 export class BattleMotion{
- constructor(options){Object.assign(this,options);this.vfx=new SuppliedVFX({short:()=>this.short(),glow:()=>this.glow?.()??.85});this.camera=new CameraFeedback({enabled:()=>!!this.shake?.()&&!this.short()});this.pending=new Set();this.rouletteSlots={};}
+ constructor(options){Object.assign(this,options);this.vfx=new SuppliedVFX({short:()=>this.short(),glow:()=>this.glow?.()??.85,bloom:()=>this.bloom?.()??0});this.camera=new CameraFeedback({enabled:()=>!!this.shake?.()&&!this.short()});
+  // v0.50 §1 필살기 카메라: 「카메라 연출」이 켜져 있고 짧은 연출 · 움직임 줄이기가 아닐 때만. 트랙은 layout-tuning.js의 CAMERA_TRACKS(편집 모드가 고친다).
+  this.ultCam=new UltCamera({enabled:()=>!!this.cameraOn?.()&&!this.short(),track:hero=>this.cameraTrack?.(hero),onFrame:(v,r)=>this.onCamera?.('frame',r,v),onEvent:(kind,r,a)=>this.onCamera?.(kind,r,a)});this.pending=new Set();this.rouletteSlots={};}
  effect(kind,anchor,options={}){const p=this.vfx.play(kind,anchor,options);this.pending.add(p);p.finally(()=>this.pending.delete(p));return p;}
  unit(el){return el?.querySelector('.sprite')||el;}
+ /** v0.50 필살기 카메라 시작: 쓰는 전투원 · 첫 타격 대상 · 적 · 아군 요소와 타격 수를 넘긴다. */
+ startCamera(hero,effects,cutin){const hits=(effects||[]).filter(e=>e.type==='damage'&&!e._proc),proc=new Set();{let part=null;for(const e of effects||[]){if(e.type==='verdictProc')part=1;else if(e.type==='damage'&&part){proc.add(e);part=null;}}}
+  const real=hits.filter(e=>!proc.has(e)),first=real[0]&&$(`[data-enemy="${real[0].enemy}"]`),repeat=real.some((e,i)=>real.slice(0,i).some(x=>x.enemy===e.enemy));
+  return this.ultCam.begin({hero,cutin,hits:real.length,spread:repeat?this.ms(100):0,caster:this.unit($(`[data-ally="${hero}"]`)),target:first?this.unit(first):null,enemies:$$('.enemy').filter(n=>n.style.opacity!=='0').map(n=>this.unit(n)),allies:$$('.fighter[data-ally]').filter(n=>!n.classList.contains('retired')).map(n=>this.unit(n))});}
  // Swap the acting hero to the pose that matches the card, then back to idle.
  // v0.40 전투원 움직임 조종: 포즈를 바꾸고(set), 움직이고(move: recoil·lift·liftHigh·home·homeSlow), 끝나면 대기 그림·제자리로(done).
  // 돌려주는 값은 함수(=done)이고, set·move를 덧붙여 쓴다. 정신 붕괴 중이거나 포즈 그림이 없으면 null.
@@ -92,7 +99,7 @@ export class BattleMotion{
   }
   await visual;await wait(this.ms(110));actor.classList.remove('enemy-attacking');target?.classList.remove('target-locked','ally-hit','shielded');line?.classList.remove('focused');
  }
- async playerEffects(before,action,effects){
+ async playerEffects(before,action,effects,cam=null){
   this._lit=false;const state=this.getState(),owner=action._owner||action.hero,actor=$(`[data-ally="${owner}"]`),source=this.unit(actor);
   // v0.37: 죄·명계가 저절로 발동해 낸 피해는 카드의 타격과 따로, 작은 번개로 보여 준다.
   const procHits=[];{let part=null;for(const e of effects){if(e.type==='verdictProc')part=e.part;else if(e.type==='damage'&&part){procHits.push({...e,part});e._proc=true;part=null;}}}
@@ -130,10 +137,13 @@ export class BattleMotion{
     }else void this.animate(source,[{transform:'translateX(0)'},{transform:'translateX(26px)',offset:.5},{transform:'translateX(0)'}],260);
    }else if(spec.fallback)void this.animate(source,[{transform:'translateX(0)'},{transform:'translateX(20px)',offset:.5},{transform:'translateX(0)'}],260);
    runSteps(a=>typeof a==='number');
+   // v0.50 필살기 카메라: 첫 타격이 카메라의 「첫 타격」 키에 맞게.
+   // 타격 전 몸짓(전투원마다 HERO_GAPS)은 이미 예정표에 들어 있으므로, 컷인 닫힘까지만 기다린다(이중으로 늦추지 않음).
+   if(cam)await cam.reach('hit1',cam.run?cam.run.S.hit1-cam.run.S.cutinOut:0);
    await Promise.all(hits.map(async(e,index)=>{
-    const enemy=$(`[data-enemy="${e.enemy}"]`);if(!enemy)return;
+    const enemy=$(`[data-enemy="${e.enemy}"]`);if(!enemy){cam?.contact();return;}
     const repeat=hits.slice(0,index).some(hit=>hit.enemy===e.enemy),partner=action.type==='support'?(supportEv?.partner||{lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari'}[owner]):null,kind=action.type==='support'&&['flins','nefer','mualani','kachina','lynette','tighnari'].includes(partner)?'partner':repeat?'counter':action.type==='support'?({lohen:'wind-cleave',durin:'veil',illuga:'night-thrust',jahoda:'venom-mark',kinich:'wind-cleave',lyney:'veil',cyno:'venom-mark'})[owner]:action.type==='ultimate'?({lohen:'frost-finisher',durin:'arcane-wave',illuga:'counter',jahoda:'feint',kinich:'spear',lyney:'arcane-wave',cyno:'frost-finisher'})[owner]:({lohen:'spear',durin:'arcane-wave',illuga:'counter',jahoda:'feint'})[owner]||'spear';
-    if(repeat)await wait(this.ms(100));const cue=attackCue({owner,type:action.type,card:playedKey,partner,kind,repeat});if(index===0)void this.sound(cue[0],{gain:.7});const fromEl=owner==='kinich'&&['k_cannon','k_fist'].includes(playedKey)&&actor?.querySelector('.ajaw-crush')||source,visual=scene&&index===0?scene.done:this.effect(kind,this.unit(enemy),{from:fromEl,hero:owner,card:action.type==='play'?playedKey:null,stage:late?'close':null,partner,index,repeat,ultimate:action.type==='ultimate',scale:action.type==='ultimate'?1.3:1,strength:action.type==='ultimate'?2:1});if(scene&&index===0){await scene.strike;void this.sound('heavy_hit',{gain:1});void this.sound('thunder',{gain:.9});setTimeout(()=>void this.sound('thunder_crack',{gain:.55}),this.ms(140));}else await wait(this.ms(90));if(!(scene&&index===0)&&(index===0||repeat)){void this.sound(cue[1],{gain:repeat ? .6 : 1});if(cue[2])void this.sound(cue[2],{gain:.8});if(enemy.dataset?.realm==='celestial')void this.sound('celestial_hit',{gain:.7});}this.camera.hit(action.type==='ultimate'||(scene&&index===0)?2.2:repeat ? .5 : .8);enemy.classList.add('enemy-hit');const damageText=this.float(enemy,e.amount);
+    if(repeat)await wait(this.ms(100));const cue=attackCue({owner,type:action.type,card:playedKey,partner,kind,repeat});if(index===0)void this.sound(cue[0],{gain:.7});const fromEl=owner==='kinich'&&['k_cannon','k_fist'].includes(playedKey)&&actor?.querySelector('.ajaw-crush')||source,visual=scene&&index===0?scene.done:this.effect(kind,this.unit(enemy),{from:fromEl,hero:owner,card:action.type==='play'?playedKey:null,stage:late?'close':null,partner,index,repeat,ultimate:action.type==='ultimate',scale:action.type==='ultimate'?1.3:1,strength:action.type==='ultimate'?2:1});if(scene&&index===0){await scene.strike;void this.sound('heavy_hit',{gain:1});void this.sound('thunder',{gain:.9});setTimeout(()=>void this.sound('thunder_crack',{gain:.55}),this.ms(140));}else await wait(this.ms(90));if(!(scene&&index===0)&&(index===0||repeat)){void this.sound(cue[1],{gain:repeat ? .6 : 1});if(cue[2])void this.sound(cue[2],{gain:.8});if(enemy.dataset?.realm==='celestial')void this.sound('celestial_hit',{gain:.7});}this.camera.hit(action.type==='ultimate'||(scene&&index===0)?2.2:repeat ? .5 : .8);if(cam)cam.contact();if(action.type==='ultimate')this.flare?.(this.unit(enemy),owner);enemy.classList.add('enemy-hit');const damageText=this.float(enemy,e.amount);
     const next=state.battle?.enemies.find(n=>n.id===e.enemy);if(next){const bar=enemy.querySelector('.hpbar i');if(bar)bar.style.width=(next.hp/next.maxHp*100)+'%';const label=enemy.querySelector('.enemy-name>b');if(label)label.innerHTML=`${next.hp}<small> / ${next.maxHp}</small>`;}
     await wait(this.ms(120));enemy.classList.remove('enemy-hit');await Promise.all([visual,damageText]);
     if(effects.some(x=>x.type==='kill'&&x.enemy===e.enemy)){void this.sound(enemy.dataset?.rank==='normal'?'enemy_kill':'enemy_kill_heavy',{gain:.9});await this.effect('dissolve',this.unit(enemy),{scale:.8});await this.animate(enemy,[{opacity:1},{opacity:0,transform:'translateY(7px)'}],200);enemy.style.opacity='0';}
@@ -157,7 +167,7 @@ export class BattleMotion{
     // v0.39 일루가: 빛은 일루가 몸에서만 → 이어서 금빛 보호막이 각자에게 둘러지고, 금빛 새가 파티 위를 난다
     // v0.40: 필살기 = 어둠 → 새가 하늘로 → 밝아짐, 꺼지지 않는 등대 = 새가 아군 구역을 두 바퀴, 그 밖의 보호막 카드는 빛 + 보호막만 (새 없음)
     if(illuga&&!this._lit){this._lit=true;void this.sound('illuga_light',{gain:.6});
-     if(action.type==='ultimate'){void this.effect('illuga-ult',source,{hero:owner});await wait(this.ms(1050));}
+     if(action.type==='ultimate'){void this.effect('illuga-ult',source,{hero:owner,fxKey:'illuga_ult'});await wait(this.ms(1050));}
      else if(playedKey==='i_watch'){const nodes=team.map(id=>this.unit($(`[data-ally="${id}"]`))).filter(Boolean),rs=nodes.map(n=>n.getBoundingClientRect()),span=rs.length?Math.max(...rs.map(r=>r.right))-Math.min(...rs.map(r=>r.left)):300,mid=nodes[Math.floor(nodes.length/2)]||source;void this.effect('illuga-light',source,{hero:owner});void this.effect('illuga-bird-orbit',mid,{hero:owner,span:span*.75});await wait(this.ms(1250));}
      else{void this.effect('illuga-light',source,{hero:owner});await wait(this.ms(240));}}
     for(const id of team){const node=this.unit($(`[data-ally="${id}"]`));void this.effect(action.type==='support'&&owner==='durin'?'veil':'guard',node,{hero:owner,card:playedKey,shield:true,scale:1,strength:action.type==='ultimate'?2:1});}}
@@ -186,9 +196,15 @@ export class BattleMotion{
   // v0.37: the turn ended inside this play (last AP spent) — show the play's own hits before the enemy turn.
   const early=action.type==='play'&&plan.attacks.length&&plan.effects.length;if(early){await this.playerEffects(before,action,plan.effects);await departure;}
   if(plan.attacks.length){$$('.threat-path').forEach(n=>n.style.opacity='0');this.callout('ENEMY TURN',true);const live={hp:before.hp,shield:before.shield,stress:Object.fromEntries(before.party.map(id=>[id,before.heroes[id].stress]))};for(const group of plan.attacks){const line=$(`[data-threat="${group.enemy}"]`);if(line)line.style.opacity='1';await this.enemyStep(group,live);if(line)line.style.opacity='0';}}
-  const special=events.find(e=>e.type==='ultimate'||e.type==='support');if(special)await this.cutin(special.hero,special.type);
-  {const mode=events.find(e=>e.type==='mode');if(mode){if(mode.first&&!events.some(e=>e.type==='card'))await this.cutin('kinich','ultimate');const k=$('[data-ally="kinich"]');if(k){k.classList.remove('mode-flash');void k.offsetWidth;k.dataset.modeFlash=mode.mode;k.classList.add('mode-flash');setTimeout(()=>k.classList.remove('mode-flash'),this.ms(320));const sp=k.querySelector('.sprite');if(sp)void this.effect('kinich-mode',this.unit(k),{hero:'kinich',mode:mode.mode});}void this.sound('card_flip',{gain:.7,ui:true});}}
-  if(!early){await this.playerEffects(before,action,plan.effects);await departure;}
+  const special=events.find(e=>e.type==='ultimate'||e.type==='support');
+  // v0.50 §1 필살기 카메라: 필살기(키니치 모드 전환 포함)에만. 시작 → (시작 키들이 지난 뒤) 컷인 뜸 → 컷인 닫힘 → 첫 타격 → 마지막 타격 → 끝.
+  const modeEv=events.find(e=>e.type==='mode'),camHero=action.type==='ultimate'?(special?.type==='ultimate'?special.hero:modeEv?'kinich':null):null,camCutin=!!(special?.type==='ultimate'||modeEv?.first&&!events.some(e=>e.type==='card'));
+  const cam=camHero?this.startCamera(camHero,plan.effects,camCutin):null;if(cam)await cam.reach('cutinIn');
+  if(special){cam?.mark('cutinIn');await this.cutin(special.hero,special.type);cam?.mark('cutinOut');}
+  {const mode=modeEv;if(mode){if(mode.first&&!events.some(e=>e.type==='card')){cam?.mark('cutinIn');await this.cutin('kinich','ultimate');cam?.mark('cutinOut');}const k=$('[data-ally="kinich"]');if(k){k.classList.remove('mode-flash');void k.offsetWidth;k.dataset.modeFlash=mode.mode;k.classList.add('mode-flash');setTimeout(()=>k.classList.remove('mode-flash'),this.ms(320));const sp=k.querySelector('.sprite');if(sp)void this.effect('kinich-mode',this.unit(k),{hero:'kinich',mode:mode.mode,fxKey:'kinich_ult'});}void this.sound('card_flip',{gain:.7,ui:true});}}
+  if(cam){cam.mark('cutinIn');cam.mark('cutinOut');}
+  if(!early){await this.playerEffects(before,action,plan.effects,cam);await departure;}
+  if(cam){cam.mark('end');await cam.finish();}
   if(plan.combine)await this.combine();
   for(const e of events.filter(e=>e.type==='injury'&&e.stage===3&&(before.heroes[e.hero]?.body[e.part]||0)<3))await this.cutin(e.hero,'injury-'+e.part);
   for(const hero of plan.collapseCutins){void this.sound('collapse',{gain:.9});await this.cutin(hero,'breakdown');}
@@ -203,5 +219,5 @@ export class BattleMotion{
   const call=$('.battle-callout');if(call){await wait(this.ms(100));call.classList.remove('visible');}
  }
  await Promise.all([...this.pending]);
- }finally{this.camera.clear();this.vfx.clear();$$('.motion-card,.floating-number').forEach(n=>n.remove());this.onBusy(false);this.onDone();}}
+ }finally{this.ultCam.stop();this.camera.clear();this.vfx.clear();$$('.motion-card,.floating-number').forEach(n=>n.remove());this.onBusy(false);this.onDone();}}
 }

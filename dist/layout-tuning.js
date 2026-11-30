@@ -115,8 +115,96 @@ export const CUTIN_ART={
  lyney:{},
  cyno:{}
 };
+// v0.50 §1 필살기 카메라 트랙: [전투원] = {curve, keys:[{at, ms, zoom, focus, dx, dy, ease, follow}]} (ult-camera.js 참고). 통째로 한 값이다.
+export const CAMERA_TRACKS={
+ lohen:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ durin:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ illuga:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ jahoda:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ kinich:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ lyney:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
+ cyno:{"curve":true,"keys":[
+   {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hitLast","ms":750,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]}
+};
+// v0.50 §3-4 이펙트 시작 위치: [카드키 | 전투원_ult | 전투원_support] = {at?, dx?, dy?}. 비어 있으면 원래 자리. dx · dy는 게임 px(카메라 이전).
+export const FX_TUNE={};
 /* </layout-data> */
 
+import {DEFAULT_TRACK,copyTrack,roundTrack,trackProblems,trackChangeLine} from './ult-camera.js';
+for(const id of Object.keys(CAMERA_TRACKS))if(!CAMERA_TRACKS[id])CAMERA_TRACKS[id]=copyTrack(DEFAULT_TRACK);
+export const cameraTrack=id=>CAMERA_TRACKS[id]||DEFAULT_TRACK;
+// v0.50 §3-4 이펙트 위치를 고칠 수 있는 카드 · 필살기 · 지원과 그 원래 기준점(cast-vfx.js · battle-vfx.js의 계획에서 옮겨 적음)
+export const FX_KEYS=Object.freeze({
+ lohen:['l_strike','l_chase','l_pierce','l_breach','lohen_ult','lohen_support'],
+ durin:['d_strike','d_wave','d_cinder','d_comet','d_resonance','d_furnace','d_hand','durin_ult','durin_support'],
+ illuga:['i_strike','i_riposte','illuga_ult','illuga_support'],
+ jahoda:['j_strike','j_dart','jahoda_ult','jahoda_support'],
+ kinich:['k_shot','k_loop','k_dash','k_cannon','k_fist','kinich_ult','kinich_support'],
+ lyney:['y_arrow','y_cane','y_show','y_curtain','lyney_ult','lyney_support'],
+ cyno:['c_thrust','c_claw','cyno_ult','cyno_support'],
+});
+export const FX_AT=Object.freeze(['body','center','feet']);
+const FX_DEFAULT_AT=Object.freeze({d_wave:'feet',d_comet:'feet',d_resonance:'feet',d_furnace:'feet',d_hand:'feet',durin_ult:'feet',illuga_ult:'body',kinich_ult:'body'});
+export const fxDefaultAt=key=>FX_DEFAULT_AT[key]||'center';
+/** 이펙트 한 번의 위치 보정. at은 고친 경우만(아니면 null = 계획 그대로). */
+export function fxTune(key){const t=key&&FX_TUNE[key];return {at:t?.at||null,dx:+t?.dx||0,dy:+t?.dy||0};}
+/** 이펙트를 부른 쪽의 옵션 → 위치 키. 필살기 타격 = 전투원_ult, 지원 = 전투원_support, 카드 = 카드키. */
+export const fxKeyOf=o=>o?.fxKey||(o?.hero&&o.ultimate?o.hero+'_ult':o?.hero&&o.partner?o.hero+'_support':o?.card||null);
 export const LOSS_PARTS=Object.freeze(['eyes','leftArm','rightArm','leftLeg','rightLeg']);
 export const CUTIN_KINDS=Object.freeze({ultimate:'필살기',support:'지원','breakdown-1':'붕괴 1단계','breakdown-2':'붕괴 2단계','injury-eye':'결손 · 눈','injury-arm':'결손 · 팔','injury-leg':'결손 · 다리'});
 const CUTIN_DEFAULT=Object.freeze({x:0,y:0,zoom:1});
@@ -142,7 +230,7 @@ export function cutinVars(id,kind){const t=cutinTune(id,kind);return t.x||t.y||t
 
 // ── 등록부 ──────────────────────────────────────────────────────────────
 // 값마다: 고정 키 · 종류 · 단위 · 칸(자릿수 · 방향키 한 번의 크기) · 어디에 적용되는지. 종류는 나중에 fx · ui를 더할 수 있게 열어 둔다.
-export const TUNABLE_KINDS={point:'점',box:'상자',lossbox:'결손 상자',size:'크기',frame:'그림틀'};
+export const TUNABLE_KINDS={point:'점',box:'상자',lossbox:'결손 상자',size:'크기',frame:'그림틀',track:'카메라 트랙',choice:'고르기'};
 const F=(digits,step,extra={})=>({digits,step,...extra});
 function buildRegistry(){
  const out=new Map(),add=d=>out.set(d.key,Object.freeze(d));
@@ -170,12 +258,22 @@ function buildRegistry(){
  for(const id of Object.keys(SPRITE_TUNE))for(const kind of Object.keys(CUTIN_KINDS))
   add({key:`cutin.${id}.${kind}`,group:'cutin',kind:'frame',hero:id,part:kind,unit:'그림 상자 대비 % · 확대는 배',fields:{x:F(1,1,{suffix:'%'}),y:F(1,1,{suffix:'%'}),zoom:F(2,.01,{fixed:true})},applies:'.cutin-art의 --cutin-x --cutin-y --cutin-zoom',
    get:()=>cutinTune(id,kind),set:v=>{CUTIN_ART[id]??={};if(!v.x&&!v.y&&v.zoom===1)delete CUTIN_ART[id][kind];else CUTIN_ART[id][kind]={x:v.x,y:v.y,zoom:v.zoom};}});
+ // v0.50 §1 필살기 카메라 트랙 — 키 하나만 고쳐도 트랙 통째로 한 값(§3-3)
+ for(const id of Object.keys(SPRITE_TUNE))
+  add({key:`camera.${id}.ult`,group:'camera',kind:'track',hero:id,part:'ult',unit:'키: 기준 순간+ms · 줌 1.0~1.6 · 초점 · dx dy(게임 px) · 잇는 방식',fields:{'':{track:true}},applies:'필살기 연출 동안 .battle-field · #game::before · 이펙트 캔버스의 카메라',
+   get:()=>roundTrack(cameraTrack(id)),set:v=>{CAMERA_TRACKS[id]=roundTrack(v);}});
+ // v0.50 §3-4 이펙트 시작 위치 — 카드(필살기 · 지원)마다 기준점(at)과 dx · dy
+ const fxSet=(key,patch)=>{const cur={...(FX_TUNE[key]||{}),...patch};if(!cur.at||cur.at===fxDefaultAt(key))delete cur.at;if(!cur.dx)delete cur.dx;if(!cur.dy)delete cur.dy;if(Object.keys(cur).length)FX_TUNE[key]=cur;else delete FX_TUNE[key];};
+ for(const [id,keys] of Object.entries(FX_KEYS))for(const key of keys){
+  add({key:`fx.${key}.at`,group:'fx',kind:'choice',hero:id,part:key,unit:'기준점: body(몸) · center(가운데) · feet(발)',fields:{'':{enum:[...FX_AT]}},applies:'battle-vfx.js 이펙트 계획의 at',get:()=>FX_TUNE[key]?.at||fxDefaultAt(key),set:v=>fxSet(key,{at:v})});
+  for(const ax of ['dx','dy'])add({key:`fx.${key}.${ax}`,group:'fx',kind:'point',hero:id,part:key,unit:'게임 px (카메라 이전, 아래 · 오른쪽이 +)',fields:{'':F(0,1,{min:-400,max:400})},applies:'이펙트 시작점',get:()=>+FX_TUNE[key]?.[ax]||0,set:v=>fxSet(key,{[ax]:v})});
+ }
  return out;
 }
 export const TUNABLES=buildRegistry();
 export const tunable=key=>TUNABLES.get(key)||null;
 export const isSingle=d=>Object.prototype.hasOwnProperty.call(d.fields,'');
-const round=(v,f)=>f.enum?(f.enum.includes(v)?v:f.enum[0]):+Math.min(f.max??Infinity,Math.max(f.min??-Infinity,+v||0)).toFixed(f.digits);
+const round=(v,f)=>f.track?roundTrack(v):f.enum?(f.enum.includes(v)?v:f.enum[0]):+Math.min(f.max??Infinity,Math.max(f.min??-Infinity,+v||0)).toFixed(f.digits);
 /** 등록부의 자릿수로 맞춘 값. 숫자 하나짜리는 숫자, 나머지는 칸 이름이 든 객체. */
 export function roundTunable(d,value){return isSingle(d)?round(value,d.fields['']):Object.fromEntries(Object.entries(d.fields).map(([k,f])=>[k,round(value?.[k],f)]));}
 /** 저장된 값 그대로(자릿수가 더 많아도) 돌려준다. */
@@ -186,7 +284,7 @@ export const sameTunable=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // ── 내보내기 · 받기 (편집 모드와 tools/apply-layout.mjs가 같이 쓴다) ──────────
 const show=(v,f)=>f.enum?String(v):(f.fixed?(+v).toFixed(f.digits):String(+(+v).toFixed(f.digits)));
 /** 한 줄 요약: 바뀐 칸만. 예) x 41.2→43.0  y 22.5→21.8  r 0→-4 */
-export function changeLine(d,from,to){if(isSingle(d)){const f=d.fields[''];return `${(+from).toFixed(f.digits)}→${(+to).toFixed(f.digits)}`;}
+export function changeLine(d,from,to){if(isSingle(d)){const f=d.fields[''];if(f.track)return trackChangeLine(from,to);if(f.enum)return `${from}→${to}`;return `${(+from).toFixed(f.digits)}→${(+to).toFixed(f.digits)}`;}
  return Object.entries(d.fields).filter(([k])=>k in to&&k in from&&from[k]!==to[k]).map(([k,f])=>`${k} ${show(from[k],f)}→${show(to[k],f)}${f.suffix||''}`).join('  ');}
 /** 2판 §2-4: 칸이 여럿인 값은 바뀐 칸만 내보낸다. full=true(임시값 자세를 처음 고칠 때)는 to를 통째로. */
 export function changedFields(d,from,to,full=false){if(isSingle(d))return {from,to};const keys=Object.keys(d.fields).filter(k=>from?.[k]!==to[k]),pick=(v,ks)=>Object.fromEntries(ks.map(k=>[k,v[k]]));return {from:pick(from,full?Object.keys(d.fields):keys),to:pick(to,full?Object.keys(d.fields):keys)};}
@@ -200,12 +298,12 @@ export function formatFeedback({version,date,resolution='1280×720',changes}){
 export function parseFeedback(text){const s=String(text),block=s.match(/```json\s*([\s\S]*?)```/),raw=block?block[1]:s.slice(s.indexOf('{'),s.lastIndexOf('}')+1),data=JSON.parse(raw);if(!Array.isArray(data.changes))throw new Error('changes 목록이 없습니다.');return data;}
 /** 같은 키에 그대로 반영한다. 등록부에 없는 키는 반영하지 않고 돌려준다. base가 다르면(그 사이 값이 바뀜) 알려만 준다.
  *  칸이 여럿인 값은 to에 든 칸만 지금 값 위에 덮는다(2판: 바뀐 칸만 온다). 모르는 칸 이름이나 형이 다른 값이 섞이면 그 키는 반영하지 않는다. */
-export function applyFeedback(data){const applied=[],unknown=[],moved=[];
+export function applyFeedback(data){const applied=[],unknown=[],moved=[],problems={};
  const okField=(f,v)=>f&&(f.enum?f.enum.includes(v):typeof v==='number'&&Number.isFinite(v));
  for(const c of data.changes){const d=TUNABLES.get(c.key);
-  if(!d||c.to==null){unknown.push(c.key);continue;}
-  if(isSingle(d)){if(typeof c.to!=='number'){unknown.push(c.key);continue;}const now=roundTunable(d,d.get());if(c.from!=null&&!sameTunable(roundTunable(d,c.from),now))moved.push({key:c.key,expected:c.from,found:now});d.set(roundTunable(d,c.to));applied.push(c.key);continue;}
+  if(!d||c.to==null){unknown.push(c.key);if(d)problems[c.key]=['값이 빠졌습니다'];continue;}
+  if(isSingle(d)){const f=d.fields[''],bad=f.track?trackProblems(c.to):!okField(f,c.to)?['값의 형이 맞지 않습니다']:d.group==='fx'&&!f.enum&&(c.to<f.min||c.to>f.max)?[`${c.to} (${f.min}~${f.max})`]:[];if(bad.length){unknown.push(c.key);problems[c.key]=bad;continue;}const now=roundTunable(d,d.get());if(c.from!=null&&!sameTunable(roundTunable(d,c.from),now))moved.push({key:c.key,expected:c.from,found:now});d.set(roundTunable(d,c.to));applied.push(c.key);continue;}
   const keys=typeof c.to==='object'?Object.keys(c.to):[];if(!keys.length||keys.some(k=>!okField(d.fields[k],c.to[k]))){unknown.push(c.key);continue;}
   const now=roundTunable(d,d.get());if(c.from&&typeof c.from==='object'){const want=roundTunable(d,{...now,...c.from});if(Object.keys(c.from).some(k=>k in d.fields&&want[k]!==now[k]))moved.push({key:c.key,expected:c.from,found:Object.fromEntries(Object.keys(c.from).map(k=>[k,now[k]]))});}
   d.set(roundTunable(d,{...now,...c.to}));applied.push(c.key);}
- return {applied,unknown,moved};}
+ return {applied,unknown,moved,problems};}

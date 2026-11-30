@@ -1,4 +1,28 @@
 import {maskCards} from './vfx-mask.js';
+import {CAM,gameBox,screenAffine,unproject} from './ult-camera.js';
+import {fxKeyOf,fxTune} from './layout-tuning.js';
+// v0.50 §2-1 블룸에서 빼거나 줄이는 이펙트: 키니치의 픽셀(격자가 흐려지지 않게) 0, 두린의 셀 불꽃(toon-fire.js) 절반.
+const DURIN_CEL=new Set(['celBurst','fireClaw','fireComet','fireRain','durinUlt','durinWing']);
+export const bloomFactor=name=>/^pixel/.test(name)?0:DURIN_CEL.has(name)?.5:1;
+// 블룸 계산용 작은 캔버스(층마다): 1/4 · 1/8 · 1/16. 흐림 대신 줄였다 늘리기. 밝은 부분만 남기는 데 2D filter를 쓸 수 있으면 쓴다.
+let FILTER_OK=null;
+function filterOk(c){if(FILTER_OK!==null)return FILTER_OK;try{const prev=c.filter;c.filter='brightness(.5)';FILTER_OK=c.filter==='brightness(.5)';c.filter=prev||'none';}catch{FILTER_OK=false;}return FILTER_OK;}
+const mk=()=>{const c=document.createElement('canvas');return {c,x:c.getContext('2d')};};
+const bloomBufs=L=>L.bloom??={q:mk(),b:mk(),e:mk(),s:mk(),aux:mk()};
+/** c에는 블룸할 이펙트가 그려져 있다. aux가 있으면(두린 셀 불꽃) 그것은 블룸에 절반만 넣고 c에 그대로 얹는다. */
+function bloomPass(L,c,strength,hasHalf){const W=c.canvas.width,H=c.canvas.height,B=bloomBufs(L);
+ const size=(o,w,h)=>{if(o.c.width!==w||o.c.height!==h){o.c.width=w;o.c.height=h;}o.x.setTransform(1,0,0,1,0,0);o.x.globalCompositeOperation='source-over';o.x.globalAlpha=1;o.x.filter='none';o.x.clearRect(0,0,w,h);};
+ const w4=Math.max(1,W>>2),h4=Math.max(1,H>>2),w8=Math.max(1,W>>3),h8=Math.max(1,H>>3),w16=Math.max(1,W>>4),h16=Math.max(1,H>>4);
+ // 1) 블룸할 이펙트(지금 c에 그려진 것 + 절반 세기 aux)를 1/4로
+ size(B.q,w4,h4);B.q.x.imageSmoothingEnabled=true;B.q.x.drawImage(c.canvas,0,0,w4,h4);if(hasHalf){B.q.x.globalAlpha=.5;B.q.x.globalCompositeOperation='lighter';B.q.x.drawImage(B.aux.c,0,0,w4,h4);}
+ // 2) 밝은 심지만: 어두운 색을 검게 눌러 'lighter'로 더할 때 거의 0이 되게
+ size(B.b,w4,h4);if(filterOk(B.b.x))B.b.x.filter='brightness(.62) contrast(2.4)';B.b.x.drawImage(B.q.c,0,0);B.b.x.filter='none';
+ // 3) 1/8 · 1/16로 줄였다가 차례로 늘려 더한다
+ size(B.e,w8,h8);B.e.x.drawImage(B.b.c,0,0,w8,h8);size(B.s,w16,h16);B.s.x.drawImage(B.e.c,0,0,w16,h16);
+ B.e.x.globalCompositeOperation='lighter';B.e.x.drawImage(B.s.c,0,0,w8,h8);B.b.x.globalCompositeOperation='lighter';B.b.x.drawImage(B.e.c,0,0,w4,h4);
+ if(hasHalf){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.drawImage(B.aux.c,0,0);c.restore();}
+ // 4) 원래 캔버스에 lighter로, 세기만큼
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,strength);c.imageSmoothingEnabled=true;c.drawImage(B.b.c,0,0,W,H);c.restore();}
 // v0.33 battle effects: soft, natural 2D VFX drawn in code — additive glow sprites, particles with drag
 // and gravity, motion-blurred streaks, gradient slash trails, shockwaves, flames, lightning and glints.
 // Continuous time (no stepped frames). One canvas per layer: under cut-ins (47) and above them (80).
@@ -182,7 +206,7 @@ export function vfxPlan(kind,o={}){
 // 연기처럼 빛을 더하지 않는 입자(source-over)는 이펙트 그림보다 먼저(뒤에) 그린다 — 연기가 불꽃을 덮어 흐려 보이지 않게 (v0.39)
 class System{constructor(){this.list=[];}add(p){this.list.push(p);}step(dt){this.list=this.list.filter(p=>p.step(dt));}under(c){for(const p of this.list)if(p.blend==='source-over')p.draw(c);}over(c){for(const p of this.list)if(p.blend!=='source-over')p.draw(c);}draw(c){this.under(c);this.over(c);}}
 export class BattleVFX{
- constructor({short=()=>false,glow=()=>.85}={}){this.short=short;this.glow=glow;this.layers={};this.seed=29;}
+ constructor({short=()=>false,glow=()=>.85,bloom=()=>0}={}){this.short=short;this.glow=glow;this.bloom=bloom;this.layers={};this.seed=29;}
  has(kind,o){return !!vfxPlan(kind,o);}
  unit(){return 1.55*(parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1);}
  layer(top){const k=top?'top':'base';let L=this.layers[k];if(L?.canvas.isConnected)return L;const c=document.createElement('canvas');c.className='battle-vfx '+k;c.setAttribute('aria-hidden','true');Object.assign(c.style,{position:'fixed',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:top?'80':'47'});document.body.append(c);
@@ -197,17 +221,28 @@ export class BattleVFX{
  async play(kind,anchor,options={}){
   const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan||!anchor?.isConnected||document.hidden)return;
   const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),speed=this.short()?1.8:1,s=this.unit()*(kind==='victory'?1:1)*(options.scale>1.15?1.12:1);let hold=0;
-  for(const step of plan){const p=this.point(anchor,step.at),src=options.from?.isConnected?this.point(options.from,'from'):null;const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
-   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,x:p.x,y:p.y,follow:step.follow?{el:anchor,at:step.at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
+  // v0.50: 전장 안의 요소에 붙는 이펙트는 「카메라 이전」 좌표로 두고, 그릴 때 카메라를 건다(줌하면 이펙트도 같이 커진다). §3-4 위치 보정(fx.<키>.at · dx · dy)도 여기서.
+  const onField=!top&&!!anchor.closest?.('.battle-field'),box=gameBox(),tune=fxTune(fxKeyOf(options)),pre=q=>onField?unproject(q.x,q.y,box):q;
+  for(const step of plan){const at=tune.at||step.at,p0=this.point(anchor,at),p=pre(p0);p.x+=tune.dx*box.k;p.y+=tune.dy*box.k;const srcScreen=options.from?.isConnected?this.point(options.from,'from'):null,src=srcScreen&&pre(srcScreen);const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
+   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,name:step.fx,bloom:bloomFactor(step.fx),cam:onField,x:p.x,y:p.y,tune:onField?{dx:tune.dx,dy:tune.dy}:null,follow:step.follow?{el:anchor,at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
    hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35)));}
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
  async run(L){if(L.running)return;L.running=true;let last=performance.now();
   while(L.fx.length){await new Promise(r=>requestAnimationFrame(r));const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const dpr=Math.min(1.25,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
    if(L.canvas.width!==W||L.canvas.height!==H){L.canvas.width=W;L.canvas.height=H;}const c=L.ctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
-   for(const e of L.fx){const t=(now-e.born)/1000*e.speed;if(t<0)continue;e.t=t;if(e.follow?.el?.isConnected){const q=this.point(e.follow.el,e.follow.at);e.x=q.x;e.y=q.y;}c.setTransform(dpr,0,0,dpr,0,0);c.translate(e.x,e.y);if(e.flip)c.scale(-1,1);
+   // v0.50 카메라: 카메라 이전 좌표 → 화면(P' = s·P + B)
+   const box=gameBox(),aff=screenAffine(box);
+   const drawOne=(cx,e)=>{const t=(now-e.born)/1000*e.speed;if(t<0)return false;e.t=t;if(e.follow?.el?.isConnected){const q0=this.point(e.follow.el,e.follow.at),q=e.cam?unproject(q0.x,q0.y,box):q0;e.x=q.x+(e.tune?.dx||0)*box.k;e.y=q.y+(e.tune?.dy||0)*box.k;}
+    if(e.cam&&CAM.active)cx.setTransform(dpr*aff.s,0,0,dpr*aff.s,dpr*aff.bx,dpr*aff.by);else cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(e.x,e.y);if(e.flip)cx.scale(-1,1);
     // 이펙트 하나가 오류를 내도 같은 층의 다른 이펙트와 다음 프레임은 계속 그린다 (v0.39)
-    try{e.fx.spawn?.(e.sys,t,e.R,e.s);e.sys.step(dt*e.speed);c.save();e.sys.under(c);c.restore();c.save();e.fx.draw(c,t,e.s);c.restore();c.save();e.sys.over(c);c.restore();}catch(err){e.t=1e9;e.sys.list=[];console.error('[vfx]',err);}c.globalAlpha=1;c.globalCompositeOperation='source-over';}
+    try{e.fx.spawn?.(e.sys,t,e.R,e.s);e.sys.step(dt*e.speed);cx.save();e.sys.under(cx);cx.restore();cx.save();e.fx.draw(cx,t,e.s);cx.restore();cx.save();e.sys.over(cx);cx.restore();}catch(err){e.t=1e9;e.sys.list=[];console.error('[vfx]',err);}cx.globalAlpha=1;cx.globalCompositeOperation='source-over';return true;};
+   // v0.50 §2-1 블룸: 블룸할 이펙트 → (절반 세기: 두린 셀 불꽃은 따로 그려 절반만) → 블룸 계산 → 블룸하지 않을 이펙트(키니치 픽셀)
+   const strength=Math.max(0,+this.bloom?.()||0),full=[],half=[],none=[];for(const e of L.fx)(strength?(e.bloom>=1?full:e.bloom>0?half:none):full).push(e);
+   let drawn=0;for(const e of full)drawn+=drawOne(c,e);
+   if(half.length){const aux=bloomBufs(L).aux;if(aux.c.width!==W||aux.c.height!==H){aux.c.width=W;aux.c.height=H;}aux.x.setTransform(1,0,0,1,0,0);aux.x.clearRect(0,0,W,H);let n=0;for(const e of half)n+=drawOne(aux.x,e);drawn+=n;
+    if(drawn)bloomPass(L,c,strength,n>0);}else if(strength&&drawn)bloomPass(L,c,strength,false);
+   for(const e of none)drawOne(c,e);
    if(!L.top)maskCards(c);L.fx=L.fx.filter(e=>!(e.t>e.fx.dur&&!e.sys.list.length));}
   L.ctx.setTransform(1,0,0,1,0,0);L.ctx.clearRect(0,0,L.canvas.width,L.canvas.height);L.running=false;}
  /** QA: run a kind headlessly up to time t and draw that frame. */
