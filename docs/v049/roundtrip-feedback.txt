@@ -1,13 +1,11 @@
-[잔불 배치 수정] 개발판 0.49 · 2026-11-30 23:09 · 기준 해상도 1280×720
+[잔불 배치 수정] 개발판 0.49 · 2026-11-30 23:58 · 기준 해상도 1280×720
 장면 eyesLoss
-- loss.lohen.guard.rightArm  x 23.0→27.5  y 48.5→50.0  w 16.0→19.0  h 5.0→6.5  r 5→12
-- loss.lohen.guard.eyes      x 41.0→41.5  y 45.5→44.8  h 4.0→4.5  r 0→-3
-- sprite.lohen.guard.foot    0.343→0.360
-- sprite.lohen.guard.y       0.0→-6.0
-- sprite.lohen.guard.scale   1.2511→1.3100
-- sprite.durin.nudge         0.000→0.030
-- cutin.lohen.injury-eye     x 0→-6.4%  y 0→2.8%  zoom 1.00→1.12
-- loss.durin.idle.eyes       x 51.5→50.0  y 30.5→29.0  w 9.0→12.0  h 4.0→5.0  r 0→-6
+- sprite.lohen.guard.foot   0.343→0.363
+- loss.lohen.guard.eyes     x 41.0→42.5  r 0→-6
+- loss.lohen.guard.leftLeg  x 49.5→50.5  band 10→8  gap 0→4  frags 0→2
+- loss.durin.idle.rightArm  joint a→b  alpha 0→0.3
+- loss.illuga.idle.leftLeg  w 10.0→12.0  r -6.4→-0.4  feather 2→4
+- cutin.lohen.injury-eye    x 0→-5%  zoom 1.00→1.10
 ```json
-{"version":"0.49","date":"2026-11-30T23:09","changes":[{"scene":"eyesLoss","key":"loss.lohen.guard.rightArm","from":{"x":23,"y":48.5,"w":16,"h":5,"r":5},"to":{"x":27.5,"y":50,"w":19,"h":6.5,"r":12},"note":""},{"scene":"eyesLoss","key":"loss.lohen.guard.eyes","from":{"x":41,"y":45.5,"w":9,"h":4,"r":0},"to":{"x":41.5,"y":44.8,"w":9,"h":4.5,"r":-3},"note":""},{"scene":"eyesLoss","key":"sprite.lohen.guard.foot","from":0.343,"to":0.36,"note":""},{"scene":"eyesLoss","key":"sprite.lohen.guard.y","from":0,"to":-6,"note":""},{"scene":"eyesLoss","key":"sprite.lohen.guard.scale","from":1.2511,"to":1.31,"note":""},{"scene":"eyesLoss","key":"sprite.durin.nudge","from":0,"to":0.03,"note":""},{"scene":"eyesLoss","key":"cutin.lohen.injury-eye","from":{"x":0,"y":0,"zoom":1},"to":{"x":-6.4,"y":2.8,"zoom":1.12},"note":""},{"scene":"eyesLoss","key":"loss.durin.idle.eyes","from":{"x":51.5,"y":30.5,"w":9,"h":4,"r":0},"to":{"x":50,"y":29,"w":12,"h":5,"r":-6},"note":""}]}
+{"version":"0.49","date":"2026-11-30T23:58","changes":[{"scene":"eyesLoss","key":"sprite.lohen.guard.foot","from":0.343,"to":0.363,"note":""},{"scene":"eyesLoss","key":"loss.lohen.guard.eyes","from":{"x":41,"r":0},"to":{"x":42.5,"r":-6},"note":""},{"scene":"eyesLoss","key":"loss.lohen.guard.leftLeg","from":{"x":49.5,"band":10,"gap":0,"frags":0},"to":{"x":50.5,"band":8,"gap":4,"frags":2},"note":""},{"scene":"eyesLoss","key":"loss.durin.idle.rightArm","from":{"joint":"a","alpha":0},"to":{"joint":"b","alpha":0.3},"note":""},{"scene":"eyesLoss","key":"loss.illuga.idle.leftLeg","from":{"w":10,"r":-6.4,"feather":2},"to":{"w":12,"r":-0.4,"feather":4},"note":""},{"scene":"eyesLoss","key":"cutin.lohen.injury-eye","from":{"x":0,"zoom":1},"to":{"x":-5,"zoom":1.1},"note":""}]}
 ```

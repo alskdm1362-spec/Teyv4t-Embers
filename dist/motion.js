@@ -29,12 +29,12 @@ export class BattleMotion{
  // v0.40 전투원 움직임 조종: 포즈를 바꾸고(set), 움직이고(move: recoil·lift·liftHigh·home·homeSlow), 끝나면 대기 그림·제자리로(done).
  // 돌려주는 값은 함수(=done)이고, set·move를 덧붙여 쓴다. 정신 붕괴 중이거나 포즈 그림이 없으면 null.
  pose(owner,source,start='idle'){const sp=CAST_SPRITES[owner];if(!sp||!source?.classList?.contains('sprite')||this.getState().heroes?.[owner]?.breakdown)return null;
-  const old=source.getAttribute('src'),t0=performance.now(),P=sp.poses;let moved=null,offset=[0,0];
+  const img=source.querySelector?.(':scope>img')||source,old=img.getAttribute('src'),t0=performance.now(),P=sp.poses;let moved=null,offset=[0,0];
   let want=null;const set=pose=>{if(!source.isConnected)return;const p=poseOr(P,pose);want=p;
    // v0.41: 포즈 그림이 아직 풀리지(decode) 않았으면 다 풀린 뒤에 바꾼다 — 바꾸는 순간 예전 그림이 새 배율로 한 프레임 보이던 문제(대기 그림이 커져 번쩍)
    if(p!=='idle'){const url=castPose(owner,p),ready=POSE_READY.get(url);if(ready!==true){(ready||warmOne(url)).then(()=>{if(want===p)set(p);});return;}}
-   if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.style.removeProperty('--sprite-y');source.classList.remove('posed');delete source.dataset.pose;setLossPose(source.parentElement,null);return;}
-   source.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.style.setProperty('--sprite-y',f.y||0);source.classList.add('posed');source.dataset.pose=p;setLossPose(source.parentElement,p);};
+   if(p==='idle'){img.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.style.removeProperty('--sprite-y');source.classList.remove('posed');delete source.dataset.pose;setLossPose(source.parentElement,null);return;}
+   img.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.style.setProperty('--sprite-y',f.y||0);source.classList.add('posed');source.dataset.pose=p;setLossPose(source.parentElement,p);};
   const go=(to,ms,easing)=>{const from=offset;offset=to;const a=twinAnimate(source,[{translate:`${from[0]}px ${from[1]}px`},{translate:`${to[0]}px ${to[1]}px`}],{duration:this.ms(ms),easing,fill:'both'});moved?.cancel?.();moved=a;return a.finished.catch(()=>{});};
   const move=kind=>{if(!kind||!source.isConnected)return;if(kind==='recoil'){const a=twinAnimate(source,[{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:this.ms(240),easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});return a.finished.catch(()=>{});}
    if(kind==='lift')return go([-20,-14],220,'cubic-bezier(.2,.8,.3,1)');if(kind==='liftHigh')return go([-30,-26],320,'cubic-bezier(.2,.8,.3,1)');if(kind==='home')return go([0,0],200,'cubic-bezier(.4,0,.3,1)');if(kind==='homeSlow')return go([0,0],520,'ease-in-out');};

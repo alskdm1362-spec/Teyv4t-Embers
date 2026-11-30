@@ -33,7 +33,7 @@ SHOTS = [
  ('shield-2', "F.qaFixture('battle')", "s.shield=120;", ['hover:.hand [data-card^="durin-d_guard"]']),
  ('scar-1', "F.qaFixture('battle')", "s.heroes.lohen.scar=150;s.heroes.durin.scar=90;s.heroes.illuga.scar=40;", []),
  ('scar-2', "F.qaFixture('injury')", '', [click('[data-action="status-hero"][data-hero="lohen"]')]),
- ('scar-3', "F.qaFixture('eyesLoss')", '', []),  # v0.49: 결손 글리치가 보이는 장면으로
+ ('scar-3', "F.qaFixture('eyesLoss')", "s.heroes.lohen.body.rightArm=3;", []),  # v0.49: 결손 표현이 보이는 장면으로(2판: 눈 패치 + 비워진 팔과 절단면 띠)
  ('stress-2', "F.qaFixture('collapse')", '', []),
  ('support-1', "F.qaFixture('battle')", '', [click('[data-action="support"][data-hero="lohen"]')]),
  ('ultimate-1', "F.qaFixture('battle')", '', [click('[data-action="ultimate"][data-hero="lohen"]')]),

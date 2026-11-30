@@ -1,15 +1,17 @@
 // v0.49 §2 배치 편집 모드 — ?qa=1&edit=1 일 때만 app.js가 불러온다. QA 전용이며 플레이어 메뉴에는 나오지 않는다.
-// 나모 님이 스프라이트 · 결손 글리치 패치 · 컷인 그림을 끌어 옮기고, 결과를 「복사」(글) · 「파일로 저장」(JSON)으로 보낸다.
+// 나모 님이 스프라이트 · 결손 표현(눈 패치 · 팔다리 마스크와 절단면 띠) · 컷인 그림을 끌어 옮기고, 결과를 「복사」(글) · 「파일로 저장」(JSON)으로 보낸다.
 // 값은 dist/layout-tuning.js의 등록부(TUNABLES)만 읽고 쓴다. 저장 파일(진행 상태)은 건드리지 않는다 — 결손 강제 켜기 · 자세 고정은 화면 표시만.
 import {VERSION} from './version.js';
 import {HEROES,PART_NAMES} from './engine.js';
 import {QA_SCENARIOS,qaFixture} from './qa-fixtures.js';
-import {SPRITE_TUNE,LOSS_BOXES,LOSS_PARTS,CUTIN_KINDS,TUNABLES,tunable,isSingle,roundTunable,getTunable,setTunable,sameTunable,changeLine,formatFeedback,cutinTune} from './layout-tuning.js';
+import {SPRITE_TUNE,LOSS_PARTS,CUTIN_KINDS,TUNABLES,tunable,isSingle,isLimb,roundTunable,getTunable,setTunable,sameTunable,changeLine,changedFields,formatFeedback,cutinTune} from './layout-tuning.js';
 import {setLossPose,syncLossGlitch} from './loss-glitch.js';
 
 const STORE='teyvat-embers-qa-layout-edit',FIRST=['eyesLoss','eyesSerious','injury','collapse','battle'];
 const POSE_NAMES={idle:'대기',attack1:'공격 1',attack2:'공격 2',buff:'보조',draw:'드로우',guard:'방어',collapse:'붕괴'};
-const MODES={sprite:'스프라이트',loss:'결손 패치',cutin:'컷인 그림'};
+const MODES={sprite:'스프라이트',loss:'결손 표현',cutin:'컷인 그림'};
+// 2판 §2-2 팔다리 결손 전용 칸: 슬라이더 + 숫자
+const LIMB_FIELDS={alpha:'투명도',feather:'가장자리 흐림',band:'띠 두께',gap:'간격',frags:'파편 개수'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=v=>typeof v==='object'&&v?{...v}:v;
 const $=(s,r=document)=>r.querySelector(s);
@@ -17,24 +19,30 @@ const $=(s,r=document)=>r.querySelector(s);
 export function startLayoutEdit(app){
  // 원래 값(파일에 적힌 값). 등록부 자릿수로 맞춰 둔다 — 내보낼 때 from으로 쓴다.
  const orig=new Map([...TUNABLES].map(([key,d])=>[key,roundTunable(d,d.get())]));
- const ui={mode:'loss',scene:FIRST[0],hero:null,pose:{},part:'eyes',cutinKind:'injury-eye',forced:{},motion:false,side:'right',folded:false,before:false,cutinOpen:false};
+ // 임시값 자세: 팔다리 좌표가 없어 idle 값을 빌려 쓰던 칸(시작할 때 기준). 고치면 그 자세의 값이 되고, 내보낼 때 to를 통째로 적는다.
+ const origTemp=new Set([...TUNABLES].filter(([,d])=>d.temp?.()).map(([key])=>key));
+ const restoreOrig=key=>{setTunable(key,orig.get(key));if(origTemp.has(key))tunable(key).unset?.();};
+ const ui={mode:'loss',scene:FIRST[0],hero:null,pose:{},part:'eyes',cutinKind:'injury-eye',forced:{},motion:false,side:'right',folded:false,before:false,cutinOpen:false,noMask:false};
  let changes={};                 // key -> {to,scene,note}
  let undo=[],redo=[];            // [{key,from,to}]
- let drag=null;
+ let drag=null,slide=null;
 
  // ── 저장 · 불러오기 (QA 저장소) ───────────────────────────────────────
  function persist(){try{localStorage.setItem(STORE,JSON.stringify({changes,ui:{mode:ui.mode,scene:ui.scene,side:ui.side}}));}catch{}}
  function restore(){try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(!saved)return;Object.assign(ui,saved.ui||{});
    for(const [key,c] of Object.entries(saved.changes||{})){const d=tunable(key);if(!d||sameTunable(roundTunable(d,c.to),orig.get(key)))continue;changes[key]=c;setTunable(key,c.to);}}catch{}}
  const current=key=>roundTunable(tunable(key),getTunable(key));
- function record(key){const now=current(key);if(sameTunable(now,orig.get(key))){const note=changes[key]?.note;delete changes[key];if(note)changes[key]={to:now,scene:ui.scene,note,same:true};}
+ function record(key){const now=current(key);if(sameTunable(now,orig.get(key))){if(origTemp.has(key))tunable(key).unset?.();const note=changes[key]?.note;delete changes[key];if(note)changes[key]={to:now,scene:ui.scene,note,same:true};}
   else changes[key]={to:now,scene:changes[key]?.scene||ui.scene,note:changes[key]?.note||''};persist();}
  /** 값 하나를 바꾼다. push=false면 되돌리기 기록을 남기지 않는다(끌기 도중). */
  function put(key,value,push=true){const d=tunable(key);if(!d||ui.before)return;const from=current(key),to=roundTunable(d,value);if(sameTunable(from,to))return;setTunable(key,to);if(push){undo.push({key,from,to});redo=[];}record(key);}
  const realChanges=()=>Object.entries(changes).filter(([,c])=>!c.same);
 
  // ── 화면 표시 전용 값 (app.js의 heroFighter가 읽는다) ─────────────────────
- function pushView(){app.setView({pose:ui.pose,forced:ui.forced,freeze:!ui.motion});document.body.classList.toggle('le-freeze',!ui.motion);}
+ function pushView(){app.setView({pose:ui.pose,forced:ui.forced,freeze:!ui.motion});document.body.classList.toggle('le-freeze',!ui.motion);document.body.classList.toggle('le-nomask',!!ui.noMask);}
+ /** 그 부위가 지금 화면에 결손으로 보이는가(진짜 결손이거나 강제 켜기) */
+ const shown=(id,part)=>!!(ui.forced[id]?.includes(part)||app.getState()?.heroes?.[id]?.body?.[part]===3);
+ function force(id,part,on){const list=(ui.forced[id]??=[]),i=list.indexOf(part);if(on&&i<0)list.push(part);if(!on&&i>=0)list.splice(i,1);if(!list.length)delete ui.forced[id];}
  const party=()=>{const s=app.getState();return s?.party?.filter(id=>s.heroes[id])||[];};
  const hasFighters=()=>!!$('.fighter[data-ally]');
  const poseOf=id=>ui.pose[id]||(app.getState().heroes[id]?.breakdown?'collapse':'idle');
@@ -62,13 +70,25 @@ export function startLayoutEdit(app){
  const note=document.createElement('div');note.id='le-toast';document.body.append(note);let noteTimer;
  function toast(text){note.textContent=text;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2200);}
  const fieldRow=(key)=>{const d=tunable(key);if(!d)return '';const v=current(key),o=orig.get(key),label=key.split('.').slice(-1)[0];
-  const input=(name,val,f)=>`<label><span>${name||label}</span><input type="number" step="${f.step}" value="${(+val).toFixed(f.digits)}" data-le-key="${key}" data-le-field="${name}"></label>`;
-  return `<div class="le-fields ${sameTunable(v,o)?'':'changed'}" title="${esc(d.unit)} · ${esc(d.applies)}">${isSingle(d)?input('',v,d.fields['']):Object.entries(d.fields).map(([name,f])=>input(name,v[name],f)).join('')}</div>`;};
+  const input=(name,val,f)=>`<label><span>${name||label}</span><input type="number" step="${f.step}"${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''} value="${(+val).toFixed(f.digits)}" data-le-key="${key}" data-le-field="${name}"></label>`;
+  if(d.kind!=='lossbox')return `<div class="le-fields ${sameTunable(v,o)?'':'changed'}" title="${esc(d.unit)} · ${esc(d.applies)}">${isSingle(d)?input('',v,d.fields['']):Object.entries(d.fields).map(([name,f])=>input(name,v[name],f)).join('')}</div>`;
+  // 팔다리: 사각형(x y w h r) 칸 + 전용 칸(슬라이더와 숫자) + 절단면 뒤집기
+  const boxKeys=['x','y','w','h','r'],same=ks=>ks.every(k=>v[k]===o[k]);
+  const slider=(name,f)=>`<label class="le-slide ${v[name]===o[name]?'':'changed'}"><span>${LIMB_FIELDS[name]}</span><input type="range" min="${f.min}" max="${name==='gap'?20:name==='band'?30:f.max}" step="${f.step}" value="${v[name]}" data-le-key="${key}" data-le-field="${name}"><input type="number" min="${f.min}" max="${f.max}" step="${f.step}" value="${(+v[name]).toFixed(f.digits)}" data-le-key="${key}" data-le-field="${name}"></label>`;
+  return `<div class="le-fields ${same(boxKeys)?'':'changed'}" title="${esc(d.unit)}">${boxKeys.map(name=>input(name,v[name],d.fields[name])).join('')}</div>
+   <div class="le-limb" title="${esc(d.applies)}"><h5>팔다리 결손${d.temp()?' <em>임시값(idle)</em>':''}</h5>${Object.keys(LIMB_FIELDS).map(name=>slider(name,d.fields[name])).join('')}
+   <div class="le-row"><button type="button" data-le="flip" class="${v.joint===o.joint?'':'on'}" title="몸과 이어지는 변을 반대쪽 짧은 변으로">절단면 뒤집기 (${v.joint==='a'?'a 위쪽 변':'b 아래쪽 변'})</button></div></div>`;};
+ const tempKeys=()=>[...TUNABLES].filter(([,d])=>d.temp?.()).map(([key])=>key);
+ /** 임시값 자세를 (전투원 · 자세)로 묶는다 → [첫 키, 표시 이름, 부위 수] */
+ function tempGroups(keys){const groups=new Map();for(const key of keys){const d=tunable(key),g=d.hero+'.'+d.pose;if(!groups.has(g))groups.set(g,[key,`${HEROES[d.hero].name} · ${POSE_NAMES[d.pose]||d.pose}`,0]);groups.get(g)[2]++;}return [...groups.values()];}
  function panel(){
-  const scenes=[...FIRST,...Object.keys(QA_SCENARIOS).filter(k=>!FIRST.includes(k))],p=party(),heroes=ui.mode==='cutin'?Object.keys(SPRITE_TUNE):p,id=ui.hero,keys=selectedKeys(),list=realChanges(),noteKey=keys.find(k=>changes[k])||keys[0];
+  const scenes=[...FIRST,...Object.keys(QA_SCENARIOS).filter(k=>!FIRST.includes(k))],p=party(),heroes=ui.mode==='cutin'?Object.keys(SPRITE_TUNE):p,id=ui.hero,keys=selectedKeys(),list=realChanges(),noteKey=keys.find(k=>changes[k])||keys[0],temps=tempKeys();
   const poseSelect=id?`<label class="le-line"><span>자세 고정</span><select data-le="pose">${heroPoses(id).map(k=>`<option value="${k}" ${poseOf(id)===k?'selected':''}>${POSE_NAMES[k]||k} (${k})</option>`).join('')}</select></label>`:'';
   const body=!heroes.length?'<p class="le-empty">이 장면에는 전투원이 없습니다. 전투 장면을 고르거나 「컷인 그림」으로 바꾸세요.</p>':ui.mode==='sprite'?`${poseSelect}<p class="le-hint">발 기준점 ✛ 을 끌면 좌우(발 x) · 위아래(y)가, 모서리 ◆ 를 끌면 크기가 바뀝니다.</p>${keys.map(fieldRow).join('')}`
-   :ui.mode==='loss'?`${poseSelect}<label class="le-check"><input type="checkbox" data-le="forced" ${ui.forced[id]?'checked':''}> 결손 강제 켜기 (다섯 부위, 화면 표시만)</label><div class="le-parts">${LOSS_PARTS.map(part=>`<button type="button" data-le-part="${part}" class="${ui.part===part?'on':''}" ${tunable(`loss.${id}.${poseOf(id)}.${part}`)?'':'disabled title="이 자세에는 좌표가 없습니다(1차 범위 밖)"'}>${PART_NAMES[part]}</button>`).join('')}</div>${keys.length?`<p class="le-hint">본체를 끌어 옮기고, 네 모서리로 크기, 위쪽 ○ 로 회전합니다.</p>${keys.map(fieldRow).join('')}`:'<p class="le-empty">이 자세에는 이 부위의 좌표가 없습니다. 눈은 모든 자세, 팔다리는 대기 · 방어 · 붕괴만 있습니다.</p>'}`
+   :ui.mode==='loss'?`${poseSelect}<div class="le-force"><span>결손 강제 켜기 <small>(부위별 · 화면 표시만)</small></span><div>${LOSS_PARTS.map(part=>`<label title="${PART_NAMES[part]} 결손을 화면에만 켠다"><input type="checkbox" data-le-force="${part}" ${ui.forced[id]?.includes(part)?'checked':''}>${PART_NAMES[part]}</label>`).join('')}</div></div>
+    <div class="le-parts">${LOSS_PARTS.map(part=>`<button type="button" data-le-part="${part}" class="${ui.part===part?'on':''}${tunable(`loss.${id}.${poseOf(id)}.${part}`)?.temp?.()?' temp':''}" ${tunable(`loss.${id}.${poseOf(id)}.${part}`)?'':'disabled title="이 자세에는 좌표가 없습니다"'}>${PART_NAMES[part]}</button>`).join('')}</div>
+    ${keys.length?`<p class="le-hint">${isLimb(ui.part)?'점선 = 비우는 영역, 굵은 변 = 절단면. 본체를 끌어 옮기고, 네 모서리로 크기, ○ 로 회전, 절단면의 ◆ 를 팔다리 쪽으로 끌면 간격이 바뀝니다. M = 마스크 잠깐 숨기기.':'본체를 끌어 옮기고, 네 모서리로 크기, 위쪽 ○ 로 회전합니다.'}</p>${keys.map(fieldRow).join('')}`:'<p class="le-empty">이 자세에는 이 부위의 좌표가 없습니다.</p>'}
+    <label class="le-check"><input type="checkbox" data-le="nomask" ${ui.noMask?'checked':''}> 마스크 잠깐 숨기기 (M)</label>`
    :`<label class="le-line"><span>컷인 종류</span><select data-le="cutinKind">${Object.entries(CUTIN_KINDS).map(([k,name])=>`<option value="${k}" ${ui.cutinKind===k?'selected':''}>${name}</option>`).join('')}</select></label><div class="le-row"><button type="button" data-le="cutin-open">${ui.cutinOpen?'다시 열기':'컷인 열어 두기'}</button><button type="button" data-le="cutin-close" ${ui.cutinOpen?'':'disabled'}>닫기</button></div><p class="le-hint">창 안에서 그림을 끌어 옮기고, 휠로 확대 · 축소합니다.</p>${keys.map(fieldRow).join('')}`;
   root.className=`${ui.side} ${ui.folded?'folded':''} ${ui.before?'before':''}`;
   root.innerHTML=`<header><b>배치 편집</b><small>개발판 ${VERSION}</small><span class="le-head-buttons"><button type="button" data-le="side" title="패널을 반대쪽으로">${ui.side==='right'?'◀':'▶'}</button><button type="button" data-le="fold" title="패널 접기 · 펴기">${ui.folded?'펴기':'접기'}</button></span></header>
@@ -82,10 +102,12 @@ export function startLayoutEdit(app){
    <div class="le-row"><button type="button" data-le="undo" ${undo.length?'':'disabled'} title="Ctrl+Z">되돌리기</button><button type="button" data-le="redo" ${redo.length?'':'disabled'} title="Ctrl+Shift+Z">다시 하기</button></div>
    <h4>바뀐 목록 <em>${list.length}</em></h4>
    <ul class="le-changes">${list.length?list.map(([key,c])=>`<li><button type="button" data-le-jump="${key}"><b>${key}</b><span>${esc(changeLine(tunable(key),orig.get(key),c.to))}</span>${c.note?`<i>· ${esc(c.note)}</i>`:''}</button></li>`).join(''):'<li class="le-empty">아직 고친 것이 없습니다.</li>'}</ul>
+   <h4>임시값 자세 <em>${temps.length}</em></h4>
+   <ul class="le-changes le-temps">${temps.length?tempGroups(temps).map(([first,label,n])=>`<li><button type="button" data-le-jump="${first}"><b>${esc(label)}</b><span>팔다리 ${n}곳 · idle 값 사용 중</span></button></li>`).join(''):'<li class="le-empty">idle 값을 빌려 쓰는 자세가 없습니다.</li>'}</ul>
    <div class="le-row"><button type="button" class="le-primary" data-le="copy" ${list.length?'':'disabled'}>복사</button><button type="button" class="le-primary" data-le="file" ${list.length?'':'disabled'}>파일로 저장</button></div>
    <div class="le-row"><button type="button" data-le="clear" ${Object.keys(changes).length?'':'disabled'}>모두 지우기</button></div>
    <label class="le-check"><input type="checkbox" data-le="motion" ${ui.motion?'checked':''}> 움직임 켜기 (숨쉬기 · 글리치 애니메이션)</label>
-   <p class="le-keys">방향키 1 · Shift 10 · Alt 0.1 &nbsp;|&nbsp; Ctrl+Z · Ctrl+Shift+Z &nbsp;|&nbsp; R 원래 값 · B 전후 비교</p>
+   <p class="le-keys">방향키 1 · Shift 10 · Alt 0.1 &nbsp;|&nbsp; Ctrl+Z · Ctrl+Shift+Z &nbsp;|&nbsp; R 원래 값 · B 전후 비교 · M 마스크 숨기기</p>
   </div>`;
  }
 
@@ -110,7 +132,8 @@ export function startLayoutEdit(app){
    const lg=id&&ui.mode==='loss'&&lossGeo(id),key=lg&&selectedKeys()[0];
    if(lg&&key){const b=current(key),o=orig.get(key),at=v=>({cx:lg.r.left+v.x/100*lg.r.width,cy:lg.r.top+v.y/100*lg.r.height,w:v.w/100*lg.r.width,h:v.h/100*lg.r.height,r:v.r||0});
     const draw=(cls,v,inner='')=>{const a=at(v);return `<div class="${cls}" style="left:${a.cx}px;top:${a.cy}px;width:${a.w}px;height:${a.h}px;rotate:${a.r}deg">${inner}</div>`;};
-    html+=draw('le-ghost le-ghost-box',o)+draw('le-box',b,`<i class="le-handle le-corner" data-le-drag="corner" data-cx="-1" data-cy="-1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="1" data-cy="-1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="1" data-cy="1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="-1" data-cy="1"></i><i class="le-handle le-rot" data-le-drag="rotate" title="회전"></i><b class="le-move" data-le-drag="move"></b>`);}
+    const limb=isLimb(ui.part),gapAt=limb?Math.min(100,(b.gap+(b.h*b.band/100)/2)/b.h*100):0;
+    html+=draw('le-ghost le-ghost-box',o)+draw(limb?`le-box le-limb-box joint-${b.joint}`:'le-box',b,`${limb?`<i class="le-handle le-gap" data-le-drag="gap" style="${b.joint==='b'?'bottom':'top'}:${gapAt}%" title="간격: 팔다리 쪽으로 끌기"></i>`:''}<i class="le-handle le-corner" data-le-drag="corner" data-cx="-1" data-cy="-1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="1" data-cy="-1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="1" data-cy="1"></i><i class="le-handle le-corner" data-le-drag="corner" data-cx="-1" data-cy="1"></i><i class="le-handle le-rot" data-le-drag="rotate" title="회전"></i><b class="le-move" data-le-drag="move"></b>`);}
   }
   if(ui.mode==='cutin'&&ui.cutinOpen){const img=$('.cutin-shade .cutin-art'),win=$('.cutin-shade .cutin-art-window');if(img&&win){const r=img.getBoundingClientRect(),t=cutinTune(id,ui.cutinKind),o=orig.get(`cutin.${id}.${ui.cutinKind}`),bw=r.width/t.zoom,bh=r.height/t.zoom,cx=r.left+r.width/2-(t.x-o.x)/100*bw,cy=r.top+r.height/2-(t.y-o.y)/100*bh,w0=bw*o.zoom,h0=bh*o.zoom,wr=win.getBoundingClientRect();
     html+=box('le-ghost',{left:cx-w0/2,top:cy-h0/2,width:w0,height:h0})+box('le-frame',r)+`<div class="le-cutin-pad" data-le-drag="cutin" style="left:${wr.left}px;top:${wr.top}px;width:${wr.width}px;height:${wr.height}px" title="끌어서 옮기기 · 휠로 확대"></div>`;}}
@@ -121,13 +144,14 @@ export function startLayoutEdit(app){
  overlay.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-le-drag]');if(!h||ui.before)return;e.preventDefault();const kind=h.dataset.leDrag,id=ui.hero,keys=selectedKeys();
   drag={kind,x:e.clientX,y:e.clientY,start:Object.fromEntries(keys.map(k=>[k,clone(current(k))])),pointer:e.pointerId};
   if(kind==='foot'||kind==='size'){const g=spriteGeo(id);Object.assign(drag,{g,dist:Math.hypot(e.clientX-g.footX,e.clientY-g.footY)||1});}
-  if(['move','corner','rotate'].includes(kind)){const lg=lossGeo(id);Object.assign(drag,{key:keys[0],rect:lg.r,cx:+h.dataset.cx||0,cy:+h.dataset.cy||0});}
+  if(['move','corner','rotate','gap'].includes(kind)){const lg=lossGeo(id);Object.assign(drag,{key:keys[0],rect:lg.r,cx:+h.dataset.cx||0,cy:+h.dataset.cy||0});}
   if(kind==='cutin'){const img=$('.cutin-shade .cutin-art'),t=cutinTune(id,ui.cutinKind),r=img.getBoundingClientRect();Object.assign(drag,{key:keys[0],bw:r.width/t.zoom,bh:r.height/t.zoom});}
   overlay.setPointerCapture(e.pointerId);});
  overlay.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,id=ui.hero;
   if(drag.kind==='foot'){const {g}=drag,p=g.p,scale=current(`sprite.${id}.${p}.scale`);put(`sprite.${id}.${p}.foot`,drag.start[`sprite.${id}.${p}.foot`]-dx/(g.cast*g.S*scale),false);put(`sprite.${id}.${p}.y`,drag.start[`sprite.${id}.${p}.y`]+dy/g.S,false);}
   else if(drag.kind==='size'){const {g}=drag,p=g.p;put(`sprite.${id}.${p}.scale`,Math.max(.2,drag.start[`sprite.${id}.${p}.scale`]*Math.hypot(e.clientX-g.footX,e.clientY-g.footY)/drag.dist),false);}
   else if(drag.kind==='move'){const b=drag.start[drag.key];put(drag.key,{...b,x:b.x+dx/drag.rect.width*100,y:b.y+dy/drag.rect.height*100},false);}
+  else if(drag.kind==='gap'){const b=drag.start[drag.key],rad=(b.r||0)*Math.PI/180,s=b.joint==='b'?-1:1,along=(dx*-Math.sin(rad)+dy*Math.cos(rad))*s;put(drag.key,{...b,gap:Math.max(0,b.gap+along/drag.rect.height*100)},false);}
   else if(drag.kind==='rotate'){const b=drag.start[drag.key],cx=drag.rect.left+b.x/100*drag.rect.width,cy=drag.rect.top+b.y/100*drag.rect.height;let r=Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI+90;if(r>180)r-=360;if(e.shiftKey)r=Math.round(r/15)*15;put(drag.key,{...b,r},false);}
   else if(drag.kind==='corner'){const b=drag.start[drag.key],R=drag.rect,rad=(b.r||0)*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad),w=b.w/100*R.width,h=b.h/100*R.height,cx=R.left+b.x/100*R.width,cy=R.top+b.y/100*R.height;
    // 맞은편 모서리를 고정하고, 잡은 모서리를 마우스로 — 회전된 축 위에서 계산
@@ -145,7 +169,7 @@ export function startLayoutEdit(app){
   else if(ui.mode==='loss'){const f=fighterOf(id);if(f)setLossPose(f,poseOf(id)==='idle'?null:poseOf(id));}
   else applyCutin();
   handles();
-  const keys=selectedKeys();for(const input of root.querySelectorAll('input[data-le-key]')){if(document.activeElement===input)continue;const d=tunable(input.dataset.leKey),v=current(input.dataset.leKey),f=d.fields[input.dataset.leField];input.value=(+(isSingle(d)?v:v[input.dataset.leField])).toFixed(f.digits);input.closest('.le-fields')?.classList.toggle('changed',!sameTunable(v,orig.get(input.dataset.leKey)));}void keys;
+  const keys=selectedKeys();for(const input of root.querySelectorAll('input[data-le-key]')){if(document.activeElement===input)continue;const d=tunable(input.dataset.leKey),v=current(input.dataset.leKey),f=d.fields[input.dataset.leField];input.value=input.type==='range'?v[input.dataset.leField]:(+(isSingle(d)?v:v[input.dataset.leField])).toFixed(f.digits);if(d.kind!=='lossbox')input.closest('.le-fields')?.classList.toggle('changed',!sameTunable(v,orig.get(input.dataset.leKey)));}void keys;
  }
 
  // ── 패널 조작 ────────────────────────────────────────────────────────
@@ -155,26 +179,28 @@ export function startLayoutEdit(app){
   else if(name==='cutin-open')openCutin();
   else if(name==='cutin-close')closeCutin();
   else if(name==='reset')resetSelected();
+  else if(name==='flip'){const key=selectedKeys()[0],b=key&&current(key);if(b?.joint){put(key,{...b,joint:b.joint==='a'?'b':'a'});redraw();}}
   else if(name==='before')toggleBefore();
   else if(name==='undo')step(undo,redo,'from');
   else if(name==='redo')step(redo,undo,'to');
   else if(name==='copy')copyOut();
   else if(name==='file')fileOut();
-  else if(name==='clear'){if(!confirm('고친 것을 모두 지우고 원래 값으로 되돌릴까요? 되돌릴 수 없습니다.'))return;if(ui.before)toggleBefore();for(const key of Object.keys(changes))setTunable(key,orig.get(key));changes={};undo=[];redo=[];persist();redraw();toast('모두 지웠습니다.');}
+  else if(name==='clear'){if(!confirm('고친 것을 모두 지우고 원래 값으로 되돌릴까요? 되돌릴 수 없습니다.'))return;if(ui.before)toggleBefore();for(const key of Object.keys(changes))restoreOrig(key);changes={};undo=[];redo=[];persist();redraw();toast('모두 지웠습니다.');}
   void el;
  }
  function resetSelected(){if(ui.before)return;let n=0;for(const key of selectedKeys()){if(!sameTunable(current(key),orig.get(key))){put(key,orig.get(key));n++;}}if(n){redraw();toast('원래 값으로 되돌렸습니다.');}}
  function step(from,to,side){if(ui.before)return;const e=from.pop();if(!e)return;setTunable(e.key,e[side]);record(e.key);to.push(e);jump(e.key,false);redraw();}
- function toggleBefore(){ui.before=!ui.before;for(const [key,c] of realChanges())setTunable(key,ui.before?orig.get(key):c.to);redraw();toast(ui.before?'전: 원래 값으로 보는 중 (B를 다시 누르면 돌아옵니다)':'후: 고친 값');}
+ function toggleMask(){ui.noMask=!ui.noMask;pushView();panel();toast(ui.noMask?'마스크를 숨겼습니다 (M을 다시 누르면 돌아옵니다)':'마스크 다시 켬');}
+ function toggleBefore(){ui.before=!ui.before;for(const [key,c] of realChanges()){if(ui.before)restoreOrig(key);else setTunable(key,c.to);}redraw();toast(ui.before?'전: 원래 값으로 보는 중 (B를 다시 누르면 돌아옵니다)':'후: 고친 값');}
  /** 바뀐 목록의 항목으로 이동: 그 장면 · 대상을 고른다. */
  function jump(key,withScene=true){const d=tunable(key);if(!d)return;const c=changes[key];ui.mode=d.group;ui.hero=d.hero;
   if(d.group==='cutin'){ui.cutinKind=d.part;if(withScene&&c?.scene&&c.scene!==ui.scene)loadScene(c.scene);openCutin();return;}
-  if(d.pose)ui.pose[d.hero]=d.pose;if(d.group==='loss'){ui.part=d.part;ui.forced[d.hero]??=[...LOSS_PARTS];}
+  if(d.pose)ui.pose[d.hero]=d.pose;if(d.group==='loss'){ui.part=d.part;if(!shown(d.hero,d.part))force(d.hero,d.part,true);}
   if(ui.cutinOpen)closeCutin();
   if(withScene&&c?.scene&&c.scene!==ui.scene)loadScene(c.scene);else if(withScene&&!party().includes(d.hero)){const s=qaFixture('battle',{hero:d.hero});app.loadState(s);ui.scene='battle';}
   pushView();if(withScene)redraw();}
  function stamp(){const n=new Date(),two=v=>String(v).padStart(2,'0');return {date:`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}T${two(n.getHours())}:${two(n.getMinutes())}`,file:`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}-${two(n.getHours())}${two(n.getMinutes())}`};}
- function payload(){const {date}=stamp();return {version:VERSION,date,changes:realChanges().map(([key,c])=>({scene:c.scene||'',key,from:orig.get(key),to:c.to,note:c.note||''}))};}
+ function payload(){const {date}=stamp();return {version:VERSION,date,changes:realChanges().map(([key,c])=>({scene:c.scene||'',key,...changedFields(tunable(key),orig.get(key),c.to,origTemp.has(key)),note:c.note||''}))};}
  async function copyOut(){const text=formatFeedback(payload());try{await navigator.clipboard.writeText(text);}catch{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;left:-999px';document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();}window.__layoutFeedback=text;toast(`복사했습니다 — ${realChanges().length}건. 공방 채팅에 붙여 넣으세요.`);}
  function fileOut(){const data=payload(),blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`layout-feedback-${stamp().file}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('파일로 저장했습니다: '+a.download);}
 
@@ -182,16 +208,22 @@ export function startLayoutEdit(app){
   if(b.dataset.le)return act(b.dataset.le,b);
   if(b.dataset.leMode){ui.mode=b.dataset.leMode;if(ui.mode!=='cutin'&&ui.cutinOpen)closeCutin();if(ui.mode==='cutin'&&!ui.hero)ui.hero=Object.keys(SPRITE_TUNE)[0];if(ui.mode!=='cutin'&&!party().includes(ui.hero))ui.hero=party()[0]||null;persist();redraw();}
   else if(b.dataset.leHero){ui.hero=b.dataset.leHero;if(ui.mode==='cutin'&&ui.cutinOpen)openCutin();else{panel();handles();}}
-  else if(b.dataset.lePart){ui.part=b.dataset.lePart;panel();handles();}
+  else if(b.dataset.lePart){ui.part=b.dataset.lePart;if(ui.hero&&!shown(ui.hero,ui.part)){force(ui.hero,ui.part,true);pushView();redraw();}else{panel();handles();}}
   else if(b.dataset.leJump)jump(b.dataset.leJump);});
  root.addEventListener('change',e=>{const el=e.target,name=el.dataset.le;
   if(name==='scene')loadScene(el.value);
   else if(name==='pose'){if(ui.hero){ui.pose[ui.hero]=el.value;pushView();redraw();}}
-  else if(name==='forced'){if(ui.hero){if(el.checked)ui.forced[ui.hero]=[...LOSS_PARTS];else delete ui.forced[ui.hero];pushView();redraw();}}
+  else if(el.dataset.leForce){if(ui.hero){force(ui.hero,el.dataset.leForce,el.checked);pushView();redraw();}}
+  else if(name==='nomask'){ui.noMask=el.checked;pushView();panel();}
   else if(name==='cutinKind'){ui.cutinKind=el.value;if(ui.cutinOpen)openCutin();else{panel();handles();}}
   else if(name==='motion'){ui.motion=el.checked;pushView();redraw();}
   else if(name==='note'){const key=el.dataset.key;if(!key)return;const text=el.value.trim();if(changes[key])changes[key].note=text;else if(text)changes[key]={to:current(key),scene:ui.scene,note:text,same:true};persist();panel();}
-  else if(el.dataset.leKey){const key=el.dataset.leKey,d=tunable(key),v=Number(el.value);if(!Number.isFinite(v))return panel();put(key,isSingle(d)?v:{...current(key),[el.dataset.leField]:v});redraw();}});
+  else if(el.dataset.leKey){const key=el.dataset.leKey,d=tunable(key),v=Number(el.value);if(!Number.isFinite(v))return panel();
+   if(el.type==='range'&&slide?.key===key){const to=current(key);if(!sameTunable(slide.from,to)){undo.push({key,from:slide.from,to});redo=[];}slide=null;return redraw();}
+   put(key,isSingle(d)?v:{...current(key),[el.dataset.leField]:v});redraw();}});
+ // 슬라이더는 끄는 동안 바로 보인다(되돌리기 기록은 놓을 때 한 번).
+ root.addEventListener('input',e=>{const el=e.target;if(el.type!=='range'||!el.dataset.leKey||ui.before)return;const key=el.dataset.leKey,v=Number(el.value);if(!Number.isFinite(v))return;
+  if(slide?.key!==key)slide={key,from:clone(current(key))};put(key,{...current(key),[el.dataset.leField]:v},false);live();});
 
  // ── 키보드 ──────────────────────────────────────────────────────────
  document.addEventListener('keydown',e=>{const typing=e.target.closest?.('input[type=text],textarea,select');
@@ -200,6 +232,7 @@ export function startLayoutEdit(app){
   if(e.target.matches?.('input[type=number]')&&e.key.startsWith('Arrow'))return;
   if(e.key==='r'||e.key==='R'){e.preventDefault();e.stopPropagation();return resetSelected();}
   if(e.key==='b'||e.key==='B'){e.preventDefault();e.stopPropagation();return toggleBefore();}
+  if(e.key==='m'||e.key==='M'){e.preventDefault();e.stopPropagation();return toggleMask();}
   if(!e.key.startsWith('Arrow')||ui.before)return;const keys=selectedKeys();if(!keys.length)return;e.preventDefault();e.stopPropagation();
   const n=e.shiftKey?10:e.altKey?.1:1,dx=e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,dy=e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0,id=ui.hero;
   if(ui.mode==='sprite'){const p=poseOf(id),g=spriteGeo(id),scale=current(`sprite.${id}.${p}.scale`),cast=g?.cast||145;if(dx)put(`sprite.${id}.${p}.foot`,current(`sprite.${id}.${p}.foot`)-dx/(cast*scale));if(dy)put(`sprite.${id}.${p}.y`,current(`sprite.${id}.${p}.y`)+dy);}
@@ -209,5 +242,5 @@ export function startLayoutEdit(app){
 
  // ── 시작 ────────────────────────────────────────────────────────────
  restore();pushView();loadScene(QA_SCENARIOS[ui.scene]?ui.scene:FIRST[0]);
- return {ui,changes:()=>changes,payload,jump,put,redraw};
+ return {ui,changes:()=>changes,payload,jump,put,redraw,force,tempKeys};
 }
