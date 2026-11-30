@@ -1,0 +1,67 @@
+/* v0.49 §2 배치 편집 모드 (?qa=1&edit=1) — QA 전용. 게임 화면 위에 얹는 패널과 손잡이. */
+#layout-edit{position:fixed;top:8px;bottom:8px;right:8px;width:318px;z-index:100000;display:flex;flex-direction:column;background:#0b111bf2;border:1px solid #ffffff2e;border-left:3px solid #e8c06a;color:#dfe6ef;font:12px/1.45 SUIT,system-ui,sans-serif;box-shadow:0 12px 40px #000c}
+#layout-edit.left{right:auto;left:8px;border-left:1px solid #ffffff2e;border-right:3px solid #e8c06a}
+#layout-edit.folded{bottom:auto}#layout-edit.folded .le-body{display:none}
+#layout-edit.before{border-color:#6fb7ff}
+#layout-edit header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #ffffff1f}
+#layout-edit header b{font-size:14px;color:#ffe9b8;letter-spacing:.04em}#layout-edit header small{color:#8493a8}
+.le-head-buttons{margin-left:auto;display:flex;gap:4px}
+.le-body{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}.le-body>*{flex:none}
+#layout-edit button{font:inherit;color:#dfe6ef;background:#162131;border:1px solid #ffffff2b;padding:5px 9px;cursor:pointer;border-radius:0;clip-path:none;min-height:0;letter-spacing:0;text-transform:none;box-shadow:none}
+#layout-edit button:hover:not(:disabled){border-color:#e8c06a;color:#fff}#layout-edit button:disabled{opacity:.4;cursor:default}
+#layout-edit button.on{background:#e8c06a;border-color:#e8c06a;color:#10151d;font-weight:700}
+#layout-edit button.le-primary{background:#2a3b1f;border-color:#9fd16a66;font-weight:700}#layout-edit button.le-primary:hover:not(:disabled){border-color:#c6f08e}
+#layout-edit select,#layout-edit input[type=text],#layout-edit input[type=number]{font:inherit;color:#eef3f8;background:#070c13;border:1px solid #ffffff30;padding:4px 6px;min-width:0;border-radius:0}
+.le-line{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center}.le-line>span{color:#93a1b4}
+.le-tabs,.le-heroes,.le-parts,.le-row{display:flex;gap:4px;flex-wrap:wrap}.le-tabs button,.le-row button{flex:1}
+.le-heroes button{border-left:3px solid var(--accent,#888)!important}
+.le-target{display:grid;gap:7px;padding:8px;background:#ffffff08;border:1px solid #ffffff14}
+.le-fields{display:flex;gap:6px;flex-wrap:wrap}.le-fields label{display:grid;grid-template-columns:auto 62px;gap:4px;align-items:center}.le-fields label>span{color:#93a1b4;min-width:1.4em}
+#layout-edit .le-fields.changed input{border-color:#e8c06a;color:#ffe9b8}
+.le-hint,.le-keys{margin:0;color:#7f8ca0;font-size:11px}.le-empty{margin:0;color:#93a1b4}
+.le-check{display:flex;gap:6px;align-items:center;color:#c5cfdb}
+#layout-edit h4{margin:6px 0 0;font-size:12px;color:#ffe9b8;letter-spacing:.05em}#layout-edit h4 em{font-style:normal;color:#10151d;background:#e8c06a;padding:0 6px;margin-left:4px}
+.le-changes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;max-height:170px;overflow:auto}.le-changes li{flex:none}
+.le-changes button{display:grid;width:100%;text-align:left;gap:1px;padding:4px 7px!important}.le-changes b{font-weight:600;color:#bfe0ff;font-size:11px}.le-changes span{color:#dfe6ef;font-variant-numeric:tabular-nums}.le-changes i{font-style:normal;color:#9aa7b9}
+/* 손잡이 */
+#le-overlay{position:fixed;inset:0;z-index:99990;pointer-events:none;touch-action:none}
+#le-overlay>*{position:absolute;pointer-events:auto}
+.le-pick{background:none;border:1px dashed #ffffff40;cursor:pointer;padding:0}.le-pick:hover{border-color:#e8c06a;background:#e8c06a14}
+.le-frame{pointer-events:none!important;border:1px solid #e8c06acc}
+.le-ghost{pointer-events:none!important;border:1px dashed #7fd4ffcc;background:#7fd4ff12}
+.le-ghost-box,.le-box{translate:-50% -50%}
+.le-box{border:1px solid #ffe08a;box-shadow:0 0 0 1px #000a}
+.le-move{position:absolute;inset:0;cursor:move}
+.le-handle{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;background:#ffe08a;border:1px solid #10151d;touch-action:none}
+.le-corner[data-cx="-1"]{left:0}.le-corner[data-cx="1"]{left:100%}.le-corner[data-cy="-1"]{top:0}.le-corner[data-cy="1"]{top:100%}
+.le-corner{cursor:nwse-resize}.le-corner[data-cx="1"][data-cy="-1"],.le-corner[data-cx="-1"][data-cy="1"]{cursor:nesw-resize}
+.le-rot{left:50%;top:-22px;border-radius:50%;cursor:grab}.le-rot::after{content:'';position:absolute;left:4px;top:10px;width:1px;height:11px;background:#ffe08a}
+.le-foot{width:23px;height:23px;margin:-12px 0 0 -12px;background:none;border:0;cursor:move}
+.le-foot::before,.le-foot::after{content:'';position:absolute;background:#ffe08a;box-shadow:0 0 0 1px #10151d}.le-foot::before{left:11px;top:0;width:1px;height:23px}.le-foot::after{top:11px;left:0;height:1px;width:23px}
+.le-size{transform:rotate(45deg);cursor:nesw-resize}
+.le-cutin-pad{cursor:move}
+#le-overlay.before .le-handle,#le-overlay.before .le-move,#le-overlay.before .le-cutin-pad{display:none}
+#le-toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:100001;background:#0b111bf5;border:1px solid #e8c06a;color:#ffe9b8;padding:7px 14px;font:13px SUIT,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}#le-toast.show{opacity:1}
+/* 자세 고정 중: 숨쉬기 같은 움직임과 글리치 애니메이션을 멈춘다(패널 맨 아래 체크로 다시 켠다) */
+.le-freeze .fighter .sprite,.le-freeze .loss-glitch,.le-freeze .loss-patch{animation:none!important}
+/* 열어 둔 컷인: 누르면 닫히던 동작과 '눌러서 계속' 안내를 끈다 */
+.cutin-shade.le-held .cutin-continue{display:none}.cutin-shade.le-held,.cutin-shade.le-held *{animation:none!important}
+/* 2판: 부위별 결손 강제 켜기 · 팔다리 결손 전용 칸 · 임시값 자세 · 팔다리 손잡이 */
+.le-force{display:grid;gap:4px;color:#c5cfdb}.le-force small{color:#7f8ca0}.le-force>div{display:flex;flex-wrap:wrap;gap:3px 10px}.le-force label{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.le-parts button.temp{border-style:dashed!important}
+.le-limb{display:grid;gap:5px;padding-top:6px;border-top:1px solid #ffffff1f}
+#layout-edit h5{margin:0;font-size:12px;color:#ffe9b8;font-weight:600}#layout-edit h5 em{font-style:normal;font-weight:400;color:#10151d;background:#7fd4ff;padding:0 5px;margin-left:4px}
+.le-slide{display:grid;grid-template-columns:78px minmax(0,1fr) 58px;gap:6px;align-items:center}.le-slide>span{color:#93a1b4}.le-slide input[type=range]{width:100%;min-width:0;accent-color:#e8c06a}
+#layout-edit .le-slide.changed input[type=number]{border-color:#e8c06a;color:#ffe9b8}
+.le-temps b{color:#7fd4ff}
+/* 팔다리: 비우는 영역은 점선, 절단면(몸과 이어지는 변)은 굵은 선. ◆ = 간격 손잡이 */
+.le-limb-box{border:1px dashed #ffe08a}
+.le-limb-box.joint-a{border-top:3px solid #ff8f6a}.le-limb-box.joint-b{border-bottom:3px solid #ff8f6a}
+.le-gap{left:50%;rotate:45deg;background:#ff8f6a;cursor:ns-resize;z-index:1}
+.le-limb-box.joint-b .le-gap{margin:0 0 -6px -6px}
+/* M: 마스크를 잠깐 숨겨 팔다리가 어디 있는지 본다 */
+.le-nomask .fighter span.sprite>img{-webkit-mask-image:none!important;mask-image:none!important}
+.le-box .le-handle{width:7px;height:7px;margin:-4px 0 0 -4px}.le-box .le-rot{top:-20px}.le-box .le-rot::after{left:3px;top:6px;height:13px}
+.le-box .le-gap{width:9px;height:9px;margin:-5px 0 0 -5px}.le-limb-box.joint-b .le-gap{margin:0 0 -5px -5px}
+/* 손잡이는 본체(끌어서 옮기는 면)보다 위 — 모서리 한가운데를 잡아도 크기 조절이 되게 */
+.le-box .le-handle{z-index:2}

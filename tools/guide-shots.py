@@ -4,7 +4,7 @@
   node start.mjs            # 다른 창에서 서버를 먼저 띄운다
   python3 tools/guide-shots.py            # 전부 다시 찍는다
   python3 tools/guide-shots.py raid-1 ap-2  # 이름을 준 화면만 다시 찍는다
-  python3 tools/guide-shots.py --sheet docs/V048-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
+  python3 tools/guide-shots.py --sheet docs/V049-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
 
 필요: python playwright(크로미움) · Pillow. 게임 코드는 건드리지 않고 QA 장면(dist/qa-fixtures.js)으로 화면을 고정해 찍는다.
 규칙: 1280×720, 화면 후처리 끔, 튜토리얼 말풍선 숨김, 같은 시드(EMBR-QAQA). 강조 표시는 그림에 새기지 않는다(guide.js의 marks).
@@ -33,7 +33,7 @@ SHOTS = [
  ('shield-2', "F.qaFixture('battle')", "s.shield=120;", ['hover:.hand [data-card^="durin-d_guard"]']),
  ('scar-1', "F.qaFixture('battle')", "s.heroes.lohen.scar=150;s.heroes.durin.scar=90;s.heroes.illuga.scar=40;", []),
  ('scar-2', "F.qaFixture('injury')", '', [click('[data-action="status-hero"][data-hero="lohen"]')]),
- ('scar-3', "F.qaFixture('eyesSerious')", '', []),
+ ('scar-3', "F.qaFixture('eyesLoss')", "s.heroes.lohen.body.rightArm=3;", []),  # v0.49: 결손 표현이 보이는 장면으로(2판: 눈 패치 + 비워진 팔과 절단면 띠)
  ('stress-2', "F.qaFixture('collapse')", '', []),
  ('support-1', "F.qaFixture('battle')", '', [click('[data-action="support"][data-hero="lohen"]')]),
  ('ultimate-1', "F.qaFixture('battle')", '', [click('[data-action="ultimate"][data-hero="lohen"]')]),
@@ -142,4 +142,4 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--sheet']: sheet(args[1])
     else:
-        capture(set(args)); sheet(str(ROOT / 'docs' / 'V048-GUIDE-SHEET.webp'))
+        capture(set(args)); sheet(str(ROOT / 'docs' / 'V049-GUIDE-SHEET.webp'))

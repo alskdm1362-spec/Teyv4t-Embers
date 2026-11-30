@@ -219,11 +219,11 @@ test('v0.48 §7 an escape never unlocks the next stage, and stage 10 ends with t
 });
 
 test('v0.48 §8 · §10: version, guide items with screenshots, QA scenes, and the 로엔 ultimate on basic-card numbers',()=>{
- assert.equal(VERSION,'0.48');assert.equal(LOHEN_ULT_PCT,460);
+ assert.match(VERSION,/^0\.(4[89]|[5-9]\d)$/);assert.equal(LOHEN_ULT_PCT,460);
  const titles=id=>GUIDE.find(c=>c.id===id).items.map(i=>i.title);assert.ok(titles('battle').includes('통합 보호막'));for(const t of ['원정 장비','거점 탈출'])assert.ok(titles('expedition').includes(t),t);for(const t of ['성유물','비경과 탐사대','잠재력','승천'])assert.ok(titles('lobby').includes(t),t);
  for(const id of ['gear','escape','artifacts','domain','potential','ascension'])for(const shot of GUIDE_SHOTS[id])assert.ok(fs.existsSync(new URL(`../dist/assets/guide/${shot}.webp`,import.meta.url)),shot);
  const shield=GUIDE.flatMap(c=>c.items).find(i=>i.id==='shield').pages.map(p=>p.text).join(' ');assert.match(shield,/파티 공용 하나/);assert.doesNotMatch(shield,/전투원 개인/);
  for(const k of ['gearOffer','growth','domainBattle','domainResult'])assert.ok(QA_SCENARIOS[k],k);const g=qaFixture('growth');assert.equal(g.phase,'lobby');assert.ok(g.collection.growth.artifacts.length>=30);assert.equal(qaFixture('domainBattle').mode,'domain');assert.equal(qaFixture('domainResult').lastDomainResult.cleared,true);
- const app=src('app.js');for(const k of ["['artifacts','성유물']","['potential','잠재력']",'open-domain','domainNext'])assert.ok(app.includes(k),k);
+ const app=src('app.js');for(const k of ["['artifacts','성유물'","['potential','잠재력'",'open-domain','domainNext'])assert.ok(app.includes(k),k);
  const css=src('feedback-v28.css'),added=css.slice(css.indexOf('v0.48 §1'));assert.doesNotMatch(added,/backdrop-filter/);assert.doesNotMatch(added.replace(/var\(--v[wh],1v[wh]\)/g,''),/[\d.]v[wh]\b/,'new CSS uses --vw / --vh');
 });

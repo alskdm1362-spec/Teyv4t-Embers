@@ -1,0 +1,11 @@
+[잔불 배치 수정] 개발판 0.49 · 2026-11-30 23:58 · 기준 해상도 1280×720
+장면 eyesLoss
+- sprite.lohen.guard.foot   0.343→0.363
+- loss.lohen.guard.eyes     x 41.0→42.5  r 0→-6
+- loss.lohen.guard.leftLeg  x 49.5→50.5  band 10→8  gap 0→4  frags 0→2
+- loss.durin.idle.rightArm  joint a→b  alpha 0→0.3
+- loss.illuga.idle.leftLeg  w 10.0→12.0  r -6.4→-0.4  feather 2→4
+- cutin.lohen.injury-eye    x 0→-5%  zoom 1.00→1.10
+```json
+{"version":"0.49","date":"2026-11-30T23:58","changes":[{"scene":"eyesLoss","key":"sprite.lohen.guard.foot","from":0.343,"to":0.363,"note":""},{"scene":"eyesLoss","key":"loss.lohen.guard.eyes","from":{"x":41,"r":0},"to":{"x":42.5,"r":-6},"note":""},{"scene":"eyesLoss","key":"loss.lohen.guard.leftLeg","from":{"x":49.5,"band":10,"gap":0,"frags":0},"to":{"x":50.5,"band":8,"gap":4,"frags":2},"note":""},{"scene":"eyesLoss","key":"loss.durin.idle.rightArm","from":{"joint":"a","alpha":0},"to":{"joint":"b","alpha":0.3},"note":""},{"scene":"eyesLoss","key":"loss.illuga.idle.leftLeg","from":{"w":10,"r":-6.4,"feather":2},"to":{"w":12,"r":-0.4,"feather":4},"note":""},{"scene":"eyesLoss","key":"cutin.lohen.injury-eye","from":{"x":0,"zoom":1},"to":{"x":-5,"zoom":1.1},"note":""}]}
+```

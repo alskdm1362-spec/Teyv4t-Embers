@@ -1,0 +1,211 @@
+// v0.49 §2-0: 나모 님이 배치 편집 모드(?qa=1&edit=1)로 끌어 고치는 값을 한곳에 모았다.
+// 기존 파일(cast-art.js · app.js · motion.js)은 여기서 읽어 간다. 편집 모드와 내보내기는 아래 등록부(TUNABLES)만 본다.
+// 받은 수정은 node tools/apply-layout.mjs <붙여 넣은 글 또는 json> 으로 같은 키에 그대로 반영한다(docs/V049-GLITCH-EDIT.md).
+/* <layout-data> — tools/apply-layout.mjs가 이 블록을 다시 씁니다. 손으로 고쳐도 됩니다. */
+// 전투 스프라이트: foot = 발 x(그림 너비 대비 0~1) · scale = 그림 배율(446px 캔버스 대비) · y = 세로 보정(게임 px, 아래가 +)
+export const SPRITE_TUNE={
+ lohen:{
+  idle:{"foot":0.477,"scale":0.9843,"y":0},
+  attack1:{"foot":0.494,"scale":1.9014,"y":0},
+  attack2:{"foot":0.506,"scale":2.4709,"y":0},
+  guard:{"foot":0.343,"scale":1.2511,"y":0},
+  collapse:{"foot":0.497,"scale":0.6995,"y":0}},
+ durin:{
+  idle:{"foot":0.508,"scale":1.2332,"y":0},
+  attack1:{"foot":0.513,"scale":1.5067,"y":0},
+  attack2:{"foot":0.506,"scale":1.4798,"y":0},
+  guard:{"foot":0.504,"scale":1.2511,"y":0},
+  collapse:{"foot":0.478,"scale":1.1839,"y":0}},
+ illuga:{
+  idle:{"foot":0.457,"scale":1.296,"y":0},
+  attack1:{"foot":0.501,"scale":1.2422,"y":0},
+  buff:{"foot":0.487,"scale":1.2018,"y":0},
+  guard:{"foot":0.509,"scale":1.1121,"y":0},
+  collapse:{"foot":0.575,"scale":0.8252,"y":0}},
+ jahoda:{
+  idle:{"foot":0.446,"scale":1.3812,"y":0},
+  attack1:{"foot":0.51,"scale":1.0359,"y":0},
+  attack2:{"foot":0.515,"scale":1.1255,"y":0},
+  buff:{"foot":0.507,"scale":0.9305,"y":0},
+  draw:{"foot":0.501,"scale":0.9754,"y":0},
+  guard:{"foot":0.362,"scale":1.1794,"y":0},
+  collapse:{"foot":0.665,"scale":0.8565,"y":0}},
+ kinich:{
+  idle:{"foot":0.505,"scale":0.991,"y":0},
+  attack1:{"foot":0.666,"scale":0.991,"y":0},
+  attack2:{"foot":0.584,"scale":1.3363,"y":0},
+  guard:{"foot":0.627,"scale":0.8745,"y":0},
+  collapse:{"foot":0.729,"scale":1.0358,"y":0}},
+ lyney:{
+  idle:{"foot":0.664,"scale":1.3363,"y":0},
+  attack1:{"foot":0.665,"scale":1.3094,"y":0},
+  attack2:{"foot":0.726,"scale":1.2691,"y":0},
+  buff:{"foot":0.632,"scale":1.4528,"y":0},
+  draw:{"foot":0.663,"scale":1.3005,"y":0},
+  guard:{"foot":0.733,"scale":1.3005,"y":0},
+  collapse:{"foot":0.608,"scale":1.0673,"y":0}},
+ cyno:{
+  idle:{"foot":0.69,"scale":1.2646,"y":0},
+  attack1:{"foot":0.566,"scale":1.713,"y":0},
+  attack2:{"foot":0.561,"scale":1.8072,"y":0},
+  guard:{"foot":0.735,"scale":1.3902,"y":0},
+  collapse:{"foot":0.525,"scale":1.1077,"y":0}}
+};
+// 자리 좌우 보정(전투원 칸 너비 대비). 나모 님 지시(2026-11-28): 야호다 오른쪽, 리니 · 사이노 왼쪽.
+export const SPRITE_NUDGE={"lohen":0,"durin":0,"illuga":0,"jahoda":0.07,"kinich":0,"lyney":-0.07,"cyno":-0.07};
+// 결손 표현: [전투원][자세][부위]. x · y는 사각형 중심, 모두 "그려진 그림" 기준 %, r은 회전(도).
+//  눈 = 글리치 패치 {x,y,w,h,r}. 팔다리 = 마스크로 비우는 사각형 + 절단면 띠 {x,y,w,h,r, joint, alpha, feather, band, gap, frags}
+//  (joint: 몸과 이어지는 짧은 변 — a 위쪽 / b 아래쪽(회전 전 기준) · alpha 0~0.5 · feather/band/gap은 % · frags 0~3개).
+//  팔다리 칸이 없는 자세는 idle 값을 임시로 쓴다(편집 모드의 「임시값 자세」).
+export const LOSS_BOXES={
+ lohen:{
+  idle:{eyes:{"x":52,"y":12.5,"w":11,"h":5,"r":0},leftArm:{"x":60.5,"y":25.5,"w":10,"h":13,"r":4.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":33.8,"y":39.5,"w":8,"h":27.1,"r":5.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":53.5,"y":76.5,"w":11,"h":45.1,"r":-3.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":40,"y":77,"w":10,"h":46.2,"r":5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":80,"y":61.5,"w":6,"h":3,"r":10},leftArm:{"x":66.5,"y":59.5,"w":5,"h":7.6,"r":66.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":78,"y":73.5,"w":5,"h":14.9,"r":-42.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":70,"y":80.5,"w":9,"h":12,"r":41.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":58.5,"y":89,"w":7,"h":29.1,"r":40.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":68,"y":70,"w":5,"h":3,"r":0},leftArm:{"x":56.5,"y":76.8,"w":3.5,"h":11.1,"r":82.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":72.5,"y":74.2,"w":4,"h":9,"r":-86.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":63.5,"y":87.5,"w":6.5,"h":14.2,"r":39.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":54,"y":91.5,"w":6,"h":21.9,"r":46.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":41,"y":45.5,"w":9,"h":4,"r":0},leftArm:{"x":48.5,"y":55.5,"w":7,"h":12.1,"r":-24.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":22,"y":49.8,"w":6,"h":18.2,"r":82.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":49.5,"y":84,"w":9,"h":33.5,"r":-26.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":22,"y":83.5,"w":9,"h":38,"r":35.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":61.5,"y":38.5,"w":16,"h":7,"r":8},leftArm:{"x":64.5,"y":71.5,"w":8,"h":33.1,"r":-5.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":37.5,"y":72.5,"w":9,"h":35,"r":1.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":62,"y":89.5,"w":11,"h":20,"r":-87.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":32.5,"y":88,"w":11,"h":19.4,"r":78.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ durin:{
+  idle:{eyes:{"x":51.5,"y":30.5,"w":9,"h":4,"r":0},leftArm:{"x":56.5,"y":40,"w":9,"h":10,"r":-5.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":45.5,"y":39.5,"w":10,"h":11.4,"r":-15.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":55,"y":68,"w":8,"h":22,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":49.2,"y":78,"w":7.5,"h":42,"r":-0.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":49.5,"y":43.5,"w":7.5,"h":3.5,"r":0},leftArm:{"x":53,"y":52,"w":8,"h":7.2,"r":33.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":40,"y":57.5,"w":6,"h":17.1,"r":6.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":51.2,"y":75,"w":7,"h":16,"r":-1.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":46,"y":81,"w":7,"h":28.2,"r":-6.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":53.5,"y":47.5,"w":7.5,"h":3.5,"r":0},leftArm:{"x":57.8,"y":62,"w":5.5,"h":15,"r":-21.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":42.5,"y":58,"w":6,"h":15,"r":36.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":52.8,"y":84.5,"w":6.5,"h":25,"r":1.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":48.2,"y":80.5,"w":6.5,"h":17,"r":-1.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":54.5,"y":33,"w":9,"h":4,"r":0},leftArm:{"x":60.5,"y":40.5,"w":10,"h":11.4,"r":-37.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":39.5,"y":45.5,"w":7,"h":18.4,"r":45,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":56.5,"y":69.5,"w":9,"h":19.6,"r":-14.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":48.5,"y":78.5,"w":6.5,"h":37,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":64,"y":30.5,"w":9,"h":4,"r":0},leftArm:{"x":66.5,"y":49,"w":6,"h":24,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":50.5,"y":47.5,"w":7,"h":25,"r":2.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":62.5,"y":78.5,"w":8,"h":31.3,"r":-7.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":51,"y":79.5,"w":8,"h":33.5,"r":10.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ illuga:{
+  idle:{eyes:{"x":52,"y":30.5,"w":10,"h":4.5,"r":0},leftArm:{"x":63,"y":48.5,"w":9,"h":13,"r":-67.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":40,"y":40.5,"w":11,"h":12.2,"r":55,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":54.2,"y":77,"w":10,"h":40.3,"r":-6.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":38.8,"y":77,"w":9,"h":40.9,"r":12,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":74.5,"y":53.5,"w":7.5,"h":3.5,"r":15},leftArm:{"x":60.5,"y":51,"w":6,"h":12.5,"r":118.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":56.5,"y":66,"w":8,"h":16.4,"r":52.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":72,"y":80,"w":9,"h":17.9,"r":-26.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":54.8,"y":85,"w":9,"h":25.3,"r":29.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  buff:{eyes:{"x":62,"y":24.5,"w":10,"h":4.5,"r":0},leftArm:{"x":76,"y":38.5,"w":9,"h":16.3,"r":-79.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":48.5,"y":42.5,"w":8,"h":21,"r":25.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":65.2,"y":74,"w":8,"h":34,"r":-2.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":54.5,"y":76.5,"w":8,"h":40,"r":13,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":51.5,"y":24.5,"w":10,"h":4.5,"r":0},leftArm:{"x":63,"y":41.8,"w":8,"h":10.1,"r":-81.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":37,"y":37.5,"w":12,"h":13.6,"r":36,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":59,"y":63.5,"w":14,"h":17.5,"r":-13.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":49,"y":77,"w":8,"h":40,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":76,"y":52,"w":11,"h":5.5,"r":15},leftArm:{"x":77,"y":55,"w":8,"h":14,"r":180,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":54,"y":67.5,"w":9,"h":35.2,"r":6.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":56.5,"y":90,"w":7,"h":17,"r":90,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":67.5,"y":79,"w":9,"h":18,"r":-70.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ jahoda:{
+  idle:{eyes:{"x":44.5,"y":42,"w":9,"h":4,"r":0},leftArm:{"x":53,"y":53.2,"w":6,"h":8.4,"r":-72.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":40.2,"y":56,"w":8,"h":16.1,"r":-5.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":51.2,"y":82.5,"w":8,"h":33.5,"r":-9.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":38.5,"y":82.5,"w":9,"h":34.2,"r":15.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":44,"y":23,"w":9,"h":4,"r":5},leftArm:{"x":55,"y":29.5,"w":6,"h":9.8,"r":156,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":32.5,"y":37.5,"w":9,"h":22.7,"r":41.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":52.5,"y":74.5,"w":10,"h":49,"r":1.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":77.5,"y":29,"w":10,"h":49.6,"r":-124.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":46,"y":33.5,"w":9,"h":4,"r":0},leftArm:{"x":57,"y":36,"w":4,"h":7.2,"r":-146.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":61.5,"y":34.5,"w":8,"h":17,"r":-139.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":56,"y":78,"w":10,"h":43.2,"r":13.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":77.5,"y":51.5,"w":9,"h":41.1,"r":-85.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  buff:{eyes:{"x":46,"y":15.5,"w":10,"h":4.5,"r":0},leftArm:{"x":57.5,"y":25.5,"w":8,"h":15.8,"r":161.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":35,"y":39,"w":9,"h":29.7,"r":19.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":53.5,"y":61.5,"w":13,"h":26,"r":-15.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":47,"y":72.5,"w":9,"h":52,"r":-11.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  draw:{eyes:{"x":49.5,"y":17.5,"w":10,"h":4.5,"r":0},leftArm:{"x":58,"y":32.5,"w":6,"h":11.2,"r":-63.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":65.5,"y":28,"w":9,"h":37.5,"r":-80.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":43,"y":73.5,"w":9,"h":47.2,"r":4.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":52,"y":73,"w":10,"h":50.2,"r":-4.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":39.5,"y":37.5,"w":9,"h":4,"r":0},leftArm:{"x":45.5,"y":53,"w":6,"h":7.8,"r":-39.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":41.2,"y":44,"w":7,"h":16.6,"r":-83.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":50,"y":80,"w":9,"h":38.6,"r":-21.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":27,"y":79,"w":10,"h":39.4,"r":24,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":77,"y":19.5,"w":12.5,"h":5.5,"r":0},leftArm:{"x":86,"y":27.5,"w":8,"h":15.1,"r":172.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":65.2,"y":21.5,"w":9,"h":19.1,"r":175.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":78,"y":77,"w":9,"h":44.9,"r":-20.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":53.5,"y":76,"w":10,"h":45.9,"r":16.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ kinich:{
+  idle:{eyes:{"x":55.5,"y":14,"w":10,"h":5,"r":0},leftArm:{"x":64.5,"y":39,"w":7,"h":21.2,"r":-19.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":40,"y":35,"w":7,"h":26.1,"r":4.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":59,"y":78.5,"w":11,"h":39.5,"r":-8.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":40.5,"y":78.5,"w":10,"h":40,"r":13,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":71,"y":12,"w":10,"h":5,"r":0},leftArm:{"x":81.5,"y":35,"w":7,"h":23.4,"r":-39.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":51,"y":30,"w":7,"h":18.9,"r":32,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":76.5,"y":77.5,"w":12,"h":41.1,"r":-18.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":52,"y":78.5,"w":12,"h":41.8,"r":11,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":56,"y":35.5,"w":6,"h":3.5,"r":0},leftArm:{"x":78,"y":45.5,"w":6,"h":12.2,"r":-55,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":50,"y":48.5,"w":6,"h":16.3,"r":47.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":80,"y":81.5,"w":11,"h":36.7,"r":-25.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":53.5,"y":83,"w":11,"h":34.5,"r":29.5,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":68,"y":18.5,"w":10,"h":5,"r":8},leftArm:{"x":68,"y":37,"w":7,"h":10.2,"r":-101.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":40,"y":32,"w":7,"h":24.1,"r":41.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":76.5,"y":78,"w":11,"h":46.6,"r":-35.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":37.5,"y":78.5,"w":11,"h":42.4,"r":15,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":89.5,"y":37,"w":9,"h":5,"r":20},leftArm:{"x":80.2,"y":55,"w":5,"h":14.1,"r":-6.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":70.8,"y":50.5,"w":6,"h":23,"r":-3.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":78.5,"y":73.5,"w":8,"h":21.2,"r":-8.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":71,"y":82,"w":9,"h":32.1,"r":-3.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ lyney:{
+  idle:{eyes:{"x":66.5,"y":32.5,"w":9,"h":4,"r":0},leftArm:{"x":75,"y":54,"w":5,"h":14.1,"r":-8.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":72.5,"y":42.2,"w":6,"h":21.1,"r":-94.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":70,"y":79.5,"w":8,"h":37.2,"r":-6.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":60.5,"y":79.5,"w":8,"h":37.1,"r":4.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":68.5,"y":35,"w":7.5,"h":3.5,"r":0},leftArm:{"x":82,"y":42,"w":6,"h":20.9,"r":-106.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":55.5,"y":46,"w":6,"h":18.8,"r":64.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":71.5,"y":80,"w":7,"h":36,"r":1.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":65.2,"y":80.5,"w":7,"h":37,"r":2.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":60,"y":35,"w":9,"h":4,"r":0},leftArm:{"x":71.5,"y":58.5,"w":5,"h":15.8,"r":-71.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":69.5,"y":41.5,"w":6,"h":19.2,"r":-81,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":78,"y":81,"w":9,"h":35.6,"r":-38.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":63.5,"y":82.5,"w":8,"h":33,"r":1.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  buff:{eyes:{"x":67,"y":38,"w":8,"h":3.5,"r":0},leftArm:{"x":77,"y":45,"w":6,"h":16.5,"r":-166,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":59,"y":57,"w":6,"h":16.1,"r":-7.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":72,"y":82,"w":8,"h":32.1,"r":-3.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":62,"y":82.5,"w":8,"h":33.2,"r":6.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  draw:{eyes:{"x":61.5,"y":31.5,"w":9,"h":4,"r":0},leftArm:{"x":73.5,"y":45.5,"w":6,"h":17,"r":-86.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":47.5,"y":45.2,"w":6,"h":21.5,"r":77.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":72,"y":80,"w":8,"h":29.1,"r":-15.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":65,"y":82,"w":8,"h":34.1,"r":-3.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":68.5,"y":36,"w":9,"h":4,"r":-8},leftArm:{"x":79.5,"y":40,"w":5,"h":15.1,"r":-97.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":54.5,"y":35,"w":6,"h":26.2,"r":107.7,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":77,"y":80,"w":9,"h":38.6,"r":-21.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":68,"y":75.5,"w":8,"h":27.7,"r":25.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":80.5,"y":26.5,"w":10,"h":5,"r":10},leftArm:{"x":76,"y":49.5,"w":6,"h":21,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":64.5,"y":42.5,"w":8,"h":19.8,"r":-40.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":71,"y":78.5,"w":8,"h":37.2,"r":-6.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":59,"y":78.5,"w":8,"h":37,"r":0,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}},
+ cyno:{
+  idle:{eyes:{"x":73,"y":33,"w":9,"h":4,"r":0},leftArm:{"x":77.5,"y":53.5,"w":6,"h":22.1,"r":-18.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":59.5,"y":51.5,"w":6,"h":23.5,"r":12.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":75.5,"y":85,"w":7,"h":26.5,"r":-10.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":59.8,"y":85,"w":7,"h":27.1,"r":16.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":74.5,"y":51.5,"w":6,"h":3,"r":10},leftArm:{"x":73.8,"y":64.2,"w":5,"h":14.6,"r":-31,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":55.8,"y":54,"w":5,"h":10.4,"r":54.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":72.5,"y":73.5,"w":8,"h":10.3,"r":-60.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":60.5,"y":85,"w":7,"h":26.9,"r":15.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack2:{eyes:{"x":81.5,"y":54.5,"w":6,"h":3,"r":5},leftArm:{"x":74.5,"y":63.5,"w":4,"h":7.6,"r":-23.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":64,"y":60.8,"w":5,"h":10.3,"r":50.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":82.5,"y":77.5,"w":9,"h":9.9,"r":-45,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":68.5,"y":88.5,"w":8,"h":24.7,"r":31.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  guard:{eyes:{"x":73,"y":41.5,"w":9,"h":4,"r":0},leftArm:{"x":80.2,"y":57,"w":6,"h":15.9,"r":-41.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":59,"y":55.8,"w":6,"h":14,"r":34.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":76.8,"y":83,"w":7,"h":16.1,"r":5.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":72,"y":86.5,"w":7,"h":25.5,"r":-11.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  collapse:{eyes:{"x":44.5,"y":56,"w":10,"h":5,"r":10},leftArm:{"x":48.5,"y":59,"w":4.5,"h":12,"r":175.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":26.5,"y":69.5,"w":6.5,"h":27,"r":2.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":47,"y":83,"w":11,"h":19,"r":-71.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":28,"y":85,"w":10,"h":14.6,"r":74.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}}}
+};
+// 컷인 그림: [전투원][컷인 종류] = {x,y,zoom}. x · y는 그림 상자 대비 %, 없으면 CSS 기본 위치(0 · 0 · 1).
+export const CUTIN_ART={
+ lohen:{},
+ durin:{},
+ illuga:{},
+ jahoda:{},
+ kinich:{},
+ lyney:{},
+ cyno:{}
+};
+/* </layout-data> */
+
+export const LOSS_PARTS=Object.freeze(['eyes','leftArm','rightArm','leftLeg','rightLeg']);
+export const CUTIN_KINDS=Object.freeze({ultimate:'필살기',support:'지원','breakdown-1':'붕괴 1단계','breakdown-2':'붕괴 2단계','injury-eye':'결손 · 눈','injury-arm':'결손 · 팔','injury-leg':'결손 · 다리'});
+const CUTIN_DEFAULT=Object.freeze({x:0,y:0,zoom:1});
+/** 전투 그림 한 장의 발 위치 · 배율 · 세로 보정. 그 자세 값이 없으면 대기 자세 값을 쓴다. */
+export function spriteTune(id,pose='idle'){const t=SPRITE_TUNE[id];if(!t)return {foot:.5,scale:1,y:0};const p=t[pose]||t.idle;return {foot:t[pose]?.foot??t.idle?.foot??.5,scale:p.scale,y:p.y||0};}
+// v0.49 2판 §1-6: 팔다리는 패치로 덮지 않고 마스크로 비운다. 한 칸 = {x,y,w,h,r, joint, alpha, feather, band, gap, frags}.
+export const LOSS_LIMBS=Object.freeze(['leftArm','rightArm','leftLeg','rightLeg']);
+export const isLimb=part=>LOSS_LIMBS.includes(part);
+/** 팔다리 칸의 기본값: 절단면 위쪽 변(a) · 완전히 비움 · 바깥 세 변 흐림 2% · 띠 두께 10% · 간격 0 · 파편 0개 */
+export const LIMB_DEFAULT=Object.freeze({joint:'a',alpha:0,feather:2,band:10,gap:0,frags:0});
+/** 그 자세에 자기 좌표가 있는가 */
+export const lossOwn=(id,pose,part)=>!!LOSS_BOXES[id]?.[pose]?.[part];
+/** 임시값 자세: 팔다리 좌표가 아직 없어 idle 값을 빌려 쓰는 칸(§1-6 측정 범위). 편집 모드가 따로 모아 보여 준다. */
+export const lossTemp=(id,pose,part)=>isLimb(part)&&!lossOwn(id,pose,part)&&lossOwn(id,'idle',part);
+/** 결손 좌표. 눈은 그 자세 값만, 팔다리는 없으면 idle 값(임시). 팔다리는 기본값을 채워서 돌려준다. */
+export function lossBox(id,pose,part){const limb=isLimb(part),b=LOSS_BOXES[id]?.[pose]?.[part]||(limb?LOSS_BOXES[id]?.idle?.[part]:null);if(!b||!limb)return b||null;
+ const out={x:b.x,y:b.y,w:b.w,h:b.h,r:b.r||0};for(const k of Object.keys(LIMB_DEFAULT))out[k]=b[k]??LIMB_DEFAULT[k];if(b.maskImage)out.maskImage=b.maskImage;return out;}
+/** app.js의 컷인 종류(ultimate · support · breakdown · injury-eyes · injury-leftArm …)를 표의 열 이름으로. */
+export const cutinKind=(kind,stage)=>kind==='breakdown'?'breakdown-'+(stage===2?2:1):kind==='injury-eyes'?'injury-eye':kind.startsWith('injury-')?(/Arm$/.test(kind)?'injury-arm':'injury-leg'):kind;
+export const cutinTune=(id,kind)=>({...CUTIN_DEFAULT,...(CUTIN_ART[id]?.[kind]||{})});
+/** .cutin-art에 거는 CSS 변수. 기본값(0 · 0 · 1)이면 아무것도 걸지 않아 CSS 기본 위치 그대로다. */
+export function cutinVars(id,kind){const t=cutinTune(id,kind);return t.x||t.y||t.zoom!==1?`--cutin-x:${t.x};--cutin-y:${t.y};--cutin-zoom:${t.zoom}`:'';}
+
+// ── 등록부 ──────────────────────────────────────────────────────────────
+// 값마다: 고정 키 · 종류 · 단위 · 칸(자릿수 · 방향키 한 번의 크기) · 어디에 적용되는지. 종류는 나중에 fx · ui를 더할 수 있게 열어 둔다.
+export const TUNABLE_KINDS={point:'점',box:'상자',lossbox:'결손 상자',size:'크기',frame:'그림틀'};
+const F=(digits,step,extra={})=>({digits,step,...extra});
+function buildRegistry(){
+ const out=new Map(),add=d=>out.set(d.key,Object.freeze(d));
+ for(const [id,poses] of Object.entries(SPRITE_TUNE)){
+  add({key:`sprite.${id}.nudge`,group:'sprite',kind:'point',hero:id,part:'nudge',unit:'전투원 칸 너비 대비',fields:{'':F(3,.01)},applies:'.fighter의 --nudge',get:()=>SPRITE_NUDGE[id]||0,set:v=>{SPRITE_NUDGE[id]=v;}});
+  for(const pose of Object.keys(poses)){
+   const at=()=>SPRITE_TUNE[id][pose];
+   add({key:`sprite.${id}.${pose}.foot`,group:'sprite',kind:'point',hero:id,pose,part:'foot',unit:'그림 너비 대비 0~1',fields:{'':F(3,.001)},applies:'.fighter .sprite의 --foot-x',get:()=>at().foot,set:v=>{at().foot=v;}});
+   add({key:`sprite.${id}.${pose}.y`,group:'sprite',kind:'point',hero:id,pose,part:'y',unit:'게임 px (아래가 +)',fields:{'':F(1,1)},applies:'.fighter .sprite의 --sprite-y',get:()=>at().y||0,set:v=>{at().y=v;}});
+   add({key:`sprite.${id}.${pose}.scale`,group:'sprite',kind:'size',hero:id,pose,part:'scale',unit:'배 (446px 캔버스 = 1)',fields:{'':F(4,.01)},applies:'.fighter .sprite의 --sprite-scale',get:()=>at().scale,set:v=>{at().scale=v;}});
+  }
+ }
+ const BOX={x:F(1,1,{fixed:true}),y:F(1,1,{fixed:true}),w:F(1,1,{fixed:true,min:.5}),h:F(1,1,{fixed:true,min:.5}),r:F(1,1)};
+ // 눈: 패치 상자(자세마다 자기 값). 팔다리: 결손 상자(모든 자세 — 자기 값이 없으면 idle 값을 임시로 보여 주고, 고치면 그 자세 값이 된다).
+ for(const [id,poses] of Object.entries(SPRITE_TUNE))for(const pose of Object.keys(poses)){
+  if(LOSS_BOXES[id]?.[pose]?.eyes)add({key:`loss.${id}.${pose}.eyes`,group:'loss',kind:'box',hero:id,pose,part:'eyes',unit:'그려진 그림 대비 % · 회전은 도',fields:BOX,applies:'.loss-patch의 --x --y --w --h --r',
+   get:()=>{const b=LOSS_BOXES[id][pose].eyes;return {x:b.x,y:b.y,w:b.w,h:b.h,r:b.r||0};},set:v=>{LOSS_BOXES[id][pose].eyes={x:v.x,y:v.y,w:v.w,h:v.h,r:v.r||0};}});
+  for(const part of LOSS_LIMBS)if(LOSS_BOXES[id]?.idle?.[part])add({key:`loss.${id}.${pose}.${part}`,group:'loss',kind:'lossbox',hero:id,pose,part,unit:'그려진 그림 대비 % · 회전은 도 · alpha 0~0.5 · frags 개수',
+   fields:{...BOX,joint:{enum:['a','b']},alpha:F(2,.05,{min:0,max:.5}),feather:F(1,.5,{min:0,max:10}),band:F(1,1,{min:1,max:40}),gap:F(1,1,{min:0,max:40}),frags:F(0,1,{min:0,max:3})},
+   applies:'스프라이트 img의 mask-image(비우기) · .loss-band(절단면 띠) · .loss-frag(파편)',temp:()=>lossTemp(id,pose,part),
+   // unset: 그 자세의 자기 값을 지워 다시 idle 임시값을 쓰게 한다(편집 모드에서 임시값 자세를 원래대로 되돌릴 때).
+   unset:()=>{if(pose!=='idle'&&LOSS_BOXES[id][pose])delete LOSS_BOXES[id][pose][part];},
+   get:()=>lossBox(id,pose,part),set:v=>{const keep=lossBox(id,pose,part)?.maskImage;(LOSS_BOXES[id][pose]??={})[part]={x:v.x,y:v.y,w:v.w,h:v.h,r:v.r||0,joint:v.joint,alpha:v.alpha,feather:v.feather,band:v.band,gap:v.gap,frags:v.frags,...(keep?{maskImage:keep}:{})};}});
+ }
+ for(const id of Object.keys(SPRITE_TUNE))for(const kind of Object.keys(CUTIN_KINDS))
+  add({key:`cutin.${id}.${kind}`,group:'cutin',kind:'frame',hero:id,part:kind,unit:'그림 상자 대비 % · 확대는 배',fields:{x:F(1,1,{suffix:'%'}),y:F(1,1,{suffix:'%'}),zoom:F(2,.01,{fixed:true})},applies:'.cutin-art의 --cutin-x --cutin-y --cutin-zoom',
+   get:()=>cutinTune(id,kind),set:v=>{CUTIN_ART[id]??={};if(!v.x&&!v.y&&v.zoom===1)delete CUTIN_ART[id][kind];else CUTIN_ART[id][kind]={x:v.x,y:v.y,zoom:v.zoom};}});
+ return out;
+}
+export const TUNABLES=buildRegistry();
+export const tunable=key=>TUNABLES.get(key)||null;
+export const isSingle=d=>Object.prototype.hasOwnProperty.call(d.fields,'');
+const round=(v,f)=>f.enum?(f.enum.includes(v)?v:f.enum[0]):+Math.min(f.max??Infinity,Math.max(f.min??-Infinity,+v||0)).toFixed(f.digits);
+/** 등록부의 자릿수로 맞춘 값. 숫자 하나짜리는 숫자, 나머지는 칸 이름이 든 객체. */
+export function roundTunable(d,value){return isSingle(d)?round(value,d.fields['']):Object.fromEntries(Object.entries(d.fields).map(([k,f])=>[k,round(value?.[k],f)]));}
+/** 저장된 값 그대로(자릿수가 더 많아도) 돌려준다. */
+export function getTunable(key){const d=TUNABLES.get(key);return d?d.get():undefined;}
+export function setTunable(key,value){const d=TUNABLES.get(key);if(!d)return false;d.set(roundTunable(d,value));return true;}
+export const sameTunable=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+// ── 내보내기 · 받기 (편집 모드와 tools/apply-layout.mjs가 같이 쓴다) ──────────
+const show=(v,f)=>f.enum?String(v):(f.fixed?(+v).toFixed(f.digits):String(+(+v).toFixed(f.digits)));
+/** 한 줄 요약: 바뀐 칸만. 예) x 41.2→43.0  y 22.5→21.8  r 0→-4 */
+export function changeLine(d,from,to){if(isSingle(d)){const f=d.fields[''];return `${(+from).toFixed(f.digits)}→${(+to).toFixed(f.digits)}`;}
+ return Object.entries(d.fields).filter(([k])=>k in to&&k in from&&from[k]!==to[k]).map(([k,f])=>`${k} ${show(from[k],f)}→${show(to[k],f)}${f.suffix||''}`).join('  ');}
+/** 2판 §2-4: 칸이 여럿인 값은 바뀐 칸만 내보낸다. full=true(임시값 자세를 처음 고칠 때)는 to를 통째로. */
+export function changedFields(d,from,to,full=false){if(isSingle(d))return {from,to};const keys=Object.keys(d.fields).filter(k=>from?.[k]!==to[k]),pick=(v,ks)=>Object.fromEntries(ks.map(k=>[k,v[k]]));return {from:pick(from,full?Object.keys(d.fields):keys),to:pick(to,full?Object.keys(d.fields):keys)};}
+/** changes: [{scene,key,from,to,note}] → 사람이 읽는 줄 + 기계가 읽는 JSON */
+export function formatFeedback({version,date,resolution='1280×720',changes}){
+ const scenes=[...new Set(changes.map(c=>c.scene||''))],width=Math.max(0,...changes.map(c=>c.key.length)),lines=[`[잔불 배치 수정] 개발판 ${version} · ${date.replace('T',' ')} · 기준 해상도 ${resolution}`];
+ for(const s of scenes){lines.push('장면 '+(s||'(없음)'));for(const c of changes.filter(x=>(x.scene||'')===s)){const d=TUNABLES.get(c.key);lines.push(`- ${c.key.padEnd(width)}  ${d?changeLine(d,c.from,c.to):JSON.stringify(c.to)}${c.note?'  · '+c.note:''}`);}}
+ return lines.join('\n')+'\n```json\n'+JSON.stringify({version,date,changes})+'\n```\n';
+}
+/** 붙여 넣은 글(또는 json 파일 내용)에서 JSON을 꺼낸다. */
+export function parseFeedback(text){const s=String(text),block=s.match(/```json\s*([\s\S]*?)```/),raw=block?block[1]:s.slice(s.indexOf('{'),s.lastIndexOf('}')+1),data=JSON.parse(raw);if(!Array.isArray(data.changes))throw new Error('changes 목록이 없습니다.');return data;}
+/** 같은 키에 그대로 반영한다. 등록부에 없는 키는 반영하지 않고 돌려준다. base가 다르면(그 사이 값이 바뀜) 알려만 준다.
+ *  칸이 여럿인 값은 to에 든 칸만 지금 값 위에 덮는다(2판: 바뀐 칸만 온다). 모르는 칸 이름이나 형이 다른 값이 섞이면 그 키는 반영하지 않는다. */
+export function applyFeedback(data){const applied=[],unknown=[],moved=[];
+ const okField=(f,v)=>f&&(f.enum?f.enum.includes(v):typeof v==='number'&&Number.isFinite(v));
+ for(const c of data.changes){const d=TUNABLES.get(c.key);
+  if(!d||c.to==null){unknown.push(c.key);continue;}
+  if(isSingle(d)){if(typeof c.to!=='number'){unknown.push(c.key);continue;}const now=roundTunable(d,d.get());if(c.from!=null&&!sameTunable(roundTunable(d,c.from),now))moved.push({key:c.key,expected:c.from,found:now});d.set(roundTunable(d,c.to));applied.push(c.key);continue;}
+  const keys=typeof c.to==='object'?Object.keys(c.to):[];if(!keys.length||keys.some(k=>!okField(d.fields[k],c.to[k]))){unknown.push(c.key);continue;}
+  const now=roundTunable(d,d.get());if(c.from&&typeof c.from==='object'){const want=roundTunable(d,{...now,...c.from});if(Object.keys(c.from).some(k=>k in d.fields&&want[k]!==now[k]))moved.push({key:c.key,expected:c.from,found:Object.fromEntries(Object.keys(c.from).map(k=>[k,now[k]]))});}
+  d.set(roundTunable(d,{...now,...c.to}));applied.push(c.key);}
+ return {applied,unknown,moved};}
