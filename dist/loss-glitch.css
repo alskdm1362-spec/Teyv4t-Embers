@@ -1,0 +1,48 @@
+/* v0.49 §1 결손 글리치 — 상태 표지(붓 이펙트가 아님). 각진 사각형 그대로: 테두리 · 빛 번짐 · 블러 없음, pixelated 확대 없음. */
+.loss-glitch{position:absolute;z-index:2;pointer-events:none;scale:var(--sprite-scale,1);animation:breathe 2s ease-in-out infinite}
+.fighter.collapsed>.loss-glitch{scale:var(--collapse-scale,1);animation:unease 1.3s ease-in-out infinite}
+.fighter.retired>.loss-glitch{filter:grayscale(1) brightness(.45);animation:none}
+.fighter.melee-dashing>.loss-glitch{z-index:21}
+.loss-patch{--oy:calc(var(--side,145px)*var(--o,0)*-.26);--bar:max(1px,calc(var(--side,145px)*.011));position:absolute;left:calc(var(--x,50)*1%);top:calc(var(--y,50)*1%);width:calc(var(--w,10)*1%);height:calc(var(--h,4)*1%);translate:-50% -50%;rotate:calc(var(--r,0)*1deg);overflow:hidden;
+ /* 위 두 겹 = 전투원 고유색 줄(--accent), 셋째 = 연보라 줄, 맨 아래 = 8칸 줄무늬.
+    움직임은 애니메이션 하나(lossGlitch, 16칸 = 두 바퀴, 칸마다 딱 끊어서): 무늬는 한 칸에 4프레임, 고유색 줄은 두 칸마다 자리를 바꾸고,
+    0.4~0.7초 간격으로 위 세 줄만 한 프레임씩 1~2px 밀린다. 값이 바뀌는 순간을 무늬가 넘어가는 순간에 맞춰, 다시 칠하는 횟수를 무늬만 돌릴 때와 거의 같게 했다.
+    따로 도는 애니메이션 · 가상 요소 · 변수(@property) 애니메이션으로 떨림을 넣으면 패치 15개에서 프레임이 떨어졌다(docs/V049-GLITCH-EDIT.md §4). */
+ background:linear-gradient(var(--accent,#8fe1e3) 0 0) 12% 38%/52% var(--bar) no-repeat,linear-gradient(var(--accent,#8fe1e3) 0 0) 88% 82%/34% var(--bar) no-repeat,linear-gradient(#a99be0 0 0) 60% 55%/46% calc(var(--bar)*1.5) no-repeat,#0f153a url(assets/fx/loss-noise.webp) 0 var(--oy)/800% calc(var(--side,145px)*.26) repeat-y;
+ animation:lossGlitch calc(var(--t,1067ms)*2) steps(1,end) var(--d,0ms) infinite;transition:opacity 80ms linear}
+.loss-patch.off{opacity:0}
+@keyframes lossGlitch{0%{background-position-x:12%,88%,60%,0%;background-position-y:38%,82%,55%,var(--oy)}
+ 6.25%{background-position-x:12%,88%,60%,14.2857%}
+ 12.5%{background-position-x:12%,88%,60%,28.5714%;background-position-y:14%,60%,90%,var(--oy)}
+ 18.75%{background-position-x:calc(12% + 2px),calc(88% - 2px),60%,42.8571%}
+ 19.55%{background-position-x:12%,88%,60%,42.8571%}
+ 25%{background-position-x:12%,88%,60%,57.1428%;background-position-y:90%,30%,12%,var(--oy)}
+ 31.25%{background-position-x:12%,88%,60%,71.4285%}
+ 37.5%{background-position-x:12%,88%,60%,85.7142%;background-position-y:55%,8%,72%,var(--oy)}
+ 43.75%{background-position-x:12%,88%,calc(60% - 2px),99.9999%}
+ 44.55%{background-position-x:12%,88%,60%,99.9999%}
+ 50%{background-position-x:12%,88%,60%,0%;background-position-y:38%,82%,55%,var(--oy)}
+ 56.25%{background-position-x:12%,88%,60%,14.2857%}
+ 62.5%{background-position-x:calc(12% - 1px),calc(88% + 1px),60%,28.5714%;background-position-y:14%,60%,90%,var(--oy)}
+ 63.3%{background-position-x:12%,88%,60%,28.5714%}
+ 68.75%{background-position-x:12%,88%,60%,42.8571%}
+ 75%{background-position-x:12%,88%,60%,57.1428%;background-position-y:90%,30%,12%,var(--oy)}
+ 81.25%{background-position-x:12%,88%,60%,71.4285%}
+ 87.5%{background-position-x:12%,88%,calc(60% + 1px),85.7142%;background-position-y:55%,8%,72%,var(--oy)}
+ 88.3%{background-position-x:12%,88%,60%,85.7142%}
+ 93.75%{background-position-x:12%,88%,60%,99.9999%}
+ 100%{background-position-x:12%,88%,60%,0%}}
+/* 움직임 줄이기 · 빠른 연출: 무늬를 한 칸에 멈춘 고정 패치로 */
+.loss-glitch.still,.loss-glitch.still .loss-patch{animation:none}
+@media (prefers-reduced-motion:reduce){.loss-glitch,.loss-patch{animation:none!important}}
+/* §1-6 결손 컷인 제목: 같은 글자를 두 겹 겹쳐 가로 띠만 잘라 밀고 청록 · 자홍으로 어긋낸다. 평소엔 멀쩡하고 .burst일 때만 0.15초쯤. */
+.glitch-title{position:relative}
+.glitch-title::before,.glitch-title::after{content:attr(data-text);position:absolute;inset:0;opacity:0;pointer-events:none}
+.glitch-title.burst::before{opacity:1;color:#4fd8dc;animation:titleCutA 150ms steps(1,end) both}
+.glitch-title.burst::after{opacity:1;color:#e054b8;animation:titleCutB 150ms steps(1,end) both}
+.glitch-title.burst{animation:titleStrike 150ms steps(1,end) both}
+@keyframes titleCutA{0%{clip-path:polygon(0 12%,100% 12%,100% 27%,0 27%,0 58%,100% 58%,100% 66%,0 66%);transform:translateX(-4px)}45%{clip-path:polygon(0 34%,100% 34%,100% 46%,0 46%,0 78%,100% 78%,100% 90%,0 90%);transform:translateX(3px)}80%{clip-path:polygon(0 6%,100% 6%,100% 14%,0 14%,0 50%,100% 50%,100% 61%,0 61%);transform:translateX(-2px)}}
+@keyframes titleCutB{0%{clip-path:polygon(0 40%,100% 40%,100% 52%,0 52%,0 82%,100% 82%,100% 92%,0 92%);transform:translateX(4px)}45%{clip-path:polygon(0 8%,100% 8%,100% 20%,0 20%,0 62%,100% 62%,100% 72%,0 72%);transform:translateX(-3px)}80%{clip-path:polygon(0 28%,100% 28%,100% 38%,0 38%,0 70%,100% 70%,100% 80%,0 80%);transform:translateX(2px)}}
+/* 색 줄이 취소선처럼 지나간다 */
+@keyframes titleStrike{0%{background:linear-gradient(#4fd8dc 0 0) 0 47%/100% 3px no-repeat}45%{background:linear-gradient(#e054b8 0 0) 0 63%/72% 3px no-repeat}80%{background:linear-gradient(#e6d24a 0 0) 100% 33%/55% 2px no-repeat}100%{background:none}}
+@media (prefers-reduced-motion:reduce){.glitch-title.burst,.glitch-title.burst::before,.glitch-title.burst::after{animation:none!important;opacity:0}}

@@ -2,6 +2,7 @@ import {sortSceneDepth} from './scene-interactions.js';
 import {HEROES,cardInfo,PART_NAMES,BODY_STAGES} from './engine.js';
 import {bodySilhouette} from './condition-ui.js';
 import {CAST_SPRITES,spriteFrame,castPose} from './cast-art.js';
+import {setLossPose,lossTwin} from './loss-glitch.js';
 import {isMeleeCard} from './cast-vfx.js';
 import {choreoFor,poseOr} from './choreo.js';
 // v0.41 포즈 그림 미리 풀어 두기: url → true(준비됨) | Promise
@@ -18,6 +19,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const center=(el,y=.5)=>{const r=el.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*y};};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// v0.49: 스프라이트에 거는 움직임은 결손 글리치 덮개(.loss-glitch)에도 똑같이 건다 — 덮개가 스프라이트를 그대로 따라 움직이게. 원본을 취소하면 짝도 취소된다.
+function twinAnimate(el,frames,timing){const a=el.animate(frames,timing),twin=lossTwin(el);if(twin?.childElementCount){const b=twin.animate(frames,timing);a.addEventListener('cancel',()=>b.cancel());}return a;}
 export class BattleMotion{
  constructor(options){Object.assign(this,options);this.vfx=new SuppliedVFX({short:()=>this.short(),glow:()=>this.glow?.()??.85});this.camera=new CameraFeedback({enabled:()=>!!this.shake?.()&&!this.short()});this.pending=new Set();this.rouletteSlots={};}
  effect(kind,anchor,options={}){const p=this.vfx.play(kind,anchor,options);this.pending.add(p);p.finally(()=>this.pending.delete(p));return p;}
@@ -30,10 +33,10 @@ export class BattleMotion{
   let want=null;const set=pose=>{if(!source.isConnected)return;const p=poseOr(P,pose);want=p;
    // v0.41: 포즈 그림이 아직 풀리지(decode) 않았으면 다 풀린 뒤에 바꾼다 — 바꾸는 순간 예전 그림이 새 배율로 한 프레임 보이던 문제(대기 그림이 커져 번쩍)
    if(p!=='idle'){const url=castPose(owner,p),ready=POSE_READY.get(url);if(ready!==true){(ready||warmOne(url)).then(()=>{if(want===p)set(p);});return;}}
-   if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.style.removeProperty('--sprite-y');source.classList.remove('posed');delete source.dataset.pose;return;}
-   source.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.style.setProperty('--sprite-y',f.y||0);source.classList.add('posed');source.dataset.pose=p;};
-  const go=(to,ms,easing)=>{const from=offset;offset=to;const a=source.animate([{translate:`${from[0]}px ${from[1]}px`},{translate:`${to[0]}px ${to[1]}px`}],{duration:this.ms(ms),easing,fill:'both'});moved?.cancel?.();moved=a;return a.finished.catch(()=>{});};
-  const move=kind=>{if(!kind||!source.isConnected)return;if(kind==='recoil'){const a=source.animate([{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:this.ms(240),easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});return a.finished.catch(()=>{});}
+   if(p==='idle'){source.src=old;source.style.scale='';source.style.removeProperty('--sprite-scale');source.style.removeProperty('--foot-x');source.style.removeProperty('--sprite-y');source.classList.remove('posed');delete source.dataset.pose;setLossPose(source.parentElement,null);return;}
+   source.src=castPose(owner,p);const f=spriteFrame(owner,p);source.style.scale=String(f.scale);source.style.setProperty('--sprite-scale',f.scale);source.style.setProperty('--foot-x',f.foot);source.style.setProperty('--sprite-y',f.y||0);source.classList.add('posed');source.dataset.pose=p;setLossPose(source.parentElement,p);};
+  const go=(to,ms,easing)=>{const from=offset;offset=to;const a=twinAnimate(source,[{translate:`${from[0]}px ${from[1]}px`},{translate:`${to[0]}px ${to[1]}px`}],{duration:this.ms(ms),easing,fill:'both'});moved?.cancel?.();moved=a;return a.finished.catch(()=>{});};
+  const move=kind=>{if(!kind||!source.isConnected)return;if(kind==='recoil'){const a=twinAnimate(source,[{translate:'0 0'},{translate:'-16px 0',offset:.3},{translate:'0 0'}],{duration:this.ms(240),easing:'cubic-bezier(.2,.8,.3,1)',composite:'add'});return a.finished.catch(()=>{});}
    if(kind==='lift')return go([-20,-14],220,'cubic-bezier(.2,.8,.3,1)');if(kind==='liftHigh')return go([-30,-26],320,'cubic-bezier(.2,.8,.3,1)');if(kind==='home')return go([0,0],200,'cubic-bezier(.4,0,.3,1)');if(kind==='homeSlow')return go([0,0],520,'ease-in-out');};
   set(start);
   const done=async()=>{const left=this.ms(420)-(performance.now()-t0);if(left>0)await wait(left);if(offset[0]||offset[1])await move('home');moved?.cancel?.();set('idle');};
@@ -41,7 +44,7 @@ export class BattleMotion{
  /** 맞았을 때 잠깐 막는 포즈 */
  flinch(hero){const el=$(`[data-ally="${hero}"]`),src=this.unit(el);if(!src||src.dataset.pose)return;const c=this.pose(hero,src,'guard');if(c)setTimeout(()=>void c(),this.ms(460));}
  ms(n){return this.short()?Math.min(65,n*.2):n;}
- async animate(el,frames,duration=300,options={}){if(!el?.isConnected)return;const {retain=false,...timing}=options,a=el.animate(frames,{duration:this.ms(duration),easing:'cubic-bezier(.2,.7,.25,1)',fill:'both',...timing});try{await a.finished;}catch{}if(!retain)a.cancel();return a;}
+ async animate(el,frames,duration=300,options={}){if(!el?.isConnected)return;const {retain=false,...timing}=options,a=twinAnimate(el,frames,{duration:this.ms(duration),easing:'cubic-bezier(.2,.7,.25,1)',fill:'both',...timing});try{await a.finished;}catch{}if(!retain)a.cancel();return a;}
  callout(text,enemy=false){const el=$('.battle-callout');if(!el)return;el.textContent=text;el.classList.add('visible');el.classList.toggle('enemy-call',enemy);}
  async float(el,text,kind=''){if(!el)return;const p=center(el,.42),n=document.createElement('span');n.className='floating-number '+kind;n.textContent=text;n.style.left=p.x+'px';n.style.top=p.y+'px';document.body.append(n);await this.animate(n,[{opacity:0,transform:'translate(-50%,-20%) scale(.7)'},{opacity:1,transform:'translate(-50%,-65%) scale(1.12)',offset:.22},{opacity:1,transform:'translate(-50%,-95%) scale(1)',offset:.6},{opacity:0,transform:'translate(-50%,-160%) scale(.95)'}],650);n.remove();}
  cloneCard(el){const r=el.getBoundingClientRect(),sc=parseFloat($('#game').style.getPropertyValue('--scale'))||1,n=el.cloneNode(true);n.removeAttribute('data-card');n.removeAttribute('aria-label');n.setAttribute('aria-hidden','true');n.classList.remove('inspected','unaffordable');n.classList.add('motion-card');Object.assign(n.style,{position:'fixed',left:(r.left+r.width/2-el.offsetWidth*sc/2)+'px',top:(r.top+r.height/2-el.offsetHeight*sc/2)+'px',width:el.offsetWidth*sc+'px',height:el.offsetHeight*sc+'px',transform:'none',zIndex:'65',margin:'0',pointerEvents:'none'});document.body.append(n);return n;}
