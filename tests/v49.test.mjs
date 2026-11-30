@@ -125,7 +125,7 @@ test('v0.49 §1-4 무늬와 규칙: one eight-cell stripe sheet, hard-edged rect
 
 test('v0.49 §2 배치 편집 모드: only behind ?qa=1&edit=1, registry-only, and the copied text applies back to the same keys',()=>{
  const app=src('app.js');assert.match(app,/EDIT_MODE=QA_MODE&&new URLSearchParams\(location\.search\)\.get\('edit'\)==='1'/);assert.match(app,/if\(EDIT_MODE\)import\('\.\/layout-edit\.js'\)/);assert.doesNotMatch(app,/from '\.\/layout-edit\.js'/,'일반 플레이에서는 불러오지 않는다');
- for(const f of ['index.html','menu-ui.js','qa.html'])assert.doesNotMatch(src(f),/layout-edit|edit=1/,f+': 플레이어 메뉴에 나오지 않는다');
+ for(const f of ['index.html','menu-ui.js'])assert.doesNotMatch(src(f),/layout-edit|edit=1/,f+': 플레이어 메뉴에 나오지 않는다');
  const edit=src('layout-edit.js');for(const k of ["STORE='teyvat-embers-qa-layout-edit'","FIRST=['eyesLoss','eyesSerious','injury','collapse','battle']",'data-le-force=','data-le="flip"','data-le="nomask"','data-le-drag="gap"','임시값 자세','절단면 뒤집기',"e.key==='m'",'changedFields(tunable(key),orig.get(key),c.to,origTemp.has(key))','type="range"','data-le="pose"','data-le="cutin-open"','data-le="note"','data-le="copy"','data-le="file"','data-le="clear"','layout-feedback-','confirm(',"e.key==='r'","e.key==='b'","e.key.toLowerCase()==='z'",'e.shiftKey?10','gameScale()'])assert.ok(edit.includes(k),k);
  assert.doesNotMatch(edit,/saveStore|packSave|localStorage\.setItem\((?!STORE)/,'저장 파일(진행 상태)은 건드리지 않는다');assert.doesNotMatch(edit,/import \{[^}]*\b(act|serialize|hydrate)\b[^}]*\} from '\.\/engine\.js'/,'게임 규칙을 실행하지 않는다');
  // 내보내기 글 형식 → 받기 → 같은 키에 그대로
@@ -162,11 +162,27 @@ test('v0.49 왼쪽 메뉴 · 가이드 · 판 번호: the domain-style side menu
  assert.match(item,/^<button type="button" class="side-nav-item current active" data-action="czn-tab" data-tab="cards" aria-pressed="true"><span class="sn-icon"><svg/);assert.match(item,/<span class="sn-text"><strong>카드<\/strong><small>4장<\/small><\/span><\/button>$/);
  assert.doesNotMatch(sideNavItem({action:'x',name:'이름'}),/sn-icon|<small>/);
  const app=src('app.js');assert.match(app,/<nav class="file-tabs side-nav" aria-label="상세 정보 메뉴">/);assert.match(app,/<nav class="side-nav codex-nav" aria-label="도감 메뉴"><h2>도감<\/h2>/);for(const tab of ['allies','enemies','records'])assert.ok(app.includes(`['${tab}',`),tab);
- const prefs=settingsMarkup({volume:.5,music:.8,sfx:1,glow:.85},'audio',{seed:'EMBR-TEST'});assert.match(prefs,/<nav class="preferences-nav side-nav" aria-label="환경설정 분류"><h2>환경설정<\/h2>/);assert.equal((prefs.match(/class="side-nav-item/g)||[]).length,3);assert.match(prefs,/data-action="settings-tab" data-section="audio" aria-pressed="true"/);assert.match(prefs,/<small>EMBR-TEST<\/small>/);assert.match(prefs,/data-action="hub-menu" class="preferences-back"/);
+ const prefs=settingsMarkup({volume:.5,music:.8,sfx:1,glow:.85},'audio',{seed:'EMBR-TEST'});assert.match(prefs,/<nav class="preferences-nav side-nav" aria-label="환경설정 분류"><h2>환경설정<\/h2>/);assert.equal((prefs.match(/class="side-nav-item/g)||[]).length,3);assert.match(prefs,/data-action="settings-tab" data-section="audio" aria-pressed="true"/);assert.doesNotMatch(prefs,/<small>EMBR-TEST<\/small>/,'후속: 보조 설명 줄 없음');assert.match(prefs,/data-action="hub-menu" class="preferences-back"/);
  const css=src('feedback-v28.css'),added=css.slice(css.indexOf('/* ===== v0.49 ====='));assert.ok(added.length>500);assert.match(added,/\.side-nav \.side-nav-item\.current\{/);assert.doesNotMatch(added,/backdrop-filter/);assert.doesNotMatch(added.replace(/var\(--v[wh],1v[wh]\)/g,''),/[\d.]v[wh]\b/,'new CSS uses --vw / --vh');
  // 가이드: 「상흔 게이지와 부상」에 한 줄, 결손 장면으로 다시 찍은 스크린샷. 편집 모드는 가이드에 없다.
  const scar=GUIDE.flatMap(c=>c.items).find(i=>i.id==='scar');assert.match(scar.pages.at(-1).text,/\*\*결손\*\*된 부위는 전투 화면에서 지워진 기록처럼 끊겨 보입니다\./);assert.ok(scar.pages.at(-1).marks.length);for(const shot of GUIDE_SHOTS.scar)assert.ok(exists(`assets/guide/${shot}.webp`),shot);
  assert.doesNotMatch(JSON.stringify(GUIDE),/배치 편집|edit=1/);assert.match(fs.readFileSync(new URL('../tools/guide-shots.py',import.meta.url),'utf8'),/\('scar-3', "F\.qaFixture\('eyesLoss'\)"/);
  // §5: 결정 대기 항목은 손대지 않았다
  const engine=src('engine.js');assert.match(engine,/maxTier:3/);assert.match(src('growth.js'),/IDLE_RULES/);
+});
+
+test('v0.49 후속(12-01): QA 화면의 「배치 편집」 탭, 보조 설명 없는 왼쪽 메뉴, 상자 없는 닫기 · 뒤로가기',()=>{
+ // 배치 편집 모드는 QA 화면의 탭으로 들어간다(주소를 직접 칠 필요 없음). 탭을 열 때 처음 불러온다.
+ const qa=src('qa.html'),qajs=src('qa.js');assert.match(qa,/<button type="button" role="tab" data-tab="layout" aria-selected="false">배치 편집<\/button>/);assert.match(qa,/<section class="pane pane-layout" data-pane="layout" hidden>/);assert.match(qa,/<iframe id="layout-frame" title="배치 편집 모드" allow="clipboard-write"><\/iframe>/,'src는 탭을 열 때 넣는다');assert.match(qa,/href="\.\/\?qa=1&amp;edit=1" target="_blank"/);
+ assert.match(qajs,/LAYOUT_SRC='\.\/\?qa=1&edit=1'/);assert.match(qajs,/if\(tab==='layout'&&!layout\.getAttribute\('src'\)\)layout\.src=LAYOUT_SRC;/);assert.match(qajs,/else if\(h==='edit'\)show\('layout'\);/);assert.match(qajs,/tab==='layout'\?'#edit'/);
+ assert.match(src('qa.css'),/\.pane-layout #layout-frame\{/);assert.doesNotMatch(src('index.html'),/edit=1/);
+ // 상세 정보 · 도감 · 환경설정의 왼쪽 메뉴: 이름만(작은 보조 설명 줄 없음). 비경 창은 그대로.
+ const app=src('app.js');assert.match(app,/sideNavItem\(\{action:'czn-tab',attrs:`data-tab="\$\{k\}"`,name,icon:ic,current:cznTab===k\}\)/);assert.match(app,/sideNavItem\(\{action:'codex-tab',attrs:`data-tab="\$\{k\}"`,name,icon:ic,current:tab===k\}\)/);
+ const prefs=settingsMarkup({volume:.5,music:.8,sfx:1,glow:.85},'visual',{seed:'EMBR-TEST'}),nav=prefs.slice(prefs.indexOf('<nav'),prefs.indexOf('</nav>'));assert.equal((nav.match(/class="side-nav-item/g)||[]).length,3);assert.doesNotMatch(nav,/<small>/);
+ // 닫기(×): 상자 없이, 내용에서 더 떨어진 모서리 쪽으로. 상세 정보의 뒤로가기: 제목 왼쪽의 상자 없는 세모.
+ const css=src('feedback-v28.css'),added=css.slice(css.indexOf('/* ===== v0.49 후속 (나모 님 12-01)'));assert.ok(added.length>400);
+ assert.match(added,/#overlay \.modal\.modern-surface \.surface-close,\.media-viewer>\.surface-close\{border:0!important;background:none!important;clip-path:none!important;/);
+ assert.match(added,/>\.surface-header \.surface-close\{translate:calc\(2\.6 \* var\(--vw\)\) calc\(-1\.4 \* var\(--vh\)\)\}/);
+ assert.match(added,/\.personnel-file \.file-back\{left:9\.4%!important;[^}]*border:0!important;background:none!important;clip-path:none!important;/);
+ assert.doesNotMatch(added,/backdrop-filter/);assert.doesNotMatch(added.replace(/var\(--v[wh]\)/g,''),/[\d.]v[wh]\b/);
 });

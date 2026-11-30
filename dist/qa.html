@@ -7,12 +7,13 @@
 <link rel="stylesheet" href="qa.css">
 </head>
 <body>
-<!-- v0.39 QA 화면 리디자인: 위쪽 탭(게임 · 이펙트 시험장 · 피드백), 왼쪽 조작판(편성 → 장면 → 상태 → 연출), 오른쪽 큰 미리보기 -->
+<!-- v0.39 QA 화면 리디자인: 위쪽 탭(게임 · 이펙트 시험장 · 배치 편집 · 피드백), 왼쪽 조작판(편성 → 장면 → 상태 → 연출), 오른쪽 큰 미리보기 -->
 <header class="qa-top">
  <div class="brand"><small>TEYVAT DEFENSE · EMBERS</small><b>테스트 &amp; 피드백</b></div>
  <nav class="qa-tabs" role="tablist" aria-label="화면">
   <button type="button" role="tab" data-tab="game" aria-selected="true" class="on">게임</button>
   <button type="button" role="tab" data-tab="lab" aria-selected="false">이펙트 시험장</button>
+  <button type="button" role="tab" data-tab="layout" aria-selected="false">배치 편집</button>
   <button type="button" role="tab" data-tab="feedback" aria-selected="false">피드백 <span id="feedback-count" class="count">0</span></button>
  </nav>
  <div class="top-right"><span class="isolation">테스트 전용 저장 · 본편과 분리</span><a href="./" target="_blank" rel="noopener">본편 열기 ↗</a></div>
@@ -84,6 +85,16 @@
  <!-- ===== 이펙트 시험장 ===== -->
  <section class="pane pane-lab" data-pane="lab" hidden>
   <iframe id="vfx-lab" title="이펙트 시험장"></iframe>
+ </section>
+
+ <!-- ===== 배치 편집 (v0.49 후속): 게임을 ?qa=1&edit=1 로 연 화면. 탭을 처음 누를 때 불러온다. ===== -->
+ <section class="pane pane-layout" data-pane="layout" hidden>
+  <div class="layout-bar">
+   <span>스프라이트 · 결손 표현 · 컷인 그림을 끌어 맞추고, 오른쪽 패널의 「복사」나 「파일로 저장」으로 공방에 보냅니다. 테스트 전용 저장만 쓰며 본편 저장은 그대로입니다.</span>
+   <button type="button" id="layout-reload">다시 불러오기</button>
+   <a id="layout-open" href="./?qa=1&amp;edit=1" target="_blank" rel="noopener">새 창으로 크게 열기 ↗</a>
+  </div>
+  <iframe id="layout-frame" title="배치 편집 모드" allow="clipboard-write"></iframe>
  </section>
 
  <!-- ===== 피드백 ===== -->
