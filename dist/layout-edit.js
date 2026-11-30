@@ -82,7 +82,7 @@ export function startLayoutEdit(app){
    <div class="le-row"><button type="button" data-le="undo" ${undo.length?'':'disabled'} title="Ctrl+Z">되돌리기</button><button type="button" data-le="redo" ${redo.length?'':'disabled'} title="Ctrl+Shift+Z">다시 하기</button></div>
    <h4>바뀐 목록 <em>${list.length}</em></h4>
    <ul class="le-changes">${list.length?list.map(([key,c])=>`<li><button type="button" data-le-jump="${key}"><b>${key}</b><span>${esc(changeLine(tunable(key),orig.get(key),c.to))}</span>${c.note?`<i>· ${esc(c.note)}</i>`:''}</button></li>`).join(''):'<li class="le-empty">아직 고친 것이 없습니다.</li>'}</ul>
-   <div class="le-row"><button type="button" class="primary" data-le="copy" ${list.length?'':'disabled'}>복사</button><button type="button" class="primary" data-le="file" ${list.length?'':'disabled'}>파일로 저장</button></div>
+   <div class="le-row"><button type="button" class="le-primary" data-le="copy" ${list.length?'':'disabled'}>복사</button><button type="button" class="le-primary" data-le="file" ${list.length?'':'disabled'}>파일로 저장</button></div>
    <div class="le-row"><button type="button" data-le="clear" ${Object.keys(changes).length?'':'disabled'}>모두 지우기</button></div>
    <label class="le-check"><input type="checkbox" data-le="motion" ${ui.motion?'checked':''}> 움직임 켜기 (숨쉬기 · 글리치 애니메이션)</label>
    <p class="le-keys">방향키 1 · Shift 10 · Alt 0.1 &nbsp;|&nbsp; Ctrl+Z · Ctrl+Shift+Z &nbsp;|&nbsp; R 원래 값 · B 전후 비교</p>

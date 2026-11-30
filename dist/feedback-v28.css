@@ -1303,3 +1303,28 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 /* §2-0 배치값(dist/layout-tuning.js): 스프라이트 세로 보정과 컷인 그림 위치 · 확대. 값이 없으면 0 · 0 · 1이라 예전과 같다. */
 .in-battle .fighter .sprite{top:calc(var(--sprite-y,0)*1px)}
 .skill-scene .cutin-art{translate:calc(var(--cutin-x,0)*1%) calc(var(--cutin-y,0)*1%);scale:var(--cutin-zoom,1)}
+/* 왼쪽 메뉴 공용 모양 — 비경 창의 .domain-nav와 같은 생김새(세로줄 · 점 · 알약 강조 · 아이콘 + 이름 + 작은 설명). 상세 정보 · 도감 · 환경설정이 쓴다(presentation-ui.js의 sideNavItem). */
+.side-nav{display:flex;flex-direction:column;gap:.2em;padding-left:.9em;border-left:1px solid #ffffff1f;min-width:0}
+.side-nav>h2{margin:0 0 .6em -.2em;font-size:1.25em;letter-spacing:.08em;color:#f3ead8;font-weight:600}
+.side-nav .side-nav-item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.7em;align-items:center;justify-items:start;width:100%;min-height:0!important;padding:.55em .7em .55em .5em!important;border:0!important;background:none!important;color:#93a1b4!important;text-align:left;border-radius:999px 0 0 999px!important;clip-path:none!important;opacity:.75;cursor:pointer;letter-spacing:0!important;font-weight:400;box-shadow:none!important;overflow:visible;font-size:1em!important;flex:none}
+.side-nav .side-nav-item::before{content:'';position:absolute;left:-1.18em;top:50%;width:.5em;height:.5em;border-radius:50%;background:#55647a;transform:translateY(-50%)}
+.side-nav .side-nav-item::after{content:none!important}
+.side-nav-item .sn-icon{width:2.1em;height:2.1em;display:grid;place-items:center;color:inherit}.side-nav-item .sn-icon svg{width:1.5em;height:1.5em}
+.side-nav-item .sn-text{display:grid;min-width:0;max-width:100%}.side-nav-item .sn-text strong{font-size:1.02em;font-weight:600;white-space:nowrap}.side-nav-item .sn-text small{font-size:.7em;color:#6f7d90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;letter-spacing:0}
+.side-nav .side-nav-item:hover{opacity:1}
+.side-nav .side-nav-item.current{opacity:1;color:#f3ead8!important;background:linear-gradient(90deg,#f0b45a2e,transparent)!important}
+.side-nav .side-nav-item.current::before{background:#f0b45a;box-shadow:0 0 0 3px #f0b45a44}.side-nav .side-nav-item.current .sn-text small{color:#f0b45a}
+/* 상세 정보 */
+.personnel-file .file-tabs.side-nav{gap:.25em!important;width:9.9em!important;min-width:0;font-size:clamp(12px,calc(1.25 * var(--vw)),24px);overflow:visible}
+.personnel-file .file-tabs.side-nav button.side-nav-item{font-size:1em!important;padding:.5em .9em .5em .45em!important;border:0!important;border-radius:999px 0 0 999px!important;clip-path:none!important;background:none!important;letter-spacing:0!important;min-height:0!important}
+.personnel-file .file-tabs.side-nav button.side-nav-item.current{background:linear-gradient(90deg,#f0b45a2e,transparent)!important;color:#f3ead8!important}
+/* 도감 */
+.codex-ui{display:grid;grid-template-columns:minmax(9.5em,12.5em) minmax(0,1fr);gap:1.4em;min-height:calc(var(--vh,1vh)*68);align-items:start}
+.codex-body{min-width:0;min-height:0;display:flex;flex-direction:column}
+/* 환경설정 */
+.modern-surface .preferences-nav.side-nav{gap:.2em;border-right:0;padding:0 0 0 .9em;font-size:15px}
+.preferences-nav.side-nav>.side-nav-item .sn-icon,.preferences-nav.side-nav>.side-nav-item .sn-text{display:grid!important;opacity:1!important;font-size:1em!important;color:inherit!important}
+.preferences-nav.side-nav>.side-nav-item{justify-content:start!important}
+.modern-surface .preferences-nav.side-nav button.side-nav-item{font-size:1em!important;padding:.55em .7em .55em .5em!important;border:0!important}
+.modern-surface .preferences-nav.side-nav .preferences-back{margin-top:auto}
+@media (max-height:520px){.side-nav .side-nav-item{padding:.3em .5em!important}.side-nav-item .sn-icon{width:1.7em;height:1.7em}.side-nav-item .sn-icon svg{width:1.25em;height:1.25em}.side-nav>h2{margin-bottom:.3em;font-size:1.1em}.personnel-file .file-tabs.side-nav button.side-nav-item{padding:.26em .7em .26em .4em!important}.codex-ui{min-height:0;gap:.9em;grid-template-columns:minmax(8em,10em) minmax(0,1fr)}}
