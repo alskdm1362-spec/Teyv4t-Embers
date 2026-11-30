@@ -104,3 +104,9 @@ details.card[open]>summary{margin-bottom:8px}
  .pane-lab #vfx-lab{height:calc(100vh - 120px)}
 }
 @media(max-width:1000px){.pane-game .preview-section{order:-1}}
+/* 배치 편집 탭 (v0.49 후속): 게임을 편집 모드로 연 큰 화면 하나 */
+.pane-layout{display:grid;gap:8px}
+.layout-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+.layout-bar span{flex:1;min-width:260px}
+.layout-bar a{color:inherit;white-space:nowrap}
+.pane-layout #layout-frame{width:100%;height:calc(100vh - 132px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:#05040a;display:block}

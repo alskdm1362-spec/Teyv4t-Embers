@@ -61,10 +61,11 @@ $('#import-feedback').onchange=async e=>{const file=e.target.files[0];if(!file)r
 
 $('#stop-preview').onclick=()=>send('stopPreview');
 
-// ---------- 탭: 게임 / 이펙트 시험장 / 피드백. 주소 #lab, #lab/그룹/이름(예: #lab/사이노/심판), #feedback ----------
-const lab=$('#vfx-lab'),tabs=[...document.querySelectorAll('.qa-tabs button')];
+// ---------- 탭: 게임 / 이펙트 시험장 / 배치 편집 / 피드백. 주소 #lab, #lab/그룹/이름(예: #lab/사이노/심판), #edit, #feedback ----------
+const lab=$('#vfx-lab'),layout=$('#layout-frame'),LAYOUT_SRC='./?qa=1&edit=1',tabs=[...document.querySelectorAll('.qa-tabs button')];
 function show(tab,target=''){const isLab=tab==='lab';tabs.forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',String(b.dataset.tab===tab));});document.querySelectorAll('[data-pane]').forEach(p=>{p.hidden=p.dataset.pane!==tab;});
  if(isLab){const src='vfx-lab.html'+(target?'#'+encodeURIComponent(target).replace(/%2F/g,'/'):'');if(!lab.getAttribute('src')||target)lab.src=src;}
- const want=tab==='lab'?'#lab'+(target?'/'+target:''):tab==='feedback'?'#feedback':'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
-tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));$('#open-lab').onclick=()=>show('lab');
-const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='lab'||h.startsWith('lab/'))show('lab',h.slice(4));else if(h==='feedback')show('feedback');};fromHash();addEventListener('hashchange',fromHash);
+ if(tab==='layout'&&!layout.getAttribute('src'))layout.src=LAYOUT_SRC; // 배치 편집 모드(dist/layout-edit.js)는 이 탭을 열 때 처음 불러온다
+ const want=tab==='lab'?'#lab'+(target?'/'+target:''):tab==='feedback'?'#feedback':tab==='layout'?'#edit':'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));$('#open-lab').onclick=()=>show('lab');$('#layout-reload').onclick=()=>{layout.src=LAYOUT_SRC;};
+const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='lab'||h.startsWith('lab/'))show('lab',h.slice(4));else if(h==='feedback')show('feedback');else if(h==='edit')show('layout');};fromHash();addEventListener('hashchange',fromHash);
