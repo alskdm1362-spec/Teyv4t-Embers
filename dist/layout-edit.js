@@ -6,10 +6,11 @@ import {HEROES,PART_NAMES} from './engine.js';
 import {QA_SCENARIOS,qaFixture} from './qa-fixtures.js';
 import {SPRITE_TUNE,LOSS_PARTS,CUTIN_KINDS,TUNABLES,tunable,isSingle,isLimb,roundTunable,getTunable,setTunable,sameTunable,changeLine,changedFields,formatFeedback,cutinTune} from './layout-tuning.js';
 import {setLossPose,syncLossGlitch} from './loss-glitch.js';
+import {createShowEditor} from './show-edit.js';
 
 const STORE='teyvat-embers-qa-layout-edit',FIRST=['eyesLoss','eyesSerious','injury','collapse','battle'];
 const POSE_NAMES={idle:'대기',attack1:'공격 1',attack2:'공격 2',buff:'보조',draw:'드로우',guard:'방어',collapse:'붕괴'};
-const MODES={sprite:'스프라이트',loss:'결손 표현',cutin:'컷인 그림'};
+const MODES={sprite:'스프라이트',loss:'결손 표현',cutin:'컷인 그림',show:'연출'}; // v0.50: 「연출」 = 필살기 카메라 · 이펙트 위치(show-edit.js)
 // 2판 §2-2 팔다리 결손 전용 칸: 슬라이더 + 숫자
 const LIMB_FIELDS={alpha:'투명도',feather:'가장자리 흐림',band:'띠 두께',gap:'간격',frags:'파편 개수'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,6 +38,10 @@ export function startLayoutEdit(app){
  /** 값 하나를 바꾼다. push=false면 되돌리기 기록을 남기지 않는다(끌기 도중). */
  function put(key,value,push=true){const d=tunable(key);if(!d||ui.before)return;const from=current(key),to=roundTunable(d,value);if(sameTunable(from,to))return;setTunable(key,to);if(push){undo.push({key,from,to});redo=[];}record(key);}
  const realChanges=()=>Object.entries(changes).filter(([,c])=>!c.same);
+ /** 끌기처럼 put(…,false)로 여러 번 바꾼 뒤 한 번에 되돌리기 기록을 남긴다. */
+ function commit(key,from,to){if(sameTunable(from,to))return;undo.push({key,from,to});redo=[];record(key);}
+ // v0.50 §3 연출 타임라인
+ const show=createShowEditor({app,ui,put,current,orig,commit,toast:(...a)=>toast(...a),redraw:()=>redraw(),panel:()=>panel(),syncFields:()=>{for(const input of root.querySelectorAll('[data-sh="key"],[data-sh="fx-d"]'))if(document.activeElement!==input){const f=input.dataset.f;if(input.dataset.sh==='fx-d')input.value=current(`fx.${show.st.fxKey}.${f}`);else{const k=current(`camera.${ui.hero}.ult`)?.keys?.[show.st.sel];if(k&&input.type!=='checkbox'&&k[f]!=null)input.value=f==='zoom'?(+k[f]).toFixed(2):k[f];}}}});
 
  // ── 화면 표시 전용 값 (app.js의 heroFighter가 읽는다) ─────────────────────
  function pushView(){app.setView({pose:ui.pose,forced:ui.forced,freeze:!ui.motion});document.body.classList.toggle('le-freeze',!ui.motion);document.body.classList.toggle('le-nomask',!!ui.noMask);}
@@ -48,16 +53,17 @@ export function startLayoutEdit(app){
  const poseOf=id=>ui.pose[id]||(app.getState().heroes[id]?.breakdown?'collapse':'idle');
  const heroPoses=id=>Object.keys(SPRITE_TUNE[id]||{});
  function selectedKeys(){const id=ui.hero;if(!id)return [];
+  if(ui.mode==='show')return show.selectedKeys();
   if(ui.mode==='sprite'){const p=poseOf(id);return [`sprite.${id}.${p}.foot`,`sprite.${id}.${p}.y`,`sprite.${id}.${p}.scale`,`sprite.${id}.nudge`];}
   if(ui.mode==='loss'){const key=`loss.${id}.${poseOf(id)}.${ui.part}`;return tunable(key)?[key]:[];}
   return [`cutin.${id}.${ui.cutinKind}`];}
 
  // ── 장면 · 그리기 ───────────────────────────────────────────────────
- function loadScene(key){ui.scene=key;ui.cutinOpen=false;try{app.loadState(qaFixture(key));}catch(error){toast('장면을 열지 못했습니다: '+error.message);}
+ function loadScene(key){if(show.st.playing)return toast('연출 재생이 끝난 뒤 장면을 바꾸세요.');ui.scene=key;ui.cutinOpen=false;try{app.loadState(qaFixture(key));}catch(error){toast('장면을 열지 못했습니다: '+error.message);}
   const p=party();if(!p.includes(ui.hero))ui.hero=p[0]||ui.hero||Object.keys(SPRITE_TUNE)[0];
   pushView();redraw();persist();}
  /** 값이 바뀐 뒤: 전투 화면을 다시 그리고(컷인이 떠 있으면 컷인 그림만), 패널 · 손잡이를 고친다. */
- function redraw(){app.render();applyCutin();syncLossGlitch();panel();requestAnimationFrame(handles);}
+ function redraw(){if(!show.st.playing){app.render();applyCutin();syncLossGlitch();}panel();requestAnimationFrame(handles);if(ui.mode==='show')requestAnimationFrame(()=>show.refresh());}
  function applyCutin(){const img=$('.cutin-shade .cutin-art');if(!img||!ui.cutinOpen)return;const t=cutinTune(ui.hero,ui.cutinKind);img.style.setProperty('--cutin-x',t.x);img.style.setProperty('--cutin-y',t.y);img.style.setProperty('--cutin-zoom',t.zoom);}
  function openCutin(){app.closeCutins();const kind=ui.cutinKind,id=ui.hero;if(!id)return;const appKind=kind.startsWith('breakdown')?'breakdown':kind==='injury-eye'?'injury-eyes':kind==='injury-arm'?'injury-rightArm':kind==='injury-leg'?'injury-rightLeg':kind;
   ui.cutinOpen=true;void app.openCutin(id,appKind,kind==='breakdown-2'?2:1);const shade=$('.cutin-shade');if(shade){shade.onclick=null;shade.classList.add('le-held');}requestAnimationFrame(()=>{applyCutin();handles();});panel();}
@@ -82,9 +88,9 @@ export function startLayoutEdit(app){
  /** 임시값 자세를 (전투원 · 자세)로 묶는다 → [첫 키, 표시 이름, 부위 수] */
  function tempGroups(keys){const groups=new Map();for(const key of keys){const d=tunable(key),g=d.hero+'.'+d.pose;if(!groups.has(g))groups.set(g,[key,`${HEROES[d.hero].name} · ${POSE_NAMES[d.pose]||d.pose}`,0]);groups.get(g)[2]++;}return [...groups.values()];}
  function panel(){
-  const scenes=[...FIRST,...Object.keys(QA_SCENARIOS).filter(k=>!FIRST.includes(k))],p=party(),heroes=ui.mode==='cutin'?Object.keys(SPRITE_TUNE):p,id=ui.hero,keys=selectedKeys(),list=realChanges(),noteKey=keys.find(k=>changes[k])||keys[0],temps=tempKeys();
+  const scenes=[...FIRST,...Object.keys(QA_SCENARIOS).filter(k=>!FIRST.includes(k))],p=party(),heroes=ui.mode==='cutin'||ui.mode==='show'?Object.keys(SPRITE_TUNE):p,id=ui.hero,keys=selectedKeys(),list=realChanges(),noteKey=keys.find(k=>changes[k])||keys[0],temps=tempKeys();
   const poseSelect=id?`<label class="le-line"><span>자세 고정</span><select data-le="pose">${heroPoses(id).map(k=>`<option value="${k}" ${poseOf(id)===k?'selected':''}>${POSE_NAMES[k]||k} (${k})</option>`).join('')}</select></label>`:'';
-  const body=!heroes.length?'<p class="le-empty">이 장면에는 전투원이 없습니다. 전투 장면을 고르거나 「컷인 그림」으로 바꾸세요.</p>':ui.mode==='sprite'?`${poseSelect}<p class="le-hint">발 기준점 ✛ 을 끌면 좌우(발 x) · 위아래(y)가, 모서리 ◆ 를 끌면 크기가 바뀝니다.</p>${keys.map(fieldRow).join('')}`
+  const body=ui.mode==='show'?show.panelHTML():!heroes.length?'<p class="le-empty">이 장면에는 전투원이 없습니다. 전투 장면을 고르거나 「컷인 그림」으로 바꾸세요.</p>':ui.mode==='sprite'?`${poseSelect}<p class="le-hint">발 기준점 ✛ 을 끌면 좌우(발 x) · 위아래(y)가, 모서리 ◆ 를 끌면 크기가 바뀝니다.</p>${keys.map(fieldRow).join('')}`
    :ui.mode==='loss'?`${poseSelect}<div class="le-force"><span>결손 강제 켜기 <small>(부위별 · 화면 표시만)</small></span><div>${LOSS_PARTS.map(part=>`<label title="${PART_NAMES[part]} 결손을 화면에만 켠다"><input type="checkbox" data-le-force="${part}" ${ui.forced[id]?.includes(part)?'checked':''}>${PART_NAMES[part]}</label>`).join('')}</div></div>
     <div class="le-parts">${LOSS_PARTS.map(part=>`<button type="button" data-le-part="${part}" class="${ui.part===part?'on':''}${tunable(`loss.${id}.${poseOf(id)}.${part}`)?.temp?.()?' temp':''}" ${tunable(`loss.${id}.${poseOf(id)}.${part}`)?'':'disabled title="이 자세에는 좌표가 없습니다"'}>${PART_NAMES[part]}</button>`).join('')}</div>
     ${keys.length?`<p class="le-hint">${isLimb(ui.part)?'점선 = 비우는 영역, 굵은 변 = 절단면. 본체를 끌어 옮기고, 네 모서리로 크기, ○ 로 회전, 절단면의 ◆ 를 팔다리 쪽으로 끌면 간격이 바뀝니다. M = 마스크 잠깐 숨기기.':'본체를 끌어 옮기고, 네 모서리로 크기, 위쪽 ○ 로 회전합니다.'}</p>${keys.map(fieldRow).join('')}`:'<p class="le-empty">이 자세에는 이 부위의 좌표가 없습니다.</p>'}
@@ -119,6 +125,7 @@ export function startLayoutEdit(app){
  const box=(cls,r,extra='')=>`<div class="${cls}" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;${extra}"></div>`;
  function handles(){
   overlay.className=ui.before?'before':'';
+  if(ui.mode==='show'){overlay.innerHTML='';show.draw();return;}show.leave();
   let html='';const id=ui.hero;
   if(ui.mode!=='cutin'&&hasFighters()){
    for(const h of party()){const g=spriteGeo(h);if(g&&h!==id)html+=`<button type="button" class="le-pick" data-le-hero="${h}" style="left:${g.r.left}px;top:${g.r.top}px;width:${g.r.width}px;height:${g.r.height}px" aria-label="${HEROES[h].name} 고르기"></button>`;}
@@ -165,6 +172,7 @@ export function startLayoutEdit(app){
  overlay.addEventListener('click',e=>{const pick=e.target.closest('[data-le-hero]');if(pick){ui.hero=pick.dataset.leHero;panel();handles();}});
  /** 끌기 도중: 전체를 다시 그리지 않고 고른 대상만 바로 고친다. */
  function live(){const id=ui.hero;
+  if(ui.mode==='show'){show.refresh();return;}
   if(ui.mode==='sprite'){const g=spriteGeo(id);if(g){const t=SPRITE_TUNE[id][g.p],st=g.s.style;st.scale=String(t.scale);st.setProperty('--sprite-scale',t.scale);st.setProperty('--collapse-scale',t.scale);st.setProperty('--foot-x',t.foot);st.setProperty('--sprite-y',t.y||0);g.f.style.setProperty('--nudge',current(`sprite.${id}.nudge`));setLossPose(g.f,g.p==='idle'?null:g.p);}}
   else if(ui.mode==='loss'){const f=fighterOf(id);if(f)setLossPose(f,poseOf(id)==='idle'?null:poseOf(id));}
   else applyCutin();
@@ -193,7 +201,8 @@ export function startLayoutEdit(app){
  function toggleMask(){ui.noMask=!ui.noMask;pushView();panel();toast(ui.noMask?'마스크를 숨겼습니다 (M을 다시 누르면 돌아옵니다)':'마스크 다시 켬');}
  function toggleBefore(){ui.before=!ui.before;for(const [key,c] of realChanges()){if(ui.before)restoreOrig(key);else setTunable(key,c.to);}redraw();toast(ui.before?'전: 원래 값으로 보는 중 (B를 다시 누르면 돌아옵니다)':'후: 고친 값');}
  /** 바뀐 목록의 항목으로 이동: 그 장면 · 대상을 고른다. */
- function jump(key,withScene=true){const d=tunable(key);if(!d)return;const c=changes[key];ui.mode=d.group;ui.hero=d.hero;
+ function jump(key,withScene=true){const d=tunable(key);if(!d)return;const c=changes[key];ui.mode=d.group==='camera'||d.group==='fx'?'show':d.group;ui.hero=d.hero;
+  if(ui.mode==='show'){show.jump(d);if(withScene&&!party().includes(d.hero)){try{app.loadState(qaFixture('battle',{hero:d.hero}));ui.scene='battle';}catch{}}pushView();if(withScene)redraw();return;}
   if(d.group==='cutin'){ui.cutinKind=d.part;if(withScene&&c?.scene&&c.scene!==ui.scene)loadScene(c.scene);openCutin();return;}
   if(d.pose)ui.pose[d.hero]=d.pose;if(d.group==='loss'){ui.part=d.part;if(!shown(d.hero,d.part))force(d.hero,d.part,true);}
   if(ui.cutinOpen)closeCutin();
@@ -205,12 +214,14 @@ export function startLayoutEdit(app){
  function fileOut(){const data=payload(),blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`layout-feedback-${stamp().file}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('파일로 저장했습니다: '+a.download);}
 
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sh)return show.act(b.dataset.sh,b);
   if(b.dataset.le)return act(b.dataset.le,b);
-  if(b.dataset.leMode){ui.mode=b.dataset.leMode;if(ui.mode!=='cutin'&&ui.cutinOpen)closeCutin();if(ui.mode==='cutin'&&!ui.hero)ui.hero=Object.keys(SPRITE_TUNE)[0];if(ui.mode!=='cutin'&&!party().includes(ui.hero))ui.hero=party()[0]||null;persist();redraw();}
-  else if(b.dataset.leHero){ui.hero=b.dataset.leHero;if(ui.mode==='cutin'&&ui.cutinOpen)openCutin();else{panel();handles();}}
+  if(b.dataset.leMode){if(show.st.playing)return toast('연출 재생이 끝난 뒤 바꾸세요.');if(ui.mode==='show'&&b.dataset.leMode!=='show')show.leave();ui.mode=b.dataset.leMode;if(ui.mode!=='cutin'&&ui.cutinOpen)closeCutin();if(ui.mode==='cutin'&&!ui.hero)ui.hero=Object.keys(SPRITE_TUNE)[0];if(ui.mode!=='cutin'&&!party().includes(ui.hero))ui.hero=party()[0]||null;persist();redraw();}
+  else if(b.dataset.leHero){ui.hero=b.dataset.leHero;if(ui.mode==='show'){if(!party().includes(ui.hero)&&!show.st.playing){try{app.loadState(qaFixture('battle',{hero:ui.hero}));ui.scene='battle';}catch{}}redraw();}else if(ui.mode==='cutin'&&ui.cutinOpen)openCutin();else{panel();handles();}}
   else if(b.dataset.lePart){ui.part=b.dataset.lePart;if(ui.hero&&!shown(ui.hero,ui.part)){force(ui.hero,ui.part,true);pushView();redraw();}else{panel();handles();}}
   else if(b.dataset.leJump)jump(b.dataset.leJump);});
  root.addEventListener('change',e=>{const el=e.target,name=el.dataset.le;
+  if(el.dataset.sh&&show.onChange(el))return;
   if(name==='scene')loadScene(el.value);
   else if(name==='pose'){if(ui.hero){ui.pose[ui.hero]=el.value;pushView();redraw();}}
   else if(el.dataset.leForce){if(ui.hero){force(ui.hero,el.dataset.leForce,el.checked);pushView();redraw();}}
@@ -228,12 +239,13 @@ export function startLayoutEdit(app){
  // ── 키보드 ──────────────────────────────────────────────────────────
  document.addEventListener('keydown',e=>{const typing=e.target.closest?.('input[type=text],textarea,select');
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.stopPropagation();return e.shiftKey?step(redo,undo,'to'):step(undo,redo,'from');}
+  if(ui.mode==='show'&&!ui.before&&show.onKey(e)){e.preventDefault();e.stopPropagation();return;}
   if(typing||e.ctrlKey||e.metaKey)return;
   if(e.target.matches?.('input[type=number]')&&e.key.startsWith('Arrow'))return;
   if(e.key==='r'||e.key==='R'){e.preventDefault();e.stopPropagation();return resetSelected();}
   if(e.key==='b'||e.key==='B'){e.preventDefault();e.stopPropagation();return toggleBefore();}
   if(e.key==='m'||e.key==='M'){e.preventDefault();e.stopPropagation();return toggleMask();}
-  if(!e.key.startsWith('Arrow')||ui.before)return;const keys=selectedKeys();if(!keys.length)return;e.preventDefault();e.stopPropagation();
+  if(!e.key.startsWith('Arrow')||ui.before||ui.mode==='show')return;const keys=selectedKeys();if(!keys.length)return;e.preventDefault();e.stopPropagation();
   const n=e.shiftKey?10:e.altKey?.1:1,dx=e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,dy=e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0,id=ui.hero;
   if(ui.mode==='sprite'){const p=poseOf(id),g=spriteGeo(id),scale=current(`sprite.${id}.${p}.scale`),cast=g?.cast||145;if(dx)put(`sprite.${id}.${p}.foot`,current(`sprite.${id}.${p}.foot`)-dx/(cast*scale));if(dy)put(`sprite.${id}.${p}.y`,current(`sprite.${id}.${p}.y`)+dy);}
   else{const key=keys[0],b=current(key);put(key,{...b,x:b.x+dx,y:b.y+dy});}
@@ -242,5 +254,5 @@ export function startLayoutEdit(app){
 
  // ── 시작 ────────────────────────────────────────────────────────────
  restore();pushView();loadScene(QA_SCENARIOS[ui.scene]?ui.scene:FIRST[0]);
- return {ui,changes:()=>changes,payload,jump,put,redraw,force,tempKeys};
+ return {ui,changes:()=>changes,payload,jump,put,redraw,force,tempKeys,show};
 }
