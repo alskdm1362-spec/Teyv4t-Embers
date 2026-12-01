@@ -1,0 +1,40 @@
+// 타격 판정 순간: 이펙트가 적에게 닿는 때 (이펙트 시작부터 ms, 보통 속도). tools/impact-times.py가 잰 값 — 손으로 고치지 말고 다시 잰다.
+// i: 타격 순서(index)별, r: 같은 적을 다시 때리는 타격(repeat). 표에 없으면 IMPACT_FALLBACK.
+export const IMPACT_FALLBACK=90;
+export const IMPACT_MS=Object.freeze({
+ "c_claw":{"i":[103,103,105],"r":[105,105]},
+ "c_thrust":{"i":[88,88,89],"r":[86,86]},
+ "cyno_support":{"i":[482],"r":[481,481]},
+ "cyno_ult":{"i":[53]},
+ "d_cinder":{"i":[236,246]},
+ "d_comet":{"i":[347,439]},
+ "d_furnace":{"i":[10,65]},
+ "d_hand":{"i":[13,67]},
+ "d_resonance":{"i":[11,67]},
+ "d_strike":{"i":[57]},
+ "d_wave":{"i":[97,269]},
+ "durin_ult":{"i":[1038,1026]},
+ "i_riposte":{"i":[152]},
+ "i_strike":{"i":[130]},
+ "illuga_support":{"i":[108]},
+ "j_dart":{"i":[153,153,153],"r":[155,155]},
+ "j_strike":{"i":[105,105,106],"r":[106,106]},
+ "jahoda_support":{"i":[426]},
+ "k_cannon":{"i":[123,123,125],"r":[134,134]},
+ "k_dash":{"i":[84,84,84],"r":[82,82]},
+ "k_fist":{"i":[163,163,163],"r":[164,164]},
+ "k_loop":{"i":[3],"r":[3,3,7]},
+ "k_shot":{"i":[175,175,175,175,175,175],"r":[176,176,178,176,176]},
+ "kinich_support":{"i":[505,627]},
+ "l_breach":{"i":[119]},
+ "l_chase":{"i":[80]},
+ "l_pierce":{"i":[175]},
+ "l_strike":{"i":[89]},
+ "lohen_support":{"i":[280,323]},
+ "lohen_ult":{"i":[643]},
+ "lyney_ult":{"i":[5,86]},
+ "y_arrow":{"i":[165,165,163],"r":[164,164]},
+ "y_cane":{"i":[126,126,125],"r":[122,122]},
+ "y_show":{"i":[6,96],"r":[183,183,183,276]}
+});
+export function impactMs(fxKey,{index=0,repeat=false}={}){const e=IMPACT_MS[fxKey],l=e&&(repeat?e.r:e.i);if(!l?.length)return IMPACT_FALLBACK;return l[Math.min(index,l.length-1)]??IMPACT_FALLBACK;}

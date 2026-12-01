@@ -19,7 +19,7 @@ test('v0.50 §1 기본 트랙 · 기준 순간 · 1프레임 밀기 · 넘치지
  assert.equal(ZOOM_MIN,1);assert.equal(ZOOM_MAX,1.6);assert.equal(LOWRES_ZOOM_CAP,1.15);
  assert.deepEqual(DEFAULT_TRACK.keys.map(k=>[k.at,k.ms,k.zoom,k.focus,k.ease]),[['start',0,1,'center','smooth'],['start',350,1.25,'caster','hold'],['cutinOut',0,1.25,'target','smooth'],['hit1',-80,1.25,'target','linear'],['hit1',0,1.32,'target','smooth'],['hit1',140,1.25,'target','smooth'],['hitLast',250,1.25,'target','smooth'],['hitLast',750,1,'center','smooth']]);
  assert.ok(DEFAULT_TRACK.curve);assert.ok(DEFAULT_TRACK.keys.every(k=>k.follow===false));
- for(const h of Object.keys(HEROES))assert.deepEqual(roundTrack(cameraTrack(h)),roundTrack(DEFAULT_TRACK),h+' 는 기본 트랙으로 시작');
+ for(const h of Object.keys(HEROES))assert.deepEqual(trackProblems(cameraTrack(h)),[],h+' 트랙은 범위 · 이름이 맞다(12-01부터 나모 님이 다듬은 값)');
  // 예정 시각: 컷인은 시작 키들이 지난 뒤(350ms), 타격이 없는 필살기는 컷인 닫힘+400
  const S=anchorSchedule(DEFAULT_TRACK,info('lohen'));assert.equal(S.cutinIn,350);assert.equal(S.hit1,S.cutinOut+HERO_GAPS.lohen);
  const I=anchorSchedule(DEFAULT_TRACK,info('illuga'));assert.equal(I.hit1,I.cutinOut+400);assert.equal(I.hitLast,I.hit1);
@@ -71,7 +71,7 @@ test('v0.50 §3 등록부: camera.<전투원>.ult 한 값 · fx.<카드>.at/dx/d
  assert.equal(tunable('fx.l_strike.at').kind,'choice');assert.deepEqual(tunable('fx.l_strike.at').fields[''].enum,FX_AT);assert.equal(fxDefaultAt('durin_ult'),'feet');assert.equal(fxDefaultAt('illuga_ult'),'body');
  assert.equal(fxKeyOf({hero:'lohen',ultimate:true}),'lohen_ult');assert.equal(fxKeyOf({hero:'lohen',partner:'varka'}),'lohen_support');assert.equal(fxKeyOf({card:'l_strike'}),'l_strike');
  // 왕복: 키 하나 더한 트랙과 이펙트 위치를 글로 내보내고 다시 반영하면 같은 값
- const t0=getTunable('camera.lohen.ult'),t1=copyTrack(t0);t1.keys.splice(5,0,{at:'hit1',ms:60,zoom:1.4,focus:'target',dx:0,dy:0,ease:'smooth',follow:false});
+ const orig=getTunable('camera.lohen.ult');setTunable('camera.lohen.ult',copyTrack(DEFAULT_TRACK));const t0=getTunable('camera.lohen.ult'),t1=copyTrack(t0);t1.keys.splice(5,0,{at:'hit1',ms:60,zoom:1.4,focus:'target',dx:0,dy:0,ease:'smooth',follow:false});
  const line=trackChangeLine(t0,t1);assert.equal(line,'키 8→9 (hit1+60 1.40 target 추가) · 곡선 켬');
  const text=formatFeedback({version:VERSION,date:'2026-12-01T12:00',changes:[{scene:'battle',key:'camera.lohen.ult',from:t0,to:t1},{scene:'battle',key:'fx.l_strike.dx',from:0,to:24},{scene:'battle',key:'fx.l_strike.at',from:'center',to:'feet'}]});
  assert.match(text,/camera\.lohen\.ult +키 8→9 \(hit1\+60 1\.40 target 추가\) · 곡선 켬/);assert.match(text,/fx\.l_strike\.at +center→feet/);
@@ -82,7 +82,7 @@ test('v0.50 §3 등록부: camera.<전투원>.ult 한 값 · fx.<카드>.at/dx/d
  const probs=trackProblems(bad);assert.ok(probs.some(p=>/줌 2/.test(p))&&probs.some(p=>/boss/.test(p))&&probs.some(p=>/hit9/.test(p)));
  const rb=applyFeedback({changes:[{key:'camera.lohen.ult',to:bad},{key:'fx.l_strike.at',to:'head'},{key:'fx.l_strike.dy',to:999}]});assert.deepEqual(rb.applied,[]);assert.deepEqual(Object.keys(rb.problems).sort(),['camera.lohen.ult','fx.l_strike.at','fx.l_strike.dy']);
  assert.deepEqual(getTunable('camera.lohen.ult'),roundTrack(t1),'되물은 값은 그대로');
- setTunable('camera.lohen.ult',copyTrack(DEFAULT_TRACK));setTunable('fx.l_strike.dx',0);setTunable('fx.l_strike.at',fxDefaultAt('l_strike'));assert.deepEqual(FX_TUNE,{},'기본값으로 돌아오면 표에서 지운다');
+ setTunable('camera.lohen.ult',orig);setTunable('fx.l_strike.dx',0);setTunable('fx.l_strike.at',fxDefaultAt('l_strike'));assert.deepEqual(FX_TUNE,{},'기본값으로 돌아오면 표에서 지운다');
 });
 
 test('v0.50 §3 연출 타임라인: 편집 모드에서만, 시계 묶기(느리게 · 멈춤 · 한 프레임)',()=>{
@@ -99,4 +99,17 @@ test('v0.50 §3 연출 타임라인: 편집 모드에서만, 시계 묶기(느�
 test('v0.50 판 번호 · 손대지 않은 것',()=>{
  assert.equal(VERSION,'0.50');const doc=fs.readFileSync(new URL('../docs/V050-CAMERA-BLOOM.md',import.meta.url),'utf8');for(const w of ['1920px 미만','stormterror','HERO_GAPS','왕복'])assert.ok(doc.includes(w),w);
  assert.match(fs.readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8'),/v0\.50/);
+});
+
+test('v0.50 후속: 타격(데미지 숫자 · 타격음 · 흔들림 · 빛무리 · 카메라 「타격」)은 이펙트가 적에게 닿는 순간',async()=>{
+ const {IMPACT_MS,IMPACT_FALLBACK,impactMs}=await import('../dist/impact-times.js');const {FX_KEYS}=await import('../dist/layout-tuning.js');
+ const all=new Set(Object.values(FX_KEYS).flat());for(const k of Object.keys(IMPACT_MS))assert.ok(all.has(k),k+' 는 FX_KEYS에 있는 키');
+ for(const k of ['l_strike','l_pierce','lohen_ult','lohen_support','d_comet','durin_ult','i_strike','j_strike','k_shot','kinich_support','y_arrow','lyney_ult','c_thrust','cyno_ult'])assert.ok(IMPACT_MS[k]?.i?.length,k+' 잰 값 있음');
+ for(const [k,e] of Object.entries(IMPACT_MS))for(const v of [...(e.i||[]),...(e.r||[])])assert.ok(Number.isInteger(v)&&v>=0&&v<2000,k);
+ assert.equal(impactMs('lohen_ult'),IMPACT_MS.lohen_ult.i[0]);assert.equal(impactMs('d_comet',{index:1}),IMPACT_MS.d_comet.i[1]);assert.equal(impactMs('d_comet',{index:7}),IMPACT_MS.d_comet.i.at(-1),'모자라면 마지막 값');
+ assert.equal(impactMs('k_shot',{index:2,repeat:true}),IMPACT_MS.k_shot.r[2]);assert.equal(impactMs('no_such'),IMPACT_FALLBACK);
+ const motion=src('motion.js');assert.match(motion,/else await wait\(this\.ms\(impactMs\(action\.type==='ultimate'\?owner\+'_ult':action\.type==='support'\?owner\+'_support':playedKey,\{index,repeat\}\)\)\);/);assert.doesNotMatch(motion,/else await wait\(this\.ms\(90\)\);/);
+ // 데미지 숫자 · 카메라 접촉 · 빛무리는 그 기다림 뒤
+ const i=motion.indexOf('impactMs(action.type'),j=motion.indexOf("cam.contact();if(action.type==='ultimate')this.flare",i),k=motion.indexOf('const damageText=this.float(enemy,e.amount)',i);assert.ok(i>0&&j>i&&k>j);
+ assert.ok(fs.existsSync(new URL('../tools/impact-times.py',import.meta.url))&&fs.existsSync(new URL('../tools/impact-probe.js',import.meta.url)));
 });
