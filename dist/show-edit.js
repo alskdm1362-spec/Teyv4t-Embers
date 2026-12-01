@@ -1,6 +1,7 @@
 // v0.50 §3 편집 모드의 「연출」 분류 — 필살기 카메라 키(§3-2)와 이펙트 시작 위치(§3-4).
 // layout-edit.js가 부른다(?qa=1&edit=1에서만). 값은 등록부(camera.<전투원>.ult · fx.<키>.at/dx/dy)로만 읽고 쓴다.
 // 화면 아래 가로 타임라인: 기준 순간 세로선 · 컷인이 가리는 회색 띠 · 키 ◆ · 재생 머리 · 줌 값 그래프.
+import {cutscenePlan,cutsceneMs} from './ult-cutscene.js';
 import {HEROES} from './engine.js';
 import {CAMERA_ANCHORS,ANCHOR_NAMES,CAMERA_FOCI,FOCUS_NAMES,CAMERA_EASES,EASE_NAMES,ZOOM_MIN,ZOOM_MAX,FRAME_MS,DEFAULT_TRACK,copyTrack,prepareTrack,cameraTransform,applyCameraDom,gameBox,roundTrack} from './ult-camera.js';
 import {cameraTrack,FX_KEYS,FX_AT,fxDefaultAt,fxTune,tunable} from './layout-tuning.js';
@@ -27,7 +28,7 @@ export function createShowEditor(x){
   return {hits:hits.length,target:hits[0]?.enemy,repeat,cutin:hero!=='kinich'||!!mode?.first};}
  const firstEnemy=()=>x.app.getState()?.battle?.enemies?.find(e=>e.hp>0)?.id;
  const unitOf=el=>el?.querySelector?.('.sprite')||el;
- function refsFor(hero){const p=predict(hero),M=x.app.motion;return {hero,cutin:p.cutin,hits:p.hits,spread:p.repeat?100:0,caster:unitOf($(`[data-ally="${hero}"]`)),target:p.target?unitOf($(`[data-enemy="${p.target}"]`)):null,enemies:$$('.enemy').map(unitOf),allies:$$('.fighter[data-ally]').filter(n=>!n.classList.contains('retired')).map(unitOf),_M:M};}
+ function refsFor(hero){const p=predict(hero),M=x.app.motion;const cs=cutscenePlan(hero,hero==='kinich'?((x.app.getState?.()||window.__embersQa?.getState?.()||{}).battle?.kmode==='crush'?'chase':'crush'):undefined);return {hero,cutin:p.cutin,cutinMs:cs?cutsceneMs(cs):undefined,hits:p.hits,spread:p.repeat?100:0,caster:unitOf($(`[data-ally="${hero}"]`)),target:p.target?unitOf($(`[data-enemy="${p.target}"]`)):null,enemies:$$('.enemy').map(unitOf),allies:$$('.fighter[data-ally]').filter(n=>!n.classList.contains('retired')).map(unitOf),_M:M};}
  /** 미리보기 정보: 예정 시각표 S, 기준점, 줌 상한. 재생한 적이 있으면 그때의 표와 타격 순간. */
  let pv=null;
  const sceneBg=()=>getComputedStyle($('#game')).getPropertyValue('--scene-bg').match(/url\(['"]?([^'")]+)/)?.[1]||'';
