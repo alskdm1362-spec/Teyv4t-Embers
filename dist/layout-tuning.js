@@ -163,9 +163,9 @@ export const CAMERA_TRACKS={
    {"at":"hitLast","ms":408,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false}]},
  lyney:{"curve":true,"keys":[
    {"at":"start","ms":0,"zoom":1,"focus":"center","dx":0,"dy":0,"ease":"smooth","follow":false},
-   {"at":"start","ms":350,"zoom":1.25,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
-   {"at":"cutinOut","ms":0,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
-   {"at":"hit1","ms":-80,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"linear","follow":false},
+   {"at":"start","ms":350,"zoom":1.36,"focus":"caster","dx":0,"dy":0,"ease":"hold","follow":false},
+   {"at":"cutinOut","ms":0,"zoom":1.6,"focus":"caster","dx":0,"dy":0,"ease":"smooth","follow":false},
+   {"at":"hit1","ms":-390,"zoom":1.5,"focus":"caster","dx":0,"dy":0,"ease":"easeIn","follow":false},
    {"at":"hit1","ms":0,"zoom":1.32,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
    {"at":"hit1","ms":140,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},
    {"at":"hitLast","ms":250,"zoom":1.25,"focus":"target","dx":0,"dy":0,"ease":"smooth","follow":false},

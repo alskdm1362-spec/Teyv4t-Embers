@@ -43,7 +43,7 @@ export function trackChangeLine(from,to){const a=(from?.keys||[]).map(keyLabel),
 // 기준 순간은 연출이 실제로 닿을 때 정해진다. 아직 닿지 않은 순간은 아래 「예정 시각」으로 잡아 두고,
 // 연출 쪽이 그 시각에 맞춰 기다리게 한다(reach). 그래서 「타격 −80ms」 같은 키도 타격과 어긋나지 않는다.
 // HERO_GAPS: 컷인이 닫힌 뒤 첫 타격까지(전투원마다 연출 길이가 다름, v0.50 측정값). spread: 마지막 타격 − 첫 타격.
-export const HERO_GAPS=Object.freeze({lohen:930,durin:1040,illuga:0,jahoda:0,kinich:0,lyney:850,cyno:60}); // 컷인 닫힘 → 이펙트가 닿는 순간(v0.50 후속: 타격 = 착탄). 이펙트를 바꾸면 다시 잰다. // 일루가·야호다·키니치는 피해 타격이 없어 쓰지 않는다(컷인 닫힘+400).
+export const HERO_GAPS=Object.freeze({lohen:670,durin:1160,illuga:0,jahoda:0,kinich:0,lyney:60,cyno:85}); // 컷인 닫힘 → 이펙트가 닿는 순간(v0.50 후속: 타격 = 착탄). 이펙트를 바꾸면 다시 잰다. // 일루가·야호다·키니치는 피해 타격이 없어 쓰지 않는다(컷인 닫힘+400).
 export const CUTIN_MS=1900;
 /** 예정 시각표. info = {hero, cutin:true/false, hits:타격 수, spread:ms, cutinMs} */
 export function anchorSchedule(track,info={}){const keys=track?.keys||[];const lead=Math.max(0,Math.min(800,Math.max(0,...keys.filter(k=>k.at==='start').map(k=>+k.ms||0)))); // 컷인은 「시작」 키들이 다 지난 뒤에 뜬다(기본 350ms)
@@ -110,7 +110,7 @@ export class UltCamera{
   const focusAt=k=>{if(k.follow&&els[k.focus]?.isConnected)return pt(els[k.focus])||fixed[k.focus];return fixed[k.focus]||fixed.center;};
   return {view,fixed,els,cap,bg,focusAt};}
  /** 예정 시각표(편집 모드 타임라인과 실제 연출이 같은 표를 쓴다) */
- schedule(track,refs){return anchorSchedule(track,{hero:refs.hero,cutin:refs.cutin!==false,hits:refs.hits??1,spread:refs.spread??0});}
+ schedule(track,refs){return anchorSchedule(track,{hero:refs.hero,cutin:refs.cutin!==false,cutinMs:refs.cutinMs,hits:refs.hits??1,spread:refs.spread??0});}
  /** 필살기 시작. refs = {hero, cutin, hits, spread, caster, target, enemies:[...], allies:[...]} (요소). 꺼져 있으면 null. */
  begin(refs){this.stop();if(!this.enabled()||typeof document==='undefined')return null;const field=document.querySelector('.battle-field'),game=document.querySelector('#game');if(!field||!game)return null;
   originCache=null;applyCameraDom(null);const m=this.measure(refs);

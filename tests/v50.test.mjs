@@ -108,8 +108,25 @@ test('v0.50 후속: 타격(데미지 숫자 · 타격음 · 흔들림 · 빛무�
  for(const [k,e] of Object.entries(IMPACT_MS))for(const v of [...(e.i||[]),...(e.r||[])])assert.ok(Number.isInteger(v)&&v>=0&&v<2000,k);
  assert.equal(impactMs('lohen_ult'),IMPACT_MS.lohen_ult.i[0]);assert.equal(impactMs('d_comet',{index:1}),IMPACT_MS.d_comet.i[1]);assert.equal(impactMs('d_comet',{index:7}),IMPACT_MS.d_comet.i.at(-1),'모자라면 마지막 값');
  assert.equal(impactMs('k_shot',{index:2,repeat:true}),IMPACT_MS.k_shot.r[2]);assert.equal(impactMs('no_such'),IMPACT_FALLBACK);
- const motion=src('motion.js');assert.match(motion,/else await wait\(this\.ms\(impactMs\(action\.type==='ultimate'\?owner\+'_ult':action\.type==='support'\?owner\+'_support':playedKey,\{index,repeat\}\)\)\);/);assert.doesNotMatch(motion,/else await wait\(this\.ms\(90\)\);/);
+ const motion=src('motion.js');assert.ok(motion.includes("else await wait(this.ms(Math.max(0,impactMs(action.type==='ultimate'?owner+'_ult':action.type==='support'?owner+'_support':playedKey,{index,repeat})-(action.type==='ultimate'&&index===0&&cut?.skip||0))));"),'착탄까지 기다림(컷신 뒤 이펙트 앞부분을 건너뛰면 그만큼 덜)');assert.doesNotMatch(motion,/else await wait\(this\.ms\(90\)\);/);
  // 데미지 숫자 · 카메라 접촉 · 빛무리는 그 기다림 뒤
  const i=motion.indexOf('impactMs(action.type'),j=motion.indexOf("cam.contact();if(action.type==='ultimate')this.flare",i),k=motion.indexOf('const damageText=this.float(enemy,e.amount)',i);assert.ok(i>0&&j>i&&k>j);
  assert.ok(fs.existsSync(new URL('../tools/impact-times.py',import.meta.url))&&fs.existsSync(new URL('../tools/impact-probe.js',import.meta.url)));
+});
+
+test('12-02 필살기 컷신: 영상으로 바꾸고, 끝나자마자 이어 간다',async()=>{
+ const C=await import('../dist/ult-cutscene.js');const {HEROES}=await import('../dist/engine.js');
+ for(const h of Object.keys(HEROES))assert.ok(C.CUTSCENES[h],h+' 컷신 있음');
+ for(const [n,c] of Object.entries(C.CLIPS)){const f=new URL('../dist/'+c.src,import.meta.url);assert.ok(fs.existsSync(f),n);const b=fs.readFileSync(f);assert.equal(b.subarray(4,8).toString(),'ftyp',n+' 는 mp4');assert.ok(b.length<5e6,n+' 5MB 미만');}
+ assert.deepEqual(Object.fromEntries(Object.entries(C.CLIPS).map(([n,c])=>[n,c.ms])),{lohen:3980,durin:1760,illuga:1040,jahoda:2210,'kinich-crush':1610,'kinich-chase':2180,lyney:2870,'cyno-1':1620,'cyno-2':790},'원본 GIF 길이 그대로');
+ assert.deepEqual(C.cutscenePlan('kinich','crush').parts,['kinich-crush']);assert.deepEqual(C.cutscenePlan('kinich','chase').parts,['kinich-chase']);
+ assert.deepEqual(C.cutscenePlan('cyno').parts,['cyno-1',{black:300},'cyno-2']);assert.equal(C.cutsceneMs(C.cutscenePlan('cyno')),1620+300+790);
+ assert.deepEqual(C.cutscenePlan('lohen').after,{skipDash:true,skip:100});assert.deepEqual(C.cutscenePlan('illuga').after,{skip:240});assert.deepEqual(C.cutscenePlan('lyney').spot,{at:300,resume:850});
+ for(const h of ['durin','jahoda','kinich','cyno'])assert.deepEqual(C.CUTSCENES[h].after||{},{},h+' 는 컷신 뒤 바로');
+ const motion=src('motion.js');assert.match(motion,/const cs=!this\.short\(\)&&camCutin&&camHero\?cutscenePlan\(camHero,modeEv\?\.mode\):null/,'짧은 연출이면 예전 컷인');
+ assert.match(motion,/await playCutscene\(cs\)\)\{cut=cs\.after;return;\}await this\.cutin\(hero,'ultimate'\)/,'영상을 못 틀면 예전 그림 컷인');
+ assert.match(motion,/cut\?\.skipDash\?1:165/);assert.match(motion,/skip:lyneyCut\.spot\.resume/);assert.match(motion,/cutinMs/);
+ assert.match(src('battle-vfx.js'),/born:performance\.now\(\)\+\(\(step\.delay\|\|0\)-\(options\.skip\|\|0\)\)\/speed/,'이펙트 앞부분 건너뛰기');
+ const srv=fs.readFileSync(new URL('../start.mjs',import.meta.url),'utf8');assert.match(srv,/'\.mp4':'video\/mp4'/);assert.match(srv,/206/,'범위 요청(Safari)');
+ const css=src('feedback-v28.css');const blk=css.slice(css.indexOf('12-02 필살기 컷신'));assert.match(blk,/\.ult-cutscene\{position:fixed;inset:0/);assert.doesNotMatch(blk,/backdrop-filter|\d(vw|vh)\b/);
 });

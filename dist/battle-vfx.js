@@ -224,8 +224,8 @@ export class BattleVFX{
   // v0.50: 전장 안의 요소에 붙는 이펙트는 「카메라 이전」 좌표로 두고, 그릴 때 카메라를 건다(줌하면 이펙트도 같이 커진다). §3-4 위치 보정(fx.<키>.at · dx · dy)도 여기서.
   const onField=!top&&!!anchor.closest?.('.battle-field'),box=gameBox(),tune=fxTune(fxKeyOf(options)),pre=q=>onField?unproject(q.x,q.y,box):q;
   for(const step of plan){const at=tune.at||step.at,p0=this.point(anchor,at),p=pre(p0);p.x+=tune.dx*box.k;p.y+=tune.dy*box.k;const srcScreen=options.from?.isConnected?this.point(options.from,'from'):null,src=srcScreen&&pre(srcScreen);const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
-   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,name:step.fx,bloom:bloomFactor(step.fx),cam:onField,x:p.x,y:p.y,tune:onField?{dx:tune.dx,dy:tune.dy}:null,follow:step.follow?{el:anchor,at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+(step.delay||0)/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
-   hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35)));}
+   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,name:step.fx,bloom:bloomFactor(step.fx),cam:onField,x:p.x,y:p.y,tune:onField?{dx:tune.dx,dy:tune.dy}:null,follow:step.follow?{el:anchor,at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+((step.delay||0)-(options.skip||0))/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
+   hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35))-(options.skip||0));}
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
  async run(L){if(L.running)return;L.running=true;let last=performance.now();
