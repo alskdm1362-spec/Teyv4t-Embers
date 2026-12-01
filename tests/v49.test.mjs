@@ -47,7 +47,8 @@ test('v0.49 §1-5 · §1-6 결손 좌표: eyes and limbs for every pose, limbs c
    for(const [part,b] of Object.entries(parts)){for(const k of ['x','y','w','h','r'])assert.equal(typeof b[k],'number',`${id}/${pose}/${part}.${k}`);assert.ok(b.x>0&&b.x<100&&b.y>0&&b.y<100&&b.w>1&&b.w<60&&b.h>1&&b.h<60&&Math.abs(b.r)<=180,`${id}/${pose}/${part}`);
     if(part==='eyes'){assert.deepEqual(Object.keys(b),['x','y','w','h','r']);continue;}
     limbs++;assert.deepEqual(Object.keys(b),['x','y','w','h','r','joint','alpha','feather','band','gap','frags'],`${id}/${pose}/${part}`);assert.ok(['a','b'].includes(b.joint));
-    assert.deepEqual([b.alpha,b.feather,b.band,b.gap,b.frags],[0,2,10,0,0],'처음 값: 완전히 비움 · 흐림 2 · 띠 10 · 간격 0 · 파편 0');}}}
+    // 12-01: 나모 님 검수 값이 들어오면서 처음 값(비움 0 · 흐림 2 · 띠 10 · 간격 0 · 파편 0)에서 바뀐 칸이 있다 — 등록부 범위 안인지만 본다
+    {const F=tunable(`loss.${id}.${pose}.${part}`).fields;for(const f of ['alpha','feather','band','gap','frags'])assert.ok(typeof b[f]==='number'&&b[f]>=F[f].min&&b[f]<=F[f].max,`${id}/${pose}/${part}.${f}=${b[f]}`);}}}}
  assert.equal(limbs,39*4,'작업 지시서는 148이라 적었지만 자세가 39장이라 156');
  assert.deepEqual(lossBox('lohen','idle','eyes'),LOSS_BOXES.lohen.idle.eyes);assert.equal(lossBox('nobody','idle','eyes'),null);assert.ok(isLimb('leftArm')&&!isLimb('eyes'));
  // 좌표가 없는 자세의 팔다리는 idle 값을 임시로 쓴다(눈은 그렇지 않다). 고치면 그 자세의 값이 되고, unset으로 다시 임시값으로.
