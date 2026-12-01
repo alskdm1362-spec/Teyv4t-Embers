@@ -130,3 +130,11 @@ test('12-02 필살기 컷신: 영상으로 바꾸고, 끝나자마자 이어 간
  const srv=fs.readFileSync(new URL('../start.mjs',import.meta.url),'utf8');assert.match(srv,/'\.mp4':'video\/mp4'/);assert.match(srv,/206/,'범위 요청(Safari)');
  const css=src('feedback-v28.css');const blk=css.slice(css.indexOf('12-02 필살기 컷신'));assert.match(blk,/\.ult-cutscene\{position:fixed;inset:0/);assert.doesNotMatch(blk,/backdrop-filter|\d(vw|vh)\b/);
 });
+
+test('12-02 키니치 두 번째 모드 전환 멈춤: 컷인이 없으면(cutinIn = cutinOut) 카메라와 연출이 서로 기다리지 않는다',async()=>{
+ const {UltCamera}=await import('../dist/ult-camera.js');const cam=new UltCamera({enabled:()=>true,track:()=>null});
+ cam.run={S:{start:0,cutinIn:225,cutinOut:225,hit1:625,hitLast:625,end:925},marks:{start:0},virtual:new Set(['hit1','hitLast']),used:new Set(['start','cutinOut','hit1','hitLast']),tau:224,waiters:[]};
+ const r=await Promise.race([cam.reach('cutinIn').then(()=>'go'),new Promise(res=>setTimeout(()=>res('stuck'),50))]);assert.equal(r,'go','카메라가 cutinOut 앞에서 멈춰 있으면 연출을 보낸다');
+ cam.run.tau=100;const p=cam.reach('cutinIn');let done=false;p.then(()=>done=true);await new Promise(res=>setTimeout(res,10));assert.equal(done,false,'아직 그 앞이면 기다린다');cam.run.tau=224;cam._wake();await new Promise(res=>setTimeout(res,0));assert.equal(done,true);
+ const m=src('motion.js');assert.match(m,/modeCut=!!modeEv&&!events\.some\(e=>e\.type==='card'\)&&\(modeEv\.first\|\|action\.type==='ultimate'\)/,'필살기로 바꿀 때마다 그 모드의 컷신');
+});

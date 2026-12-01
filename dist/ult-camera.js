@@ -130,9 +130,12 @@ export class UltCamera{
   if(r.finishing&&r.tau>=r.plan.last){this._release();return;}
   this.frame=raf(this._tick);}
  _apply(){const r=this.run;if(!r)return;const tau=this.manual??r.tau,v=r.plan.at(tau),t=cameraTransform(v,r.view);r.now={tau,...v,...t};if(!this.hold)applyCameraDom(t);this.onFrame?.(r.now,r);}
- _wake(){const r=this.run;if(!r)return;r.waiters=r.waiters.filter(w=>{if(r.tau>=w.at){w.resolve();return false;}return true;});}
+ _wake(){const r=this.run;if(!r)return;r.waiters=r.waiters.filter(w=>{if(r.tau>=w.at||this._held(w.at)){w.resolve();return false;}return true;});}
+ // 카메라가 아직 닿지 않은 기준 순간 앞에서 멈춰 기다리는 중인데, 연출이 그보다 뒤를 기다리면 서로 기다리다 멈춘다(12-02 키니치 두 번째 모드 전환: 컷인이 없어 cutinIn = cutinOut).
+ // 그럴 때는 연출을 먼저 보낸다 — 그 순간을 알리는 것은 연출 쪽이다.
+ _held(at){const r=this.run,nx=this._next();return !!nx&&r.tau>=r.S[nx]-1&&at>=r.S[nx]-1;}
  /** 연출이 기준 순간 a에 닿기 lead ms 전까지 기다린다(카메라가 거기까지 오도록). 카메라가 없으면 바로. */
- reach(a,lead=0){const r=this.run;if(!r||a in r.marks)return Promise.resolve();const at=r.S[a]-lead;if(r.tau>=at)return Promise.resolve();return new Promise(resolve=>r.waiters.push({at,resolve}));}
+ reach(a,lead=0){const r=this.run;if(!r||a in r.marks)return Promise.resolve();const at=r.S[a]-lead;if(r.tau>=at||this._held(at))return Promise.resolve();return new Promise(resolve=>r.waiters.push({at,resolve}));}
  /** 기준 순간에 닿았다. 예정보다 이르면 τ를 그 시각으로 당기고, 늦으면(카메라가 멈춰 기다렸으면) 거기서 다시 간다. */
  mark(a){const r=this.run;if(!r||a in r.marks)return;
   // 일찍 닿은 순간이면 카메라 시간을 그 예정 시각까지 당긴다(타격과 맞추기). 「끝」과 피해 없는 타격(가상)은 당기지 않는다 — 카메라는 제 속도로 키를 다 지난다.

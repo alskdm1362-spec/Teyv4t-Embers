@@ -204,13 +204,13 @@ export class BattleMotion{
   if(plan.attacks.length){$$('.threat-path').forEach(n=>n.style.opacity='0');this.callout('ENEMY TURN',true);const live={hp:before.hp,shield:before.shield,stress:Object.fromEntries(before.party.map(id=>[id,before.heroes[id].stress]))};for(const group of plan.attacks){const line=$(`[data-threat="${group.enemy}"]`);if(line)line.style.opacity='1';await this.enemyStep(group,live);if(line)line.style.opacity='0';}}
   const special=events.find(e=>e.type==='ultimate'||e.type==='support');
   // v0.50 §1 필살기 카메라: 필살기(키니치 모드 전환 포함)에만. 시작 → (시작 키들이 지난 뒤) 컷인 뜸 → 컷인 닫힘 → 첫 타격 → 마지막 타격 → 끝.
-  const modeEv=events.find(e=>e.type==='mode'),camHero=action.type==='ultimate'?(special?.type==='ultimate'?special.hero:modeEv?'kinich':null):null,camCutin=!!(special?.type==='ultimate'||modeEv?.first&&!events.some(e=>e.type==='card'));
+  const modeEv=events.find(e=>e.type==='mode'),camHero=action.type==='ultimate'?(special?.type==='ultimate'?special.hero:modeEv?'kinich':null):null,modeCut=!!modeEv&&!events.some(e=>e.type==='card')&&(modeEv.first||action.type==='ultimate'),camCutin=!!(special?.type==='ultimate'||modeCut);
   // 12-02 필살기 컷신: 필살기 그림 컷인 대신 영상. 짧은 연출이면 예전 컷인. 리니는 스포트라이트 안에서(playerEffects).
   const cs=!this.short()&&camCutin&&camHero?cutscenePlan(camHero,modeEv?.mode):null,lyneyCut=cs?.spot?cs:null;
   const cam=camHero?this.startCamera(camHero,plan.effects,camCutin,cs?cutsceneMs(cs):undefined):null;if(cam)await cam.reach('cutinIn');
   let cut=null;const ultCut=async(hero)=>{if(cs&&!lyneyCut&&await playCutscene(cs)){cut=cs.after;return;}await this.cutin(hero,'ultimate');};
   if(special&&!lyneyCut){cam?.mark('cutinIn');if(special.type==='ultimate')await ultCut(special.hero);else await this.cutin(special.hero,special.type);cam?.mark('cutinOut');}
-  {const mode=modeEv;if(mode){if(mode.first&&!events.some(e=>e.type==='card')){cam?.mark('cutinIn');await ultCut('kinich');cam?.mark('cutinOut');}const k=$('[data-ally="kinich"]');if(k){k.classList.remove('mode-flash');void k.offsetWidth;k.dataset.modeFlash=mode.mode;k.classList.add('mode-flash');setTimeout(()=>k.classList.remove('mode-flash'),this.ms(320));const sp=k.querySelector('.sprite');if(sp)void this.effect('kinich-mode',this.unit(k),{hero:'kinich',mode:mode.mode,fxKey:'kinich_ult'});}void this.sound('card_flip',{gain:.7,ui:true});}}
+  {const mode=modeEv;if(mode){if(modeCut){cam?.mark('cutinIn');await ultCut('kinich');cam?.mark('cutinOut');}const k=$('[data-ally="kinich"]');if(k){k.classList.remove('mode-flash');void k.offsetWidth;k.dataset.modeFlash=mode.mode;k.classList.add('mode-flash');setTimeout(()=>k.classList.remove('mode-flash'),this.ms(320));const sp=k.querySelector('.sprite');if(sp)void this.effect('kinich-mode',this.unit(k),{hero:'kinich',mode:mode.mode,fxKey:'kinich_ult'});}void this.sound('card_flip',{gain:.7,ui:true});}}
   if(cam&&!lyneyCut){cam.mark('cutinIn');cam.mark('cutinOut');}
   if(!early){await this.playerEffects(before,action,plan.effects,cam,cut,lyneyCut);await departure;}
   if(cam){cam.mark('end');await cam.finish();}
