@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
-import {createGame,act,hydrate,serialize,cardInfo,CARDS,HEROES,HERO_STATS,ROUTE,heroStats,heroStatsWith,baseStats,handLimit,trackCap,scarLimit,gearOffer,gearPrice,canEscape,runMaterials,isVeteran,lohenFixed,expeditionCleared,baseHeal,removalCost,runAscension,idleNow,STATE_VERSION,LOHEN_ULT_PCT,ALBEDO_SHIELD,ILLUGA_ULT_SHIELD,FLINS_GLOW,BOSS_GIMMICK,BOSS_GIMMICK_PLUS,RAID_RULES,EQUIPMENT} from '../dist/engine.js';
+import {domainUnlocked,createGame,act,hydrate,serialize,cardInfo,CARDS,HEROES,HERO_STATS,ROUTE,heroStats,heroStatsWith,baseStats,handLimit,trackCap,scarLimit,gearOffer,gearPrice,canEscape,runMaterials,isVeteran,lohenFixed,expeditionCleared,baseHeal,removalCost,runAscension,idleNow,STATE_VERSION,LOHEN_ULT_PCT,ALBEDO_SHIELD,ILLUGA_ULT_SHIELD,FLINS_GLOW,BOSS_GIMMICK,BOSS_GIMMICK_PLUS,RAID_RULES,EQUIPMENT} from '../dist/engine.js';
 import {GEAR,GEAR_KEYS,GEAR_SLOTS,GEAR_GRADES,gearUsable,rollGearOffer,migrateEquipment,gearFx,ART_SETS,ART_RULES,ART_SUB_RANGE,ART_MAIN_POOL,rollArtifact,validArtifact,subGrade,artScore,dismantleValue,POT_NODES,POT_TOTAL,POT_HERO,POT_RULES,potOpen,partnerBoost,specBonus,starterBonus,ASCENSION,ASC_MAX,ascMods,imprintMul,ascMatBonus,IDLE_RULES,idleStatus,DOMAINS,finalStats,normalizeGrowth,newGrowth} from '../dist/growth.js';
 import {V2_CARDS,V2_BRANCHES,V2_NO_AWAKEN,V2_PASSIVES,V2_PARTNERS} from '../dist/cards-v2.js';
 import {depthScale,generateMap,VETERAN_SCALE} from '../dist/map.js';
@@ -175,8 +175,13 @@ test('v0.48 §5 set effects: two-piece stats, four-piece conditions that only ad
 });
 test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops from the two sets, then the idle expedition starts',()=>{
  assert.deepEqual(Object.values(DOMAINS).map(d=>d.sets.join('')),['AB','CE','DF']);const s=vet(),gr=live(s);no(s,{type:'claimIdle',now:1e6});
- no(s,{type:'startDomain',id:1,party:['lohen','durin']});const t0=1_700_000_000_000;go(s,{type:'startDomain',id:2,party:['lohen','durin','illuga'],now:t0});assert.equal(s.mode,'domain');assert.equal(s.phase,'battle');no(s,{type:'returnToLobby'});
- assert.deepEqual(runAscension(s),ascMods(0));for(const id of s.party)assert.equal(s.heroes[id].level,1);
+ no(s,{type:'startDomain',id:1,saves:['x']});
+ // v0.51 #2: 비경은 세이브 데이터로. 세이브가 없으면 잠겨 있다.
+ const mk=h=>({id:'dom-'+h,hero:h,deck:[],level:3,equipment:{weapon:null,armor:null,accessory:null},value:0,ascension:0});
+ for(const h of Object.keys(s.collection.saveData))s.collection.saveData[h]=[];assert.equal(domainUnlocked(s),false);no(s,{type:'startDomain',id:1,saves:[]});for(const h of ['lohen','durin','illuga'])s.collection.saveData[h]=[mk(h)];assert.equal(domainUnlocked(s),true);
+ s.collection.saveData.lohen.push({...mk('lohen'),id:'dom-lohen2'});no(s,{type:'startDomain',id:1,saves:['dom-lohen','dom-lohen2']});
+ const t0=1_700_000_000_000;go(s,{type:'startDomain',id:2,saves:['dom-lohen','dom-durin','dom-illuga'],now:t0});assert.equal(s.mode,'domain');assert.equal(s.phase,'battle');no(s,{type:'returnToLobby'});
+ assert.deepEqual(runAscension(s),ascMods(0));for(const id of s.party)assert.equal(s.heroes[id].level,3,'the save data level');assert.deepEqual(s.collection.domainTeam,['dom-lohen','dom-durin','dom-illuga']);
  let wn=0;const win=()=>{for(let i=0;i<9&&s.phase==='battle';i++){const e=s.battle.enemies.find(x=>x.hp>0);if(!e)break;const c={uid:'w'+(wn++),owner:'lohen',key:'l_strike'};e.hp=1;e.ward=0;e.hitWard=0;e.echo=false;s.battle.hand.push(c);s.battle.ap=6;s.battle.noCrit=true;go(s,{type:'play',uid:c.uid,target:e.id});}};
  // v0.51 #11: 비경은 한 웨이브
  assert.ok(Object.values(DOMAINS).every(d=>d.fights.length===1));win();
@@ -189,7 +194,7 @@ test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops fro
  // 저장 파일에 실려 간다
  const back=hydrate(serialize(s));assert.equal(back.collection.growth.domain.idleAt,t0+40*H);assert.equal(back.collection.growth.dust,1520);
  // 철수 · 전멸은 아무것도 주지 않는다
- const before=gr.artifacts.length;go(s,{type:'ackDomain'});go(s,{type:'startDomain',id:1,party:['lohen','durin','illuga'],now:t0});go(s,{type:'finishDomain'});assert.equal(s.lastDomainResult.cleared,false);assert.equal(gr.artifacts.length,before);
+ const before=gr.artifacts.length;go(s,{type:'ackDomain'});go(s,{type:'startDomain',id:1,saves:['dom-lohen','dom-durin','dom-illuga'],now:t0});go(s,{type:'finishDomain'});assert.equal(s.lastDomainResult.cleared,false);assert.equal(gr.artifacts.length,before);
  const app=src('app.js');assert.match(app,/row\('event','비경',idleLine\(state,Date\.now\(\)\),'open-domain'/);assert.match(src('growth-ui.js'),/잔불 탐사대/);
 });
 

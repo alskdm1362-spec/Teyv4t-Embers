@@ -168,16 +168,16 @@ export function partnerBoostLine(state,hero){const b=partnerBoost(state.collecti
 
 /* ---------------- §5-5 비경 · §5-6 분해 · 생성 · §6 탐사대 ---------------- */
 const hm=ms=>{const m=Math.max(0,Math.ceil(ms/60000));return m>=60?`${Math.floor(m/60)}시간 ${m%60}분`:`${m}분`;};
-export function idleLine(state,now){const st=idleStatus(state.collection.growth.domain.idleAt,now);return st.active?(st.full?`탐사대 소재 ${st.amount} · 가득 참`:`탐사대 소재 ${st.amount} · 가득까지 ${hm(st.leftMs)}`):'성유물 · 잔불 탐사대';}
+export function idleLine(state,now){if(!Object.values(state.collection.saveData||{}).some(l=>l?.length))return '첫 원정을 마치면 열립니다';const st=idleStatus(state.collection.growth.domain.idleAt,now);return st.active?(st.full?`탐사대 소재 ${st.amount} · 가득 참`:`탐사대 소재 ${st.amount} · 가득까지 ${hm(st.leftMs)}`):'성유물 · 잔불 탐사대';}
 export function idleBox(state,now){
  const st=idleStatus(state.collection.growth.domain.idleAt,now);
  return `<section class="idle-box ${st.active?'on':'off'}"><div><small>앨리스의 「잔불 탐사대」</small><strong>${st.active?`생성 소재 ${st.amount}<i> / ${st.max}</i>`:'아직 출발하지 않았습니다'}</strong><p>${st.active?(st.full?'주머니가 가득 찼습니다. 받아야 다시 모읍니다.':`다음 +${IDLE_RULES.per}까지 ${hm(st.nextMs)} · 가득 차기까지 ${hm(st.leftMs)}`):'비경을 한 번 직접 돌파하면 탐사대가 출발합니다. 30분에 40개, 최대 17시간.'}</p></div>${st.active?`<span class="idle-meter"><i style="width:${Math.round(st.amount/st.max*100)}%"></i></span>${button('받기','idle-claim',st.amount>0?'':'disabled','primary')}`:''}</section>`;
 }
 /* 비경 창 (구조: 나모 님 참고 화면 11-29) — 왼쪽 메뉴, 가운데 무대, 오른쪽 비경 카드 열.
    비경 카드를 누르면 팀 편성 화면으로: 전투원 세 장 + 오른쪽에 등장 몬스터 · 획득 가능 전리품 · 「진입」. */
-export function domainView(state,{tab='domains',pick=1,party=[],now=0}={}){
+export function domainView(state,{tab='domains',pick=1,now=0,team={}}={}){
  const gr=state.collection.growth,d=DOMAINS[pick]||DOMAINS[1];
- if(tab==='team')return domainTeamView(state,d,party);
+ if(tab==='team')return domainTeamView(state,d,team);
  // v0.51 #10: 제작 · 분해 탭은 성유물 장착 화면으로만. 비경 탭 이름은 「성유물」, 그 아래 「잔불 탐사대」를 하위 분류로.
  const idleSt=idleStatus(gr.domain.idleAt,now),idleTab=tab==='idle';
  const navItem=(name,ic,sub,on,sub2='')=>`<button class="domain-nav-item ${on?'current':''} ${sub2}" data-action="domain-tab" data-tab="${sub2?'idle':'domains'}" aria-pressed="${on}"><span class="dn-icon">${icon(ic)}</span><span class="dn-text"><strong>${name}</strong><small>${sub}</small></span></button>`;
@@ -186,16 +186,13 @@ export function domainView(state,{tab='domains',pick=1,party=[],now=0}={}){
  const cards=Object.values(DOMAINS).map(x=>`<button class="domain-card" data-action="domain-pick" data-id="${x.id}" aria-label="${esc(x.name)} 편성으로"><span class="dc-top"><i class="dc-dot" aria-hidden="true"></i><span class="dc-loot">${x.sets.map(k=>`<span class="dc-icon set-${k}"><img src="./assets/artifacts/${k}-1.webp" alt=""></span>`).join('')}<span class="dc-icon dc-dust" title="성유물 2~3개">${icon('cards')}</span></span></span><span class="dc-bottom"><strong>${esc(x.name)}</strong><small>${x.sets.map(k=>ART_SETS[k].name).join(' · ')}</small><em>돌파 ${gr.domain.clears[x.id]||0}</em></span></button>`).join('');
  return `<section class="domain-ui" data-tab="domains"><nav class="domain-nav" aria-label="비경 메뉴"><h2>비경</h2>${nav}</nav><div class="domain-stage"><div class="domain-gate" aria-hidden="true"><i></i><i></i><i></i></div><p class="domain-hint">비경을 고르면 팀 편성으로 넘어갑니다. 전투 한 번, 이기면 성유물 2~3개.</p></div><div class="domain-list">${cards}</div></section>`;
 }
-// 진입 전 팀 편성.
-export function domainTeamView(state,d,party=[]){
- const gr=state.collection.growth,full=party.length===3,kinds=[...new Set(d.fights.flat())];
- const slot=i=>{const id=party[i];if(!id)return `<div class="dt-card empty"><span>빈 자리</span><small>아래에서 전투원을 고르세요</small></div>`;const h=HEROES[id],st=heroStats(id,{...state,mode:'domain',heroes:{...state.heroes,[id]:{equipment:{}}}}),sets=setCounts(equippedArts(gr,id));
-  return `<button class="dt-card filled" data-action="domain-hero" data-hero="${id}" style="--accent:${h.color}" aria-label="${h.name} 빼기"><img src="${standingArt(id)}" alt="" draggable="false"><span class="dt-sets">${Object.keys(sets).map(k=>`<i class="set-${k}" title="${esc(ART_SETS[k].name)} ${sets[k]}개"><img src="./assets/artifacts/${k}-1.webp" alt="">${sets[k]}</i>`).join('')}</span><span class="dt-copy"><strong>${h.name}</strong><small>${h.role}</small><em>체력 ${st.hp} · 공격 ${st.atk} · 방어 ${st.def}</em></span></button>`;};
- const roster=Object.keys(HEROES).filter(id=>state.collection.unlocked.includes(id)).map(id=>{const on=party.includes(id);return `<button class="domain-hero ${on?'on':''}" data-action="domain-hero" data-hero="${id}" aria-pressed="${on}" ${!on&&full?'disabled':''} style="--accent:${HEROES[id].color}"><img src="${faceArt(id,false)}" alt=""><span>${HEROES[id].name}</span></button>`;}).join('');
+// 진입 전 팀 편성. v0.51 #2: 세이브 데이터 세 자리(빈 자리 → 기록 화면) + 프리셋 불러오기.
+export function domainTeamView(state,d,{slots='',presets=''}={}){
+ const gr=state.collection.growth,team=(state.collection.domainTeam||[]).filter(Boolean),n=team.length,kinds=[...new Set(d.fights.flat())];
  const foes=kinds.map(k=>{const look=pickLook(k,d.realm,0);return `<span class="dt-foe" title="${esc(ENEMY_LOOKS[look]?.name||k)}"><img src="${enemyArtPath(look)}" alt=""><small>${esc(ENEMY_LOOKS[look]?.name||k)}</small></span>`;}).join('');
  const loot=d.sets.map(k=>`<div class="dt-set set-${k}"><span class="dt-set-icons">${ART_SLOTS.map(s=>`<img src="./assets/artifacts/${k}-${s}.webp" alt="">`).join('')}</span><strong>${esc(ART_SETS[k].name)}</strong><p><b>2</b>${esc(ART_SETS[k].two)}</p><p><b>4</b>${esc(ART_SETS[k].four)}</p></div>`).join('');
- return `<section class="domain-team">${button('◀','domain-tab','data-tab="domains" aria-label="비경 목록으로"','dt-back')}<h2 class="dt-title">팀 편성</h2><div class="dt-cards">${[0,1,2].map(slot).join('')}</div><div class="dt-roster">${roster}</div>
- <aside class="dt-info"><small>비경 ${d.id}</small><h2>${esc(d.name)}</h2><dl><div><dt>전투</dt><dd>${d.fights.length}회 연속</dd></div><div><dt>조건</dt><dd>시작 덱 · Lv.1</dd></div><div><dt>돌파</dt><dd>${gr.domain.clears[d.id]||0}회</dd></div></dl><h4>등장 몬스터</h4><div class="dt-foes">${foes}</div><h4>획득 가능 전리품 <small>성유물 2~3개</small></h4><div class="dt-loot">${loot}</div>${button(`<span>진입</span><small>${full?'전투원 세 명':`${3-party.length}명 더 고르세요`}</small>`,'domain-start',`data-id="${d.id}" ${full?'':'disabled'}`,'primary dt-enter')}</aside></section>`;
+ return `<section class="domain-team team-v51">${button('◀','domain-tab','data-tab="domains" aria-label="비경 목록으로"','dt-back')}<h2 class="dt-title">팀 편성</h2><div class="dt-cards team-slots">${slots}</div>${presets}
+ <aside class="dt-info"><small>비경 ${d.id}</small><h2>${esc(d.name)}</h2><dl><div><dt>전투</dt><dd>${d.fights.length}회</dd></div><div><dt>조건</dt><dd>세이브 데이터 1~3개</dd></div><div><dt>돌파</dt><dd>${gr.domain.clears[d.id]||0}회</dd></div></dl><h4>등장 몬스터</h4><div class="dt-foes">${foes}</div><h4>획득 가능 전리품 <small>성유물 2~3개</small></h4><div class="dt-loot">${loot}</div>${button(`<span>진입</span><small>${n?`세이브 ${n}개`:'빈 자리를 눌러 세이브 데이터를 고르세요'}</small>`,'domain-start',`data-id="${d.id}" ${n?'':'disabled'}`,'primary dt-enter')}</aside></section>`;
 }
 export function domainResultView(state){
  const r=state.lastDomainResult;if(!r)return '';const d=DOMAINS[r.id],gr=state.collection.growth,arts=r.drops.map(id=>gr.artifacts.find(a=>a.id===id)).filter(Boolean);

@@ -219,6 +219,8 @@ function normalizeSave(s){
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
  s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false),bought:false};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ /* v0.51 #3: 세이브 데이터 프리셋 다섯 칸(칸마다 세 자리). 비경 · 레이드 팀 편성에서 불러온다. */
+ s.collection.presets=Array.from({length:PRESET_COUNT},(_,i)=>{const p=s.collection.presets?.[i];return {saves:[0,1,2].map(j=>typeof p?.saves?.[j]==='string'?p.saves[j]:null)};});
 }
 export function ownedDeck(s,owner){return [...(s.heroes[owner].legacyLoadout?LEGACY_STARTERS:STARTERS)[owner].map((key,index)=>({owner,key,uid:`${owner}-${key}-${index}`})),...(s.heroes[owner].acquired||[]).map((key,i,all)=>{const n=all.slice(0,i).filter(k=>k===key).length;return {owner,key,uid:owner+"-awaken-"+key+(n?'-'+(n+1):'')};}),...(s.heroes[owner].curses||[]).map(c=>({...c,owner}))].filter(c=>!(s.heroes[owner].removedCards||[]).includes(c.uid));}
 export function removalCost(s){return Math.round((25+15*(s.removalCount||0))*runAscension(s).shop);}
@@ -512,6 +514,13 @@ function deploy(s,party){
 // The two opening fights were sized for one and two heroes; a full party meets a first-tier patrol instead.
 const FULL_OPENING={0:['hound','wanderer'],2:['wanderer','wanderer','hound']};
 export function saveEntries(s,hero){return s.collection.saveData?.[hero]||[];}
+export const PRESET_COUNT=5;
+function teamList(s,team){const c=s.collection;if(team==='domain')return c.domainTeam=Array.isArray(c.domainTeam)?c.domainTeam:[null,null,null];if(team==='raid')return c.raidTeam=Array.isArray(c.raidTeam)?c.raidTeam:[null,null,null];return Number.isInteger(team)?c.presets?.[team]?.saves||null:null;}
+export const findSave=(s,id)=>id?Object.values(s.collection.saveData||{}).flat().find(e=>e.id===id)||null:null;
+// v0.51 #2: 성유물 비경은 세이브 데이터가 하나라도 생긴 뒤(= 첫 원정을 마친 뒤) 열린다.
+export const domainUnlocked=s=>Object.values(s.collection?.saveData||{}).some(l=>l?.length);
+// 팀 자리에서 쓸 수 있는 세이브: 있는 기록, 전투원 중복 없이. 빈 자리는 null.
+export function teamEntries(s,ids){const seen=new Set();return [0,1,2].map(i=>{const e=findSave(s,ids?.[i]);if(!e||seen.has(e.hero))return null;seen.add(e.hero);return e;});}
 function defeat(s,events){if(s.mode==='raid'&&s.raidRun){settleRaid(s,events,'defeat');return;}if(s.mode==='domain'&&s.domainRun){settleDomain(s,events,'defeat');return;}s.phase='defeat';emit(events,'defeat','더는 전선을 유지할 수 없습니다. 시간의 흐름이 흔들립니다.');}
 // v0.44 파트너 패시브가 얹는 피해 · 치명 확률 · 치명 피해. 전투원이 편성돼 있으면 파트너도 함께 있다.
 const PM0={inc:0,cr:0,cd:0};
@@ -1363,6 +1372,16 @@ function perform(s,a,events){
    // v0.51 #7-1: 버리면 그 전투원의 잠재력 재료 1개.
    const gr=s.collection.growth;gr.mats[a.hero]=(gr.mats[a.hero]||0)+1;emit(events,'saveDataDeleted',`세이브 데이터를 버렸습니다 · ${HEROES[a.hero]?.name||''} 잠재력 재료 +1`,{hero:a.hero,mats:1});break;
   }
+  case 'setTeamSlot':{ // v0.51 #2 · #3 · #12-1: 비경 팀 · 레이드 팀 · 프리셋(번호)의 자리 slot에 세이브 id(없으면 비우기).
+   const list=teamList(s,a.team);if(!list)reject('편성할 팀을 고르세요.');const j=a.slot|0;if(j<0||j>2)reject('자리를 고르세요.');
+   if(a.id){const e=findSave(s,a.id);if(!e)reject('세이브 데이터를 찾을 수 없습니다.');if(a.team==='raid'&&(s.collection.raid.used||[]).includes(e.id))reject('이미 출격한 세이브 데이터입니다. 「재도전」 전까지 다시 쓸 수 없습니다.');for(let k=0;k<3;k++)if(k!==j&&findSave(s,list[k])?.hero===e.hero)list[k]=null;}
+   list[j]=a.id||null;emit(events,'teamSlot','',{team:a.team,slot:j});break;
+  }
+  case 'loadPreset':{
+   const p=s.collection.presets?.[a.index],list=teamList(s,a.team);if(!p||!list||typeof a.team==='number')reject('불러올 프리셋을 고르세요.');
+   const used=new Set(a.team==='raid'?s.collection.raid.used||[]:[]),next=teamEntries(s,p.saves).map(e=>e&&!used.has(e.id)?e.id:null);if(!next.some(Boolean))reject('쓸 수 있는 세이브 데이터가 없는 프리셋입니다.');
+   list.splice(0,3,...next);emit(events,'presetLoaded',`프리셋 ${a.index+1}을 불러왔습니다.`,{index:a.index});break;
+  }
   case 'saveFlag':{ // v0.51 #7-1: 즐겨찾기(fav) · 잠금(locked) 켜고 끄기. 원정 밖 어디서든.
    const e=saveEntries(s,a.hero).find(x=>x.id===a.id);if(!e)reject('세이브 데이터를 찾을 수 없습니다.');const key=a.flag==='lock'?'locked':a.flag==='fav'?'fav':null;if(!key)reject('바꿀 표시를 고르세요.');
    e[key]=!e[key];if(!e[key])delete e[key];emit(events,'saveFlag',key==='locked'?(e.locked?'잠갔습니다.':'잠금을 풀었습니다.'):(e.fav?'즐겨찾기에 넣었습니다.':'즐겨찾기에서 뺐습니다.'),{hero:a.hero,id:a.id,flag:key});break;
@@ -1440,9 +1459,13 @@ function perform(s,a,events){
   }
   // ---- v0.48 §5-5 비경 · §6 방치 ----
   case 'startDomain':{
-   if(s.phase!=='lobby')reject('로비에서 비경에 들어갈 수 있습니다.');const d=DOMAINS[a.id];if(!d)reject('비경을 고르세요.');const party=[...new Set(a.party||[])];if(party.length!==PARTY_SIZE||party.some(id=>!HEROES[id]||!s.collection.unlocked.includes(id)))reject('전투원 세 명을 고르세요.');
-   stashRun(s);s.party=party;for(const id of party)s.heroes[id]={...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))};
-   s.tutorial={...(s.tutorial||{}),active:false};s.mode='domain';s.domainRun={id:d.id,stage:0,turns:0,now:Number.isFinite(a.now)?a.now:null};if(Number.isFinite(a.now)){const gr=s.collection.growth;gr.rng=((gr.rng^(Math.floor(a.now)>>>0))>>>0)||gr.rng;}s.lastDomainResult=null;s.temporal=0;s.selectedStage=null;s.shield=0;s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.support=2;s.collection.domainParty=[...party];
+   if(s.phase!=='lobby')reject('로비에서 비경에 들어갈 수 있습니다.');const d=DOMAINS[a.id];if(!d)reject('비경을 고르세요.');if(!domainUnlocked(s))reject('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');
+   // v0.51 #2: 비경 팀도 세이브 데이터 1~3개(전투원당 하나).
+   const ids=[...new Set((a.saves||[]).filter(Boolean))],picked=ids.map(id=>findSave(s,id)).filter(Boolean);
+   if(!picked.length||picked.length!==ids.length||picked.length>PARTY_SIZE)reject('비경에 들어갈 세이브 데이터를 1~3개 고르세요.');if(new Set(picked.map(e=>e.hero)).size!==picked.length)reject('한 전투원의 세이브 데이터는 하나만 고를 수 있습니다.');
+   const party=picked.map(e=>e.hero);
+   stashRun(s);s.party=party;for(const e of picked)s.heroes[e.hero]=applySaveEntry({...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))},e);
+   s.tutorial={...(s.tutorial||{}),active:false};s.mode='domain';s.domainRun={id:d.id,stage:0,turns:0,now:Number.isFinite(a.now)?a.now:null};if(Number.isFinite(a.now)){const gr=s.collection.growth;gr.rng=((gr.rng^(Math.floor(a.now)>>>0))>>>0)||gr.rng;}s.lastDomainResult=null;s.temporal=0;s.selectedStage=null;s.shield=0;s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.support=2;s.collection.domainTeam=[0,1,2].map(i=>picked[i]?.id||null);s.domainRun.saves=picked.map(e=>e.id);
    beginBattle(s,d.fights[0],events);emit(events,'domainStart',`${d.name} 진입 · ${party.map(id=>HEROES[id].name).join(' · ')}`,{id:d.id});break;
   }
   case 'domainAdvance':{if(s.mode!=='domain'||s.phase!=='domainNext'||!s.domainRun)reject('이어갈 비경 전투가 없습니다.');beginBattle(s,DOMAINS[s.domainRun.id].fights[s.domainRun.stage],events);break;}

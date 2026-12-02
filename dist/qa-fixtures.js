@@ -28,7 +28,7 @@ function growthFixture(kind,options){const s=raidFixture('raid',options),gr=s.co
  for(let i=0;i<22;i++)add({});for(const [id,set] of [[party[0],'A'],[party[1],'E']])for(const slot of [1,2,3,4])gr.equipped[id][slot-1]=add({set,slot}).id;
  gr.dust=345;gr.common=4;gr.mats[party[0]]=9;gr.mats[party[1]]=3;Object.assign(gr.potential[party[0]],{n1:1,n2:6,n3:3,n4:1,n5:2});gr.domain.clears={1:3,2:1};gr.domain.idleAt=Date.now()-5.5*3600e3;gr.ascension.unlocked=4;gr.ascension.picked=2;gr.lastGain=null;
  if(kind==='growth')return s;
- go(s,{type:'startDomain',id:1,party:[...party],now:Date.now()});if(kind==='domainBattle')return stableHand(s);
+ go(s,{type:'startDomain',id:1,saves:party.map(id=>s.collection.saveData[id][0].id),now:Date.now()});if(kind==='domainBattle')return stableHand(s);
  for(let n=0;n<2&&s.mode==='domain';n++){for(const e of s.battle.enemies)e.hp=1;const c=s.battle.hand.find(c=>c.owner&&s.battle.ap>=0),atk={uid:'qa-win',owner:party[0],key:V2_STARTERS[party[0]][0]};s.battle.hand.push(atk);s.battle.ap=6;s.battle.noCrit=true;
   for(const e of [...s.battle.enemies]){if(s.phase!=='battle')break;const live=s.battle.enemies.find(x=>x.hp>0);if(!live)break;const card={uid:'qa-win-'+n+'-'+live.id,owner:party[0],key:V2_STARTERS[party[0]][0]};s.battle.hand.push(card);s.battle.ap=6;go(s,{type:'play',uid:card.uid,target:live.id});}
   if(s.phase==='domainNext')go(s,{type:'domainAdvance'});}
