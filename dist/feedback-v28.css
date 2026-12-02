@@ -1371,3 +1371,19 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .domain-ui.domain-idle .idle-box{position:relative;inset:auto;margin:auto;max-width:72%}
 /* #12 레이드 보스: 이름 · 체력 · 의도 · 기믹 칸을 그림 왼쪽 아래로 옮겨 보스를 가리지 않게 */
 .in-battle .raid-battle .enemy.boss .enemy-head{position:absolute;right:calc(100% - 24px);left:auto;top:auto;bottom:34px;width:235px;z-index:4}
+/* #13 판정 주사위: 작은 팝업 안에 맞게 주사위 무대를 줄인다 */
+.surface-compact .dice-stage{height:clamp(110px,calc(22 * var(--vh)),190px);max-width:320px}
+.surface-compact #die{max-width:320px}
+.surface-compact .dice-dialog{display:flex;flex-direction:column;align-items:center;gap:.5em}
+/* #16 위로 쏠린 화면 가운데로: 메뉴(왼쪽 목록 · 파티 카드), 환경설정(왼쪽 메뉴 · 오른쪽 내용) */
+[data-surface="pause-menu"] .expedition-menu{align-items:center}
+[data-surface="pause-menu"] .pause-menu{height:auto;max-height:100%;justify-content:center}
+[data-surface="pause-menu"] .menu-overview{height:auto;max-height:100%}
+.modern-surface .preferences-panel{display:flex;flex-direction:column}
+.modern-surface .preferences-panel>:first-child{margin-top:auto}
+.modern-surface .preferences-panel>:last-child{margin-bottom:auto}
+.modern-surface .preferences-nav>:first-child{margin-top:auto}
+/* #16 장비 비교: 내용을 세로 가운데로 */
+.modern-surface[data-surface="gear-compare"] .surface-content{display:flex;flex-direction:column}
+.modern-surface[data-surface="gear-compare"] .surface-content>:first-child{margin-top:auto}
+.modern-surface[data-surface="gear-compare"] .surface-content>:last-child{margin-bottom:auto}

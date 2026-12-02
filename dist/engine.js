@@ -1342,7 +1342,7 @@ function perform(s,a,events){
   case 'keepSaveData':case 'dropSaveData':{
    const p=s.pendingSave;if(s.phase!=='saveData'||!p)reject('기록할 세이브 데이터가 없습니다.');const item=p.entries.find(x=>x.hero===a.hero);if(!item)reject('원정에 참여한 전투원을 고르세요.');
    if(a.type==='dropSaveData'){item.decision='drop';item.replace=null;break;}
-   const slots=saveEntries(s,a.hero);if(slots.length>=SAVE_SLOTS&&!slots.some(x=>x.id===a.replace))reject(`세이브 데이터는 전투원당 ${SAVE_SLOTS}개까지입니다. 교체할 기록을 고르세요.`);
+   const slots=saveEntries(s,a.hero);if(slots.length>=SAVE_SLOTS&&!slots.some(x=>x.id===a.replace))reject(`세이브 데이터는 전투원당 ${SAVE_SLOTS}개까지입니다. 교체할 기록을 고르세요.`);if(slots.length>=SAVE_SLOTS&&slots.find(x=>x.id===a.replace)?.locked)reject('잠긴 세이브 데이터는 교체할 수 없습니다.');
    item.decision='keep';item.replace=slots.length>=SAVE_SLOTS?a.replace:null;break;
   }
   case 'closeExpedition':{
@@ -1359,7 +1359,13 @@ function perform(s,a,events){
    emit(events,'saveDataStored',kept?`세이브 데이터 ${kept}개를 기록했습니다.`:'세이브 데이터를 남기지 않고 원정을 마쳤습니다.',{kept});break;
   }
   case 'deleteSaveData':{
-   if(s.phase!=='lobby')reject('로비에서 세이브 데이터를 정리할 수 있습니다.');const list=saveEntries(s,a.hero),i=list.findIndex(e=>e.id===a.id);if(i<0)reject('세이브 데이터를 찾을 수 없습니다.');list.splice(i,1);emit(events,'saveDataDeleted','세이브 데이터를 삭제했습니다.');break;
+   if(s.phase!=='lobby')reject('로비에서 세이브 데이터를 정리할 수 있습니다.');const list=saveEntries(s,a.hero),i=list.findIndex(e=>e.id===a.id);if(i<0)reject('세이브 데이터를 찾을 수 없습니다.');if(list[i].locked)reject('잠긴 세이브 데이터는 버릴 수 없습니다. 먼저 잠금을 푸세요.');list.splice(i,1);
+   // v0.51 #7-1: 버리면 그 전투원의 잠재력 재료 1개.
+   const gr=s.collection.growth;gr.mats[a.hero]=(gr.mats[a.hero]||0)+1;emit(events,'saveDataDeleted',`세이브 데이터를 버렸습니다 · ${HEROES[a.hero]?.name||''} 잠재력 재료 +1`,{hero:a.hero,mats:1});break;
+  }
+  case 'saveFlag':{ // v0.51 #7-1: 즐겨찾기(fav) · 잠금(locked) 켜고 끄기. 원정 밖 어디서든.
+   const e=saveEntries(s,a.hero).find(x=>x.id===a.id);if(!e)reject('세이브 데이터를 찾을 수 없습니다.');const key=a.flag==='lock'?'locked':a.flag==='fav'?'fav':null;if(!key)reject('바꿀 표시를 고르세요.');
+   e[key]=!e[key];if(!e[key])delete e[key];emit(events,'saveFlag',key==='locked'?(e.locked?'잠갔습니다.':'잠금을 풀었습니다.'):(e.fav?'즐겨찾기에 넣었습니다.':'즐겨찾기에서 뺐습니다.'),{hero:a.hero,id:a.id,flag:key});break;
   }
   case 'newExpedition':{
    if(s.phase!=='lobby')reject('로비에서 새 원정을 시작할 수 있습니다.');if(s.runActive)reject('진행 중인 원정이 있습니다. 이어하거나 먼저 끝내 주세요.');
