@@ -29,13 +29,13 @@ test('v0.44 enemy HP is tuned up for everything but the training slime',()=>{
 test('v0.44 바르카 · 알베도: deck-made shards hit harder; embers and assists build 태양화',()=>{
  assert.match(V2_PARTNERS.varka,/\+40%/);assert.equal(FROST_DECK_BOOST,40);
  let s=arena(['lohen','durin','illuga'],['l_javelin','l_aim']);go(s,{type:'play',uid:'h0'});const shard=s.battle.hand.find(c=>c.key==='l_frost');assert.equal(shard.boost,40);
- go(s,{type:'play',uid:'h1'});const r=go(s,{type:'discard',uid:shard.uid});assert.deepEqual(dmg(r),[Math.round(110*1.6)]);assert.equal(s.battle.discard.find(c=>c.uid===shard.uid).boost,undefined); // 120% + 40%, once
+ go(s,{type:'play',uid:'h1'});const r=go(s,{type:'discard',uid:shard.uid});assert.deepEqual(dmg(r),[Math.round(115*1.6)]);assert.equal(s.battle.discard.find(c=>c.uid===shard.uid).boost,undefined); // 120% + 40%, once
  s=arena(['lohen','durin','illuga'],['l_strike']);s.battle.draw=[{uid:'x',owner:'lohen',key:'l_guard'}];const sup=go(s,{type:'support',hero:'lohen',target:foe(s).id});assert.ok(s.battle.hand.some(c=>c.uid==='x'));assert.equal(s.battle.frostBoost,30);assert.equal(dmg(sup).length,1);
  // 알베도
  s=arena(['durin','lohen','illuga'],['d_wave','d_wave','d_strike']);go(s,{type:'play',uid:'h0'});go(s,{type:'play',uid:'h1'});assert.equal(s.battle.solar,2);
- const hit=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(hit),[Math.round(95*1.1)]);s.battle.solar=SOLAR_MAX;assert.deepEqual(partnerMods(s,'durin'),{inc:.25,cr:0,cd:.2});
+ const hit=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(hit),[Math.round(100*1.1)]);s.battle.solar=SOLAR_MAX;assert.deepEqual(partnerMods(s,'durin'),{inc:.25,cr:0,cd:.2});
  s=arena(['durin','lohen','illuga'],[]);s.battle.draw=[{uid:'a',owner:'lohen',key:'l_strike'},{uid:'b',owner:'durin',key:'d_strike'},{uid:'c',owner:'durin',key:'d_resonance'}];go(s,{type:'support',hero:'durin'});
- assert.deepEqual(s.battle.hand.filter(c=>c.owner==='durin').map(c=>c.uid).sort(),['b','c']);assert.equal(s.shield,80); // 0코스트면 1장 더 · 알베도 공용 보호막 160%
+ assert.deepEqual(s.battle.hand.filter(c=>c.owner==='durin').map(c=>c.uid).sort(),['b','c']);assert.equal(s.shield,72); // 0코스트면 1장 더 · 알베도 공용 보호막 160% (v0.54: 두린 방어력 45)
 });
 
 test('v0.44 플린스 · 네페르: shields that survive the enemy turn burn; AP recovery sharpens the party',()=>{
@@ -45,30 +45,30 @@ test('v0.44 플린스 · 네페르: shields that survive the enemy turn burn; AP
  r=go(s,{type:'endTurn'});assert.ok(r.events.some(e=>e.text.includes('등불의 여운')));assert.ok(dmg(r).includes(Math.round(80*.3)));
  s=arena(['jahoda','lohen','durin'],['j_wind','j_energy','l_strike']);go(s,{type:'play',uid:'h0'});assert.equal(s.battle.neferCr,1);assert.ok(!s.battle.neferEdge);
  go(s,{type:'play',uid:'h1'});assert.equal(s.battle.neferEdge,true);assert.ok(Math.abs(partnerMods(s,'lohen').cr-.12)<1e-9);
- r=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.2*(1+.08*foe(s).crack))]); // +20%, 그리고 네페르가 낸 균열
+ r=go(s,{type:'play',uid:'h2',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(115*1.2*(1+.08*foe(s).crack))]); // +20%, 그리고 네페르가 낸 균열
  go(s,{type:'endTurn'});assert.equal(s.battle.neferCr,0);assert.equal(s.battle.neferEdge,false);
  s=arena(['jahoda','lohen','durin'],['j_strike','j_strike']);s.battle.draw=[{uid:'a',owner:'jahoda',key:'j_dart'},{uid:'b',owner:'lohen',key:'l_strike'}];go(s,{type:'support',hero:'jahoda',target:foe(s).id});assert.equal(s.battle.hand.length,4);assert.equal(s.battle.neferFog,30);
 });
 
 test('v0.44 리넷 · 타이나리: ability draws lift the party; the verdict sharpens Cyno',()=>{
  let s=arena(['lyney','lohen','durin'],['y_trick','l_strike']);s.battle.draw=Array.from({length:4},(_,i)=>({uid:'d'+i,owner:'lohen',key:'l_guard'}));go(s,{type:'play',uid:'h0'});assert.equal(s.battle.nyx,1);
- let r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.05)]);
+ let r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(115*1.05)]);
  s=arena(['lyney','lohen','durin'],['y_cane','y_cane','y_cane','l_strike']);for(const u of ['h0','h1','h2'])go(s,{type:'play',uid:u,target:foe(s).id});assert.equal(s.battle.tiana,1);
- r=go(s,{type:'play',uid:'h3',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(110*1.15)]);assert.equal(s.battle.tiana,undefined);
+ r=go(s,{type:'play',uid:'h3',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(115*1.15)]);assert.equal(s.battle.tiana,undefined);
  s=arena(['lyney','lohen','durin'],['l_guard','l_guard']);s.battle.draw=Array.from({length:4},(_,i)=>({uid:'d'+i,owner:'lohen',key:'l_strike'}));go(s,{type:'support',hero:'lyney'});assert.equal(s.battle.chooseDiscard,2);
  go(s,{type:'discard',uid:'h0'});go(s,{type:'discardDone'});assert.equal(s.battle.hand.length,3); // 1장 버리고 2장
  // 타이나리
  s=arena(['cyno','lohen','durin'],['c_thrust']);const b=s.battle;b.splitTurn=b.turn;assert.equal(partnerMods(s,'cyno').cr,.1);b.verdictUpTurn=b.turn;assert.equal(partnerMods(s,'cyno').cd,.15);assert.equal(partnerMods(s,'cyno',{verdict:true}).cd,.3);
- go(s,{type:'support',hero:'cyno',target:foe(s).id});assert.equal(s.battle.tighnariTurns,2);r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(120*1.3)]);
+ go(s,{type:'support',hero:'cyno',target:foe(s).id});assert.equal(s.battle.tighnariTurns,2);r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(115*1.3)]);
 });
 
 test('v0.44 말라니 · 카치나 split by mode: 추적 helps generated cards, 분쇄 helps the basic attack',()=>{
- let s=arena(['kinich','lohen','durin'],['k_dash','k_dash']);let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[85]);assert.ok(!s.battle.melody);
- r=go(s,{type:'support',hero:'kinich'});assert.deepEqual(dmg(r),[Math.round(85*1.2)]);assert.ok(s.battle.hand.some(c=>c.key==='k_shot'));assert.equal(s.battle.tracks,3);
+ let s=arena(['kinich','lohen','durin'],['k_dash','k_dash']);let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[115]);assert.ok(!s.battle.melody);
+ r=go(s,{type:'support',hero:'kinich'});assert.deepEqual(dmg(r),[Math.round(115*1.2)]);assert.ok(s.battle.hand.some(c=>c.key==='k_shot'));assert.equal(s.battle.tracks,3);
  go(s,{type:'endTurn'});s.battle.ap=6;s.support=6;go(s,{type:'ultimate',hero:'kinich'});assert.equal(s.battle.kmode,'crush');
  const basic=s.battle.hand.find(c=>c.key==='k_dash')||(s.battle.hand.push({uid:'kd',owner:'kinich',key:'k_dash'}),s.battle.hand.at(-1));
  foe(s).ward=50;go(s,{type:'support',hero:'kinich',target:foe(s).id});assert.equal(foe(s).ward,0);assert.equal(cardInfo(s,basic).cost,0);
- const before=s.battle.melody||0;r=go(s,{type:'play',uid:basic.uid,target:foe(s).id});assert.equal(s.battle.melody,before+1);assert.ok(dmg(r)[0]>=Math.round(85*1.24)); // +24%, 균열 포함
+ const before=s.battle.melody||0;r=go(s,{type:'play',uid:basic.uid,target:foe(s).id});assert.equal(s.battle.melody,before+1);assert.ok(dmg(r)[0]>=Math.round(115*1.24)); // +24%, 균열 포함
  assert.ok(Math.abs(partnerMods(s,'kinich').cd-.05*s.battle.melody)<1e-9);
  assert.match(V2_PARTNERS.mualani,/생성된 특수 카드/);assert.match(V2_PARTNERS.kachina,/기본 공격 카드/);assert.match(SKILL_COPY.supportAlt.kachina[1],/비용 0/);
  for(const p of Object.values(PARTNER_PASSIVES))assert.ok(p.desc.length>10);

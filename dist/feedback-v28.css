@@ -1630,3 +1630,7 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .deploy-v51 .dv-depth{grid-area:depth;align-self:center}
 .deploy-v51 .dv-start{grid-area:start;align-self:center;position:relative}
 .deploy-v51 .dv-start p{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0}
+/* v0.54 §1-1: 사라진 기록 자리 — 빈 자리와 같은 모양, 점선 테두리와 흐린 붉은 글자로 구분 */
+.team-slot.empty.lost{border-style:dashed;border-color:#8a5a52}.team-slot.empty.lost small{color:#d9a59a}.team-slot.empty.lost .ts-plus{color:#d9a59a}
+/* v0.54 §8-3: 파트너 설명 — 문장마다 한 줄, 덧붙임은 마지막 한 줄 */
+.partner-desc .pd-line{display:block}.partner-desc .pd-line+.pd-line{margin-top:.25em}

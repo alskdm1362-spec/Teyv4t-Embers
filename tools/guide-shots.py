@@ -4,7 +4,7 @@
   node start.mjs            # 다른 창에서 서버를 먼저 띄운다
   python3 tools/guide-shots.py            # 전부 다시 찍는다
   python3 tools/guide-shots.py raid-1 ap-2  # 이름을 준 화면만 다시 찍는다
-  python3 tools/guide-shots.py --sheet docs/V053-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
+  python3 tools/guide-shots.py --sheet docs/V054-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
 
 필요: python playwright(크로미움) · Pillow. 게임 코드는 건드리지 않고 QA 장면(dist/qa-fixtures.js)으로 화면을 고정해 찍는다.
 규칙: 1280×720, 화면 후처리 끔, 튜토리얼 말풍선 숨김, 같은 시드(EMBR-QAQA). 강조 표시는 그림에 새기지 않는다(guide.js의 marks).
@@ -55,7 +55,9 @@ SHOTS = [
  ('event-2', "F.qaFixture('eventPremium')", '', []),
  ('base-1', "F.qaFixture('base')", '', []),
  ('base-2', "F.qaFixture('camp')", '', []),
- ('gear-1', "F.qaFixture('gearOffer')", '', []),
+ # v0.54 §4-1: 1쪽 = 거점 상점(진열 5개), 1b쪽 = 정예 · 사건의 3택
+ ('gear-1', "F.qaFixture('base')", '', [click('[data-action="shop"]')]),
+ ('gear-1b', "F.qaFixture('gearOffer')", '', []),
  ('gear-2', "F.qaFixture('equipment')", '', []),
  ('escape-1', "F.qaFixture('lateBase')", '', []),
  ('escape-2', "F.qaFixture('lateBase')", '', [click('[data-action="escape-confirm"]')]),
@@ -148,4 +150,4 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--sheet']: sheet(args[1])
     else:
-        capture(set(args)); sheet(str(ROOT / 'docs' / 'V053-GUIDE-SHEET.webp'))
+        capture(set(args)); sheet(str(ROOT / 'docs' / 'V054-GUIDE-SHEET.webp'))

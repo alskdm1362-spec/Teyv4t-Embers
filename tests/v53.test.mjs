@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {act,hydrate,serialize,levelCap,XP_PER_LEVEL,findSave} from '../dist/engine.js';
-import {SAVE_SLOTS,SAVE_OUTCOMES,saveSlotProblem,uniqueSaveId,storeSaveEntry,normalizeOutcome} from '../dist/savedata.js';
+import {SAVE_SLOTS,SAVE_OUTCOMES,saveSlotProblem,nextSaveId,storeSaveEntry,normalizeOutcome} from '../dist/savedata.js';
 import {qaFixture} from '../dist/qa-fixtures.js';
 import {qaTune} from '../dist/qa-tune.js';
 import {FARM_STEPS,farmTutorialStart,farmTutorialActive} from '../dist/farm-tutorial.js';
@@ -45,13 +45,13 @@ test('v0.53 §2-2: the gear guide page states the five-piece shop',()=>{
 test('v0.53 §3-1: save IDs never collide and a full list needs an unlocked record to replace (game and QA share the rule)',()=>{
  let s=hydrate(serialize(qaFixture('battle')));s.collection.saveData.lohen=[];const ids=[];
  for(let i=0;i<SAVE_SLOTS;i++){s=qaTune(s,{type:'saveAdd',hero:'lohen'});ids.push(s.collection.saveData.lohen[0].id);}
- assert.equal(new Set(ids).size,SAVE_SLOTS);assert.ok(ids.every(id=>/-qa\d+$/.test(id)));
+ assert.equal(new Set(ids).size,SAVE_SLOTS);assert.ok(ids.every(id=>/-s\d+$/.test(id)));
  assert.throws(()=>qaTune(s,{type:'saveAdd',hero:'lohen'}),/교체할 기록/);
  const victim=s.collection.saveData.lohen[3];victim.savedAt='VICTIM';s.collection.saveData.lohen[5].locked=true;assert.throws(()=>qaTune(s,{type:'saveAdd',hero:'lohen',replace:s.collection.saveData.lohen[5].id}),/잠긴/);
  s=qaTune(s,{type:'saveAdd',hero:'lohen',replace:victim.id});assert.equal(s.collection.saveData.lohen.length,SAVE_SLOTS);assert.ok(!s.collection.saveData.lohen.some(e=>e.savedAt==='VICTIM'),'the chosen record was replaced');
  s=qaTune(s,{type:'saveAdd',hero:'lohen',replace:s.collection.saveData.lohen[9].id});assert.equal(new Set(s.collection.saveData.lohen.map(e=>e.id)).size,SAVE_SLOTS,'12 adds, all different');
- assert.equal(uniqueSaveId('a',['b']),'a');assert.equal(uniqueSaveId('a',['a','a-1']),'a-2');assert.equal(uniqueSaveId('a',[],'qa'),'a-qa1');
- const c={saveData:{lohen:[{id:'x'}]}};storeSaveEntry(c,'lohen',{id:'x'});assert.deepEqual(c.saveData.lohen.map(e=>e.id),['x-1','x'],'the game also numbers a repeated save');
+ {const c={saveData:{lohen:[{id:'a-s2'}]}};assert.equal(nextSaveId(c,'a'),'a-s3');assert.equal(c.saveSerial,2+1);}
+ const c={saveData:{lohen:[{id:'x'}]}};storeSaveEntry(c,'lohen',{id:'x'});assert.deepEqual(c.saveData.lohen.map(e=>e.id),['x-s2','x'],'the game also numbers a repeated save');
  assert.match(src('engine.js'),/problem=saveSlotProblem\(slots,a\.replace\)/);assert.match(src('engine.js'),/storeSaveEntry\(s\.collection,x\.hero,x\.entry,\{replace:x\.replace\}\)/);assert.equal(saveSlotProblem([],null),null);
 });
 

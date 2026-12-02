@@ -4,7 +4,7 @@ import {STARTERS,DISCOVERIES,NEW_CARDS,REWARD_POOL} from './awakening.js';
 import {ensureMap,depthScale,runAscension} from './map.js';
 export {runAscension} from './map.js';
 import {ENEMY_LOOKS,KIND_LOOKS,RAID_LOOK,pickLook,lookName} from './enemy-looks.js';
-import {SAVE_SLOTS,makeSaveEntry,applySaveEntry,saveSlotProblem,storeSaveEntry,normalizeOutcome,saveDeleteProblem} from './savedata.js';
+import {SAVE_SLOTS,makeSaveEntry,applySaveEntry,saveSlotProblem,storeSaveEntry,normalizeOutcome,saveDeleteProblem,dedupeSaveIds,initSaveSerial} from './savedata.js';
 export {SAVE_SLOTS,SAVE_OUTCOMES,saveValue} from './savedata.js';
 /* Teyvat: Oath of Embers — fan-game rules, independent of rendering. */
 import {INSIGHTS,INSIGHT_BRANCHES,insightSpec,compatibleSparkIds,effectDescription,awakenable,branchesOf,INSIGHT_OFFERED} from './card-insights.js';
@@ -20,13 +20,13 @@ import {GEAR,GEAR_SLOTS,gearFx,gearUsable,rollGearOffer,migrateEquipment,finalSt
 export {GEAR} from './growth.js';
 export {LOOT_RULES} from './expedition-content.js';
 export const HEROES = {
- lohen:{id:'lohen',name:'로엔',role:'단일 딜 · 버리기 추가공격',partner:'varka',partnerName:'바르카',color:'#70d5ce',weakness:'의태',summary:'서리 파편을 만들고 버려서 추가공격을 잇는 단일 대상 전투원.'},
- durin:{id:'durin',name:'두린',role:'서브딜 · 광역',partner:'albedo',partnerName:'알베도',color:'#bb91ef',weakness:'관측',summary:'광역 공격과 협공. 동료의 공격에 맞춰 적 전체를 태운다.'},
- illuga:{id:'illuga',name:'일루가',role:'파티 보호막',partner:'flins',partnerName:'플린스',color:'#f0ce65',weakness:'침식',summary:'등불로 공용 보호막을 가장 두껍게 쌓고, 남은 보호막을 다음 턴의 공격력으로 바꾼다.'},
- jahoda:{id:'jahoda',name:'야호다',role:'행동력 보충',partner:'nefer',partnerName:'네페르',color:'#ee99bf',weakness:'추적',summary:'0코스트 태엽 카드로 행동력을 채워 동료의 큰 카드를 돕는다.'},
- kinich:{id:'kinich',name:'키니치',role:'모드 전환 연타',partner:'mualani',partnerName:'말라니',partners:['mualani','kachina'],partnerNames:{mualani:'말라니',kachina:'카치나'},color:'#58c98a',weakness:'침식',summary:'「추적」 모드의 연타로 추적흔을 쌓고 「분쇄」 모드에서 터뜨린다. 필살기 버튼이 모드 전환이다.'},
- lyney:{id:'lyney',name:'리니',role:'드로우 보충',partner:'lynette',partnerName:'리넷',color:'#e2607c',weakness:'관측',summary:'카드를 빠르게 뽑는다. 손패 10장에 막히기 전에 버리는 마술로 푼다.'},
- cyno:{id:'cyno',name:'사이노',role:'명암 결합 한방',partner:'tighnari',partnerName:'타이나리',color:'#9d86f5',weakness:'의태',summary:'「심판」이 턴마다 죄·명계·의식으로 나뉘고, 손을 비우면 다시 하나로 합쳐 판정만큼 커진 한 방을 낸다.'},
+ lohen:{id:'lohen',name:'로엔',role:'단일 딜 · 버리기 추가공격',statRole:'dealer',partner:'varka',partnerName:'바르카',color:'#70d5ce',weakness:'의태',summary:'서리 파편을 만들고 버려서 추가공격을 잇는 단일 대상 전투원.'},
+ durin:{id:'durin',name:'두린',role:'서브딜 · 광역',statRole:'subDealer',partner:'albedo',partnerName:'알베도',color:'#bb91ef',weakness:'관측',summary:'광역 공격과 협공. 동료의 공격에 맞춰 적 전체를 태운다.'},
+ illuga:{id:'illuga',name:'일루가',role:'파티 보호막',statRole:'shielder',partner:'flins',partnerName:'플린스',color:'#f0ce65',weakness:'침식',summary:'등불로 공용 보호막을 가장 두껍게 쌓고, 남은 보호막을 다음 턴의 공격력으로 바꾼다.'},
+ jahoda:{id:'jahoda',name:'야호다',role:'행동력 보충',statRole:'pureSupport',partner:'nefer',partnerName:'네페르',color:'#ee99bf',weakness:'추적',summary:'0코스트 태엽 카드로 행동력을 채워 동료의 큰 카드를 돕는다.'},
+ kinich:{id:'kinich',name:'키니치',role:'모드 전환 연타',statRole:'dealer',partner:'mualani',partnerName:'말라니',partners:['mualani','kachina'],partnerNames:{mualani:'말라니',kachina:'카치나'},color:'#58c98a',weakness:'침식',summary:'「추적」 모드의 연타로 추적흔을 쌓고 「분쇄」 모드에서 터뜨린다. 필살기 버튼이 모드 전환이다.'},
+ lyney:{id:'lyney',name:'리니',role:'드로우 보충',statRole:'utility',partner:'lynette',partnerName:'리넷',color:'#e2607c',weakness:'관측',summary:'카드를 빠르게 뽑는다. 손패 10장에 막히기 전에 버리는 마술로 푼다.'},
+ cyno:{id:'cyno',name:'사이노',role:'명암 결합 한방',statRole:'dealer',partner:'tighnari',partnerName:'타이나리',color:'#9d86f5',weakness:'의태',summary:'「심판」이 턴마다 죄·명계·의식으로 나뉘고, 손을 비우면 다시 하나로 합쳐 판정만큼 커진 한 방을 낸다.'},
 };
 export const PARTNER_PASSIVES = {
  varka:{id:'varka',hero:'lohen',name:'서풍의 전술 감각',desc:V2_PARTNERS.varka+' · 전투당 되돌리기 +1회 · 붕괴 극복 시 보호막'},
@@ -124,7 +124,11 @@ export const STRESS_PER_DAMAGE=.75;
 // so a 9-point strike reads 피해 100% and a 7-point guard reads 보호막 200%.
 // v0.47: 전투원의 치명 확률은 모두 25%로 통일한다(나모 님 지시 11-29).
 export const HERO_CRIT=.25;
-export const HERO_STATS={lohen:{hp:420,atk:110,def:40,cr:.25,cd:1.5},durin:{hp:400,atk:95,def:50,cr:.25,cd:1.4},jahoda:{hp:380,atk:70,def:45,cr:.25,cd:1.2},illuga:{hp:560,atk:75,def:80,cr:.25,cd:1.2},kinich:{hp:430,atk:85,def:50,cr:.25,cd:1.3},lyney:{hp:380,atk:80,def:40,cr:.25,cd:1.4},cyno:{hp:400,atk:120,def:45,cr:.25,cd:2.0}};
+/* v0.54 §7: 능력치는 역할(statRole, 내부용 — 화면에 쓰지 않는다)로 고정한다. 전투원의 개성과 균형은 카드 계수로 맞춘다.
+   순서(테스트로 고정): 공격력 딜러 > 서브딜러 > 유틸 > 퓨어 > 쉴더 · 방어력 쉴더 > 퓨어 > 유틸 > 서브딜러 > 딜러 · 체력 퓨어 > 쉴더 > 유틸 > 서브딜러 > 딜러 · 치명 확률 · 치명 피해는 전원 같음. */
+export const ROLE_STATS=Object.freeze({dealer:{hp:400,atk:115,def:40,cr:HERO_CRIT,cd:1.5},subDealer:{hp:430,atk:100,def:45,cr:HERO_CRIT,cd:1.5},utility:{hp:460,atk:85,def:50,cr:HERO_CRIT,cd:1.5},pureSupport:{hp:520,atk:75,def:60,cr:HERO_CRIT,cd:1.5},shielder:{hp:500,atk:65,def:80,cr:HERO_CRIT,cd:1.5}});
+export const ROLE_NAMES=Object.freeze({dealer:'딜러',subDealer:'서브딜러',utility:'유틸 서포터',pureSupport:'퓨어 서포터',shielder:'쉴더'});
+export const HERO_STATS=Object.freeze(Object.fromEntries(Object.values(HEROES).map(h=>[h.id,{...ROLE_STATS[h.statRole]}])));
 // v0.48 §1: 파티 전원 보호막이던 것의 공용 환산값 — 알베도 124%×3명 → 160%, 일루가 필살기 238%×3명 → 300%.
 export const ALBEDO_SHIELD=160,ILLUGA_ULT_SHIELD=300,ILLUGA_CARRY=.3;
 export const ATK_PER_POINT=1/9,SHIELD_PER_POINT=2/7,PARTY_SHIELD_SHARE=1/3,ENEMY_HP_SCALE=9,ENEMY_DAMAGE_SCALE=17;
@@ -198,6 +202,13 @@ export function readiness(s){
  return warnings;
 }
 export function serialize(s){return JSON.stringify(s);}
+/* v0.54 §1-3: 첫 클리어 튜토리얼 단계 이름(farm-tutorial.js의 FARM_STEPS와 같은 순서 — 테스트가 맞춰 본다).
+   엔진은 지금 단계만 읽는다: 비경에 들어가 「battle」 단계(진입 직후 「enter」 포함)이면 철수를 거부한다. */
+export const FARM_STEP_IDS=['save','lobby','domain','pick','fill','enter','battle','loot','ack','leave','people','lohen','tab','slot','item','subs','equip'];
+export function farmTutorialStep(s){const ft=s.collection?.farmTutorial;return ft&&!ft.done&&!ft.force?FARM_STEP_IDS[ft.step]||null:null;}
+export const farmTutorialInDomain=s=>s.mode==='domain'&&['enter','battle'].includes(farmTutorialStep(s));
+// v0.54 §2: 읽을 때 겹친 세이브 ID를 고친 수. QA 불러오기가 읽고 토스트로 알린다(읽으면 0으로).
+let saveIdFixes=0;export const takeSaveIdFixes=()=>{const n=saveIdFixes;saveIdFixes=0;return n;};
 export function hydrate(json){
  let s=typeof json==='string'?JSON.parse(json):clone(json);
  if(!s||![1,2,3,STATE_VERSION].includes(s.version)||!Array.isArray(s.party)||!s.heroes||!s.collection)throw new Error('이 버전의 저장 데이터가 아닙니다.');
@@ -227,7 +238,7 @@ function normalizeSave(s){
  for(const h of Object.values(s.heroes)){h.body={...Object.fromEntries(PARTS.map(p=>[p,0])),...h.body};if(!h.acquired)h.acquired=[];h.legacyLoadout=false;h.removedCards??=[];h.curses??=[];}
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
- s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES)){s.collection.saveData[id]??=[];for(const e of s.collection.saveData[id])if(e)e.outcome=normalizeOutcome(e.outcome);}s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES)){s.collection.saveData[id]??=[];for(const e of s.collection.saveData[id])if(e)e.outcome=normalizeOutcome(e.outcome);}/* v0.54 §2: 이미 겹친 세이브 ID를 정리하고(맨 위가 원래 ID를 지킨다) 번호를 잇는다. */{const n=dedupeSaveIds(s.collection);if(n){saveIdFixes+=n;try{console.info(`세이브 ID ${n}개를 겹치지 않게 고쳤습니다.`);}catch{}}initSaveSerial(s.collection);}s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
  /* v0.51 #3: 세이브 데이터 프리셋 다섯 칸(칸마다 세 자리). 비경 · 레이드 팀 편성에서 불러온다. */
  s.collection.presets=Array.from({length:PRESET_COUNT},(_,i)=>{const p=s.collection.presets?.[i];return {saves:[0,1,2].map(j=>typeof p?.saves?.[j]==='string'?p.saves[j]:null)};});
 }
@@ -533,6 +544,8 @@ export const findSave=(s,id)=>id?Object.values(s.collection.saveData||{}).flat()
 // v0.51 #2: 성유물 비경은 세이브 데이터가 하나라도 생긴 뒤(= 첫 원정을 마친 뒤) 열린다.
 export const domainUnlocked=s=>Object.values(s.collection?.saveData||{}).some(l=>l?.length);
 // 팀 자리에서 쓸 수 있는 세이브: 있는 기록, 전투원 중복 없이. 빈 자리는 null.
+// v0.54 §1-1: 자리에 ID는 있는데 그 기록이 없으면(삭제 · 교체) 「사라진 기록」. 자동으로 다른 기록을 채우지 않는다.
+export const teamLost=(s,ids)=>[0,1,2].map(i=>!!ids?.[i]&&!findSave(s,ids[i]));
 export function teamEntries(s,ids){const seen=new Set();return [0,1,2].map(i=>{const e=findSave(s,ids?.[i]);if(!e||seen.has(e.hero))return null;seen.add(e.hero);return e;});}
 function defeat(s,events){if(s.mode==='raid'&&s.raidRun){settleRaid(s,events,'defeat');return;}if(s.mode==='domain'&&s.domainRun){settleDomain(s,events,'defeat');return;}s.phase='defeat';emit(events,'defeat','더는 전선을 유지할 수 없습니다. 시간의 흐름이 흔들립니다.');}
 // v0.44 파트너 패시브가 얹는 피해 · 치명 확률 · 치명 피해. 전투원이 편성돼 있으면 파트너도 함께 있다.
@@ -1475,12 +1488,13 @@ function perform(s,a,events){
   }
   // ---- v0.48 §5-5 비경 · §6 방치 ----
   case 'startDomain':{startDomainRun(s,a,events);break;}
-  case 'retryDomain':{ // v0.53 §1-2: 결과 닫기 + 같은 비경 · 같은 팀 세이브로 다시 들어가기를 한 명령으로. 못 들어가면 결과만 닫고 이유를 남긴다.
-   const res=s.lastDomainResult,id=a.id??res?.id,saves=a.saves??res?.saves??[];s.lastDomainResult=null;
-   try{startDomainRun(s,{id,saves,now:a.now},events);}catch(err){emit(events,'domainRetryBlocked',err.message,{id});}break;
-  }
-  case 'domainAdvance':{if(s.mode!=='domain'||s.phase!=='domainNext'||!s.domainRun)reject('이어갈 비경 전투가 없습니다.');beginBattle(s,DOMAINS[s.domainRun.id].fights[s.domainRun.stage],events);break;}
-  case 'finishDomain':{if(s.mode!=='domain'||!s.domainRun)reject('진행 중인 비경이 없습니다.');settleDomain(s,events,'retreat');break;}
+  case 'retryDomain':{ /* v0.53 §1-2 · v0.54 §1-2: 결과 닫기 + 같은 비경 · 원래 팀으로 다시 들어가기를 한 명령으로. 무엇이 유효한지는 엔진이 본다(화면은 거르지 않는다).
+   원래 팀(결과에 남은 자리 그대로) 중 기록이 하나라도 없으면 출발하지 않는다. 결과를 닫고, 없는 자리를 비운 팀으로 그 비경의 팀 편성 화면에 보낸다(to:'team'). */
+   const res=s.lastDomainResult;if(!res)reject('다시 할 비경 결과가 없습니다.');const id=res.id,saves=res.saves||[],party=res.party||[];
+   const lost=saves.map((sid,i)=>findSave(s,sid)?null:(HEROES[party[i]]?.name||'전투원')).filter(Boolean);s.lastDomainResult=null;
+   if(lost.length){s.collection.domainTeam=[0,1,2].map(i=>saves[i]&&findSave(s,saves[i])?saves[i]:null);emit(events,'domainRetryBlocked',`${lost.join(', ')}의 기록이 없어 팀을 다시 채워야 합니다.`,{id,to:'team',lost});break;}
+   try{startDomainRun(s,{id,saves,now:a.now},events);}catch(err){s.collection.domainTeam=[0,1,2].map(i=>saves[i]||null);emit(events,'domainRetryBlocked',err.message,{id,to:'team'});}break;}
+  case 'finishDomain':{if(s.mode!=='domain'||!s.domainRun)reject('진행 중인 비경이 없습니다.');if(farmTutorialInDomain(s))reject('튜토리얼 중에는 철수할 수 없습니다.');settleDomain(s,events,'retreat');break;}
   case 'ackDomain':{s.lastDomainResult=null;break;}
   case 'claimIdle':{
    const gr=s.collection.growth,now=Number(a.now);if(!Number.isFinite(now))reject('시각을 확인하세요.');const st=idleStatus(gr.domain.idleAt,now);if(!st.active)reject('비경을 한 번 직접 돌파하면 잔불 탐사대가 출발합니다.');if(st.amount<=0)reject('아직 모인 소재가 없습니다.');
@@ -1515,6 +1529,7 @@ function startDomainRun(s,a,events){
    if(s.phase!=='lobby')reject('로비에서 비경에 들어갈 수 있습니다.');const d=DOMAINS[a.id];if(!d)reject('비경을 고르세요.');if(!domainUnlocked(s))reject('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');
    // v0.51 #2: 비경 팀도 세이브 데이터 1~3개(전투원당 하나).
    const ids=[...new Set((a.saves||[]).filter(Boolean))],picked=ids.map(id=>findSave(s,id)).filter(Boolean);
+   if(picked.length!==ids.length)reject('사라진 기록이 있는 자리가 있습니다. 그 자리를 비우거나 다시 채우세요.');
    if(!picked.length||picked.length!==ids.length||picked.length>PARTY_SIZE)reject('비경에 들어갈 세이브 데이터를 1~3개 고르세요.');if(new Set(picked.map(e=>e.hero)).size!==picked.length)reject('한 전투원의 세이브 데이터는 하나만 고를 수 있습니다.');
    const party=picked.map(e=>e.hero);
    stashRun(s);s.party=party;for(const e of picked)s.heroes[e.hero]=applySaveEntry({...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))},e);

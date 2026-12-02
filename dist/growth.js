@@ -153,15 +153,16 @@ export const POT_IDS=Object.freeze(POT_NODES.map(n=>n.id));
 export const POT_RULES=Object.freeze({cardPer:2,statPer:1.6,crPer:2,cdPer:4,starterPct:5,starterOver:5,sparkChance:.25,specBase:5,specPer:2,specStep:10,specMax:10,exchange:3,
  supportPer:10,passivePer:25,rewardClear:3,rewardFail:1,rewardEscape:{11:1,18:2,23:2},ascPer:3});
 const pct=n=>`${n}%`;
-/* 전투원별 (§4-3). n4: 대표 고유 카드, n5·n6: 능력치, n5a: 시작 특기 카드, n7: 기준을 넘으면 붙는 특기 피해. */
+/* 전투원별 (§4-3). n4: 대표 고유 카드, n5·n6: 능력치, n5a: 시작 특기 카드, n7: 기준을 넘으면 붙는 특기 피해.
+   v0.54 §7-4: 기준(th)은 그 능력치의 기본값 × 1.3을 10 단위로 올린 값(engine.js ROLE_STATS 기준). 기본값을 바꾸면 같이 바꾼다 — tests/v54가 맞춰 본다. */
 export const POT_HERO=Object.freeze({
  lohen:{n4:{card:'l_breach',text:'「빙열 돌파」: 서리 파편을 3장 이상 버리면 1장 드로우.'},n5:'cr',n6:'atk',n5a:{card:'l_pierce',stat:'atk',th:150,text:'「서릿발 관통」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'버려진 카드의 추가공격 피해'}},
  durin:{n4:{card:'d_hand',text:'「공명하는 손」: 연계 발동이 턴당 1회 → 2회.'},n5:'cr',n6:'atk',n5a:{card:'d_wave',stat:'atk',th:130,text:'「흑염의 날개」 피해 +5%. 공격력이 130을 넘으면 +5% 더.'},n7:{stat:'atk',th:130,what:'전체 공격 피해'}},
  illuga:{n4:{card:'i_riposte',text:'「빛의 응수」: 소모한 보호막의 30%를 돌려받는다.'},n5:'def',n6:'hp',n5a:{card:'i_counter',stat:'def',th:110,text:'「되비추는 빛」 보호막 +5%. 방어력이 110을 넘으면 +5% 더.'},n7:{stat:'def',th:110,what:'되비춤 피해'}},
- jahoda:{n4:{card:'j_reserve',text:'「예비 동력」: 보존되면 1장 드로우 추가.'},n5:'atk',n6:'hp',n5a:{card:'j_wind',stat:'atk',th:100,text:'「태엽 감기」: 공격력이 100을 넘으면 전투마다 첫 사용에 행동력 +1 · 1장 드로우.'},n7:{stat:'def',th:60,what:'행동력을 회복한 턴의 아군 공격 피해'}},
- kinich:{n4:{card:'k_fist',text:'「맹렬한 주먹」: 추적흔 5 이상이면 2회 타격.'},n5:'cd',n6:'atk',n5a:{card:'k_loop',stat:'atk',th:120,text:'「고리 선회」 피해 +5%. 공격력이 120을 넘으면 +5% 더.'},n7:{stat:'atk',th:120,what:'연타 카드 피해'}},
- lyney:{n4:{card:'y_cane',text:'「지팡이 묘기」: 「마술 모자」를 1장 → 2장 생성.'},n5:'atk',n6:'hp',n5a:{card:'y_trick',stat:'atk',th:110,text:'「카드 마술」: 공격력이 110을 넘으면 1장 더 드로우.'},n7:{stat:'atk',th:110,what:'생성 카드 피해'}},
- cyno:{n4:{card:'c_claw',text:'「검은 발톱」: 의식의 판정 +1.'},n5:'atk',n6:'hp',n5a:{card:'c_judgment',stat:'atk',th:160,text:'「심판」 피해 +5%. 공격력이 160을 넘으면 +5% 더.'},n7:{stat:'atk',th:160,what:'「심판」 피해'}},
+ jahoda:{n4:{card:'j_reserve',text:'「예비 동력」: 보존되면 1장 드로우 추가.'},n5:'atk',n6:'hp',n5a:{card:'j_wind',stat:'atk',th:100,text:'「태엽 감기」: 공격력이 100을 넘으면 전투마다 첫 사용에 행동력 +1 · 1장 드로우.'},n7:{stat:'def',th:80,what:'행동력을 회복한 턴의 아군 공격 피해'}},
+ kinich:{n4:{card:'k_fist',text:'「맹렬한 주먹」: 추적흔 5 이상이면 2회 타격.'},n5:'cd',n6:'atk',n5a:{card:'k_loop',stat:'atk',th:150,text:'「고리 선회」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'연타 카드 피해'}},
+ lyney:{n4:{card:'y_cane',text:'「지팡이 묘기」: 「마술 모자」를 1장 → 2장 생성.'},n5:'atk',n6:'hp',n5a:{card:'y_trick',stat:'atk',th:120,text:'「카드 마술」: 공격력이 120을 넘으면 1장 더 드로우.'},n7:{stat:'atk',th:120,what:'생성 카드 피해'}},
+ cyno:{n4:{card:'c_claw',text:'「검은 발톱」: 의식의 판정 +1.'},n5:'atk',n6:'hp',n5a:{card:'c_judgment',stat:'atk',th:150,text:'「심판」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'「심판」 피해'}},
 });
 const STAT_WORD={atk:'공격력',def:'방어력',hp:'체력',cr:'치명 확률',cd:'치명 피해'};
 export function potStatPer(k){return k==='cr'?POT_RULES.crPer:k==='cd'?POT_RULES.cdPer:POT_RULES.statPer;}

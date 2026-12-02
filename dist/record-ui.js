@@ -34,8 +34,9 @@ export function recordRow(e,{action='record-open',selected=false,disabled=false,
 export const sortRecords=list=>[...list].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
 
 // 팀 자리. ctx = domain | raid | preset, 자리 번호 i.
-export function teamSlot(e,i,ctx,{locked=false}={}){
- if(!e)return `<button class="team-slot empty" data-action="team-slot" data-ctx="${ctx}" data-slot="${i}" aria-label="빈 자리 ${i+1} · 기록 화면 열기"><span class="ts-plus" aria-hidden="true">＋</span><small>빈 자리</small><em>눌러서 세이브 데이터 고르기</em></button>`;
+// lost = 그 자리가 가리키던 기록이 지워졌거나 교체됨(v0.54 §1-1). 빈 자리처럼 눌러서 다시 채운다.
+export function teamSlot(e,i,ctx,{locked=false,lost=false}={}){
+ if(!e)return `<button class="team-slot empty ${lost?'lost':''}" data-action="team-slot" data-ctx="${ctx}" data-slot="${i}" aria-label="${lost?'사라진 기록':'빈 자리'} ${i+1} · 기록 화면 열기"><span class="ts-plus" aria-hidden="true">＋</span><small>${lost?'사라진 기록':'빈 자리'}</small><em>${lost?'지워졌거나 교체된 기록입니다 · 눌러서 다시 고르기':'눌러서 세이브 데이터 고르기'}</em></button>`;
  const h=HEROES[e.hero];
  return `<button class="team-slot filled" data-action="team-slot" data-ctx="${ctx}" data-slot="${i}" style="--accent:${h.color}" aria-label="${h.name} 자리 · 바꾸기" ${locked?'disabled':''}><img class="ts-art" src="${standingArt(e.hero)}" alt="" draggable="false"><span class="ts-copy"><strong>${h.name}${saveMarks(e)}</strong><small>${esc(e.savedAt||'')}</small><em>Lv.${e.level||1} · 전투력 ${e.value||0} · 덱 ${e.deck?.length||0} · 각성 ${awakened(e)}</em></span><span class="ts-clear" data-action="team-clear" data-ctx="${ctx}" data-slot="${i}" role="button" aria-label="${h.name} 빼기">×</span></button>`;
 }
