@@ -13,10 +13,13 @@ class Audio extends EventTarget{
 function setup(extra={}){const audio=new Audio(),visibility=new Visibility(),mix=[],changes=[],errors=[],director=new MusicDirector(audio,{fadeOut:.012,fadeIn:.01,visibilityTarget:visibility,setMixGain:(...v)=>mix.push(v),onTrackChange:id=>changes.push(id),onError:error=>errors.push(error),...extra});return {audio,visibility,mix,changes,errors,director};}
 
 test('scene routing distinguishes rest, exploration, elite and final boss including defeats',()=>{
- for(const phase of ['title','base','camp','ending'])assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:2}),'main');
+ // 12-02: main은 타이틀 곡, 거점 · 야영 · 클리어는 거점 곡
+ assert.equal(sceneMusic({phase:'title'}),'main');for(const phase of ['base','camp','ending'])assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:2}),'base');
  assert.equal(sceneMusic({phase:'battle',node:0}),'battle');assert.equal(sceneMusic({phase:'lobby'}),'lobby');assert.equal(sceneMusic({phase:'battle',mode:'raid'}),'raid');assert.equal(sceneMusic({phase:'event',node:4}),'stage-a');assert.equal(sceneMusic({phase:'reward',node:6}),'stage-b');
  assert.equal(sceneMusic({phase:'battle',node:6}),'boss');assert.equal(sceneMusic({phase:'defeat',node:6}),'boss');
- for(const phase of ['battle','reward','defeat']){assert.equal(sceneMusic({phase,mode:'farm',node:7}),'stage-a');assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:1}),'boss');assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:2}),'boss-final');}
+ assert.equal(sceneMusic({phase:'reward',mode:'farm',node:7}),'stage-a');assert.ok(['battle','battle-2','battle-3'].includes(sceneMusic({phase:'battle',mode:'farm',node:7,domainRun:{id:2}})),'비경 전투는 전투 곡');
+ assert.equal(sceneMusic({phase:'battle',node:2,tutorial:{active:true}}),'tutorial-battle');assert.equal(sceneMusic({phase:'battle',node:9,shortRun:true}),'tutorial-battle');assert.deepEqual([9,10,11].map(node=>sceneMusic({phase:'battle',mode:'route',node})),['battle','battle-2','battle-3']);assert.ok(['sky-1','sky-2'].includes(sceneMusic({phase:'battle',mode:'route',node:17})),'천공 배경은 천공 전투 곡');
+ for(const phase of ['battle','reward','defeat']){assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:1}),'boss');assert.equal(sceneMusic({phase,mode:'challenge',challengeStage:2}),'boss-final');}
 });
 
 test('source selection never autoplays before a gesture and same-track scene updates preserve progress',async()=>{

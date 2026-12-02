@@ -118,13 +118,13 @@ test('12-02 필살기 컷신: 영상으로 바꾸고, 끝나자마자 이어 간
  const C=await import('../dist/ult-cutscene.js');const {HEROES}=await import('../dist/engine.js');
  for(const h of Object.keys(HEROES))assert.ok(C.CUTSCENES[h],h+' 컷신 있음');
  for(const [n,c] of Object.entries(C.CLIPS)){const f=new URL('../dist/'+c.src,import.meta.url);assert.ok(fs.existsSync(f),n);const b=fs.readFileSync(f);assert.equal(b.subarray(4,8).toString(),'ftyp',n+' 는 mp4');assert.ok(b.length<5e6,n+' 5MB 미만');}
- assert.deepEqual(Object.fromEntries(Object.entries(C.CLIPS).map(([n,c])=>[n,c.ms])),{lohen:3980,durin:1760,illuga:1040,jahoda:2210,'kinich-crush':1610,'kinich-chase':2180,lyney:2870,'cyno-1':1620,'cyno-2':790},'원본 GIF 길이 그대로');
+ assert.deepEqual(Object.fromEntries(Object.entries(C.CLIPS).map(([n,c])=>[n,c.ms])),{lohen:3980,durin:1760,illuga:1040,jahoda:2220,'kinich-crush':1620,'kinich-chase':2180,lyney:2880,'cyno-1':1620,'cyno-2':800},'12-02 소리 넣은 영상의 길이');for(const [n,c] of Object.entries(C.CLIPS))assert.ok(fs.existsSync(new URL('../dist/'+c.audio,import.meta.url)),n+' 소리');
  assert.deepEqual(C.cutscenePlan('kinich','crush').parts,['kinich-crush']);assert.deepEqual(C.cutscenePlan('kinich','chase').parts,['kinich-chase']);
- assert.deepEqual(C.cutscenePlan('cyno').parts,['cyno-1',{black:300},'cyno-2']);assert.equal(C.cutsceneMs(C.cutscenePlan('cyno')),1620+300+790);
+ assert.deepEqual(C.cutscenePlan('cyno').parts,['cyno-1',{black:300},'cyno-2']);assert.equal(C.cutsceneMs(C.cutscenePlan('cyno')),1620+300+800);
  assert.deepEqual(C.cutscenePlan('lohen').after,{skipDash:true,skip:100});assert.deepEqual(C.cutscenePlan('illuga').after,{skip:240});assert.deepEqual(C.cutscenePlan('lyney').spot,{at:300,resume:850});
  for(const h of ['durin','jahoda','kinich','cyno'])assert.deepEqual(C.CUTSCENES[h].after||{},{},h+' 는 컷신 뒤 바로');
  const motion=src('motion.js');assert.match(motion,/const cs=!this\.short\(\)&&camCutin&&camHero\?cutscenePlan\(camHero,modeEv\?\.mode\):null/,'짧은 연출이면 예전 컷인');
- assert.match(motion,/await playCutscene\(cs\)\)\{cut=cs\.after;return;\}await this\.cutin\(hero,'ultimate'\)/,'영상을 못 틀면 예전 그림 컷인');
+ assert.ok(motion.includes("await playCutscene(cs,{sound:this.clip})){cut=cs.after;return;}await this.cutin(hero,'ultimate')"),'영상을 못 틀면 예전 그림 컷인');
  assert.match(motion,/cut\?\.skipDash\?1:165/);assert.match(motion,/skip:lyneyCut\.spot\.resume/);assert.match(motion,/cutinMs/);
  assert.match(src('battle-vfx.js'),/born:performance\.now\(\)\+\(\(step\.delay\|\|0\)-\(options\.skip\|\|0\)\)\/speed/,'이펙트 앞부분 건너뛰기');
  const srv=fs.readFileSync(new URL('../start.mjs',import.meta.url),'utf8');assert.match(srv,/'\.mp4':'video\/mp4'/);assert.match(srv,/206/,'범위 요청(Safari)');
