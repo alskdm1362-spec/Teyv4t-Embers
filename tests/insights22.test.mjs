@@ -23,7 +23,7 @@ test('54 deck cards have branches: 40 take five (A 안정 / B 자원 / C 변형 
 });
 test('the forecast leaves state untouched, shows the non-crit number and matches a non-crit hit',()=>{
  const s=battle('l_pierce','A'),before=serialize(s),enemy=s.battle.enemies[0].id,p=predictCardEffect(s,'one',enemy);
- assert.equal(serialize(s),before);assert.equal(p.enemies[enemy].damage,Math.round(180*110/100*100/110));assert.match(cardInfo(s,s.battle.hand[0]).desc,/피해 180%/);
+ assert.equal(serialize(s),before);assert.equal(p.enemies[enemy].damage,Math.round(180*115/100*100/110));assert.match(cardInfo(s,s.battle.hand[0]).desc,/피해 180%/);
  const result=play(s);assert.equal(result.events.find(e=>e.type==='damage').amount,p.enemies[enemy].damage);
 });
 test('Illuga: shield conversion, healing with scar relief and 되비춤 have different payoffs',()=>{

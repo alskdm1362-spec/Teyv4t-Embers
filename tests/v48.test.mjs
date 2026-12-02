@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {domainUnlocked,createGame,act,hydrate,serialize,cardInfo,CARDS,HEROES,HERO_STATS,ROUTE,heroStats,heroStatsWith,baseStats,handLimit,trackCap,scarLimit,gearOffer,gearPrice,canEscape,runMaterials,isVeteran,lohenFixed,expeditionCleared,baseHeal,removalCost,runAscension,idleNow,STATE_VERSION,LOHEN_ULT_PCT,ALBEDO_SHIELD,ILLUGA_ULT_SHIELD,FLINS_GLOW,BOSS_GIMMICK,BOSS_GIMMICK_PLUS,RAID_RULES,EQUIPMENT} from '../dist/engine.js';
-import {GEAR,GEAR_KEYS,GEAR_SLOTS,GEAR_GRADES,gearUsable,rollGearOffer,migrateEquipment,gearFx,ART_SETS,ART_RULES,ART_SUB_RANGE,ART_MAIN_POOL,rollArtifact,validArtifact,subGrade,artScore,dismantleValue,POT_NODES,POT_TOTAL,POT_HERO,POT_RULES,potOpen,partnerBoost,specBonus,starterBonus,ASCENSION,ASC_MAX,ascMods,imprintMul,ascMatBonus,IDLE_RULES,idleStatus,DOMAINS,finalStats,normalizeGrowth,newGrowth} from '../dist/growth.js';
+import {GEAR,GEAR_KEYS,GEAR_SLOTS,GEAR_GRADES,gearUsable,rollGearOffer,migrateEquipment,gearFx,ART_SETS,ART_RULES,ART_SUB_RANGE,ART_MAIN_POOL,rollArtifact,validArtifact,subGrade,artScore,dismantleValue,POT_NODES,POT_TOTAL,ASC_RULES,POT_HERO,POT_RULES,potOpen,partnerBoost,specBonus,starterBonus,ASCENSION,ASC_MAX,ascMods,imprintMul,ascMatBonus,IDLE_RULES,idleStatus,DOMAINS,finalStats,normalizeGrowth,newGrowth} from '../dist/growth.js';
 import {V2_CARDS,V2_BRANCHES,V2_NO_AWAKEN,V2_PASSIVES,V2_PARTNERS} from '../dist/cards-v2.js';
 import {depthScale,generateMap,VETERAN_SCALE} from '../dist/map.js';
 import {SAVE_FORMAT} from '../dist/save-seed.js';
@@ -26,7 +26,7 @@ const wear=(s,hero,list)=>{const gr=live(s);for(const a of list){a.id=++gr.artSe
 
 test('v0.48 §1 통합 보호막: one shared pool, anyone\'s guard feeds it, any hit drains it, scars stay with the hero who was hit',()=>{
  const s=arena(['lohen','durin','illuga'],['l_guard','d_guard','i_guard']);
- go(s,{type:'play',uid:'h0'});assert.equal(s.shield,66);go(s,{type:'play',uid:'h1'});assert.equal(s.shield,66+57);go(s,{type:'play',uid:'h2'});assert.equal(s.shield,66+57+Math.round(80*1.12));
+ go(s,{type:'play',uid:'h0'});assert.equal(s.shield,69);go(s,{type:'play',uid:'h1'});assert.equal(s.shield,69+60);go(s,{type:'play',uid:'h2'});assert.equal(s.shield,69+60+Math.round(80*1.12));
  for(const id of s.party)assert.equal(s.heroes[id].shield,undefined,'no personal shields');
  const pool=s.shield,hp=s.hp,r=hit(s,'durin',pool+40);assert.equal(s.hp,hp-40);assert.equal(s.heroes.durin.scar,40);assert.equal(s.heroes.lohen.scar||0,0);assert.equal(r.events.find(e=>e.type==='enemyAttack').blocked,pool);
  assert.equal(s.shield,0,'the shield is gone when the next turn starts');
@@ -49,11 +49,12 @@ test('v0.48 §1-2 shield-based effects read the shared pool: 일루가 패시브
 test('v0.48 §1-3 · §1-4 일루가 follows the 100% DEF per AP baseline; ATK-based guards drop to 60%',()=>{
  assert.equal(CARDS.i_guard.text,'방어력 기반 보호막 100%.');assert.match(CARDS.i_counter.text,/^방어력 기반 보호막 200%\. 되비춤/);assert.equal(CARDS.i_watch.text,'방어력 기반 보호막 200%. 보존: 보호막 250%.');
  assert.deepEqual(CARDS.i_watch.keywords,['unique','retain']);assert.ok(!CARDS.i_watch.keywords.includes('finale'));assert.match(CARDS.i_cover.text,/방어력 기반 보호막 50%/);
- for(const k of ['l_guard','d_guard','k_dodge','c_stance'])assert.equal(CARDS[k].text,'공격력 기반 보호막 60%.',k);for(const k of ['j_cache','y_hat'])assert.match(CARDS[k].text,/^방어력 기반 보호막 150%/,k);
+ for(const k of ['l_guard','d_guard','k_dodge','c_stance'])assert.equal(CARDS[k].text,'공격력 기반 보호막 60%.',k);for(const k of ['j_cache','y_hat'])assert.match(CARDS[k].text,/^방어력 기반 보호막 125%/,k); // v0.54 후속: 150 → 125%
  // 등대: 쥐고 있다가 쓰면 250%, 턴은 끝나지 않는다
  const s=arena(['illuga','lohen','durin'],['i_watch']);go(s,{type:'endTurn'});const c=s.battle.hand.find(x=>x.key==='i_watch');assert.ok(c.retained>=1);s.battle.ap=6;const turn=s.battle.turn;go(s,{type:'play',uid:c.uid});assert.equal(s.shield,Math.round(80*2.5*1.12));assert.equal(s.battle.turn,turn);
  // 일루가 1코(80)가 다른 1코 방어 카드(51~72)보다 크다
- const one=id=>Math.round((id==='jahoda'||id==='lyney'?HERO_STATS[id].def*1.5:HERO_STATS[id].atk*.6));for(const id of ['lohen','durin','kinich','cyno','jahoda','lyney'])assert.ok(one(id)<80&&one(id)>=51,id+' '+one(id));
+ // v0.54 후속(나모 님 12-03): 야호다 · 리니 방어 카드 150 → 125% — 야호다 75 · 리니 63으로 다시 일루가 1코(80)보다 작다.
+ const one=id=>Math.round((id==='jahoda'||id==='lyney'?HERO_STATS[id].def*1.25:HERO_STATS[id].atk*.6));for(const id of ['lohen','durin','kinich','cyno','jahoda','lyney'])assert.ok(one(id)<80&&one(id)>=51,id+' '+one(id));
 });
 
 test('v0.48 §2 원정 장비: 36 pieces in three slots and three grades, none tied to basic cards, old saves move to three slots',()=>{
@@ -70,15 +71,15 @@ test('v0.48 §2 원정 장비: 36 pieces in three slots and three grades, none t
  const gr=live(s);assert.equal(gr.artifacts.length,0);assert.equal(gr.dust,0);assert.equal(gr.common,0);assert.ok(Object.values(gr.mats).every(n=>n===0));assert.ok(Object.values(gr.potential.lohen).every(n=>n===0));assert.equal(s.shop.stock.length,5,'v0.52: five on the shelf');
 });
 test('v0.48 §2 gear changes final stats and fires in battle; the compare value swaps exactly one piece',()=>{
- const s=arena(['lohen','kinich','cyno'],['l_strike','l_strike','l_guard']);const st0=heroStats('lohen',s);assert.deepEqual([st0.hp,st0.atk,st0.def],[420,110,40]);
- s.heroes.lohen.equipment={weapon:'nightBow',armor:'tealCoat',accessory:'maskBall'};const st=heroStats('lohen',s);assert.deepEqual([st.hp,st.atk,st.def],[420+85,110+14,40+5]);assert.ok(Math.abs(st.cr-.33)<1e-9&&Math.abs(st.cd-1.65)<1e-9);
- const cmp=heroStatsWith(s,'lohen',{equipment:{weapon:'emberLance'}});assert.equal(cmp.atk,110+22);assert.equal(cmp.def,45);assert.equal(heroStats('lohen',s).atk,124,'comparing does not change the state');
+ const s=arena(['lohen','kinich','cyno'],['l_strike','l_strike','l_guard']);const st0=heroStats('lohen',s);assert.deepEqual([st0.hp,st0.atk,st0.def],[400,115,40]);
+ s.heroes.lohen.equipment={weapon:'nightBow',armor:'tealCoat',accessory:'maskBall'};const st=heroStats('lohen',s);assert.deepEqual([st.hp,st.atk,st.def],[400+85,115+14,40+5]);assert.ok(Math.abs(st.cr-.33)<1e-9&&Math.abs(st.cd-1.65)<1e-9);
+ const cmp=heroStatsWith(s,'lohen',{equipment:{weapon:'emberLance'}});assert.equal(cmp.atk,115+22);assert.equal(cmp.def,45);assert.equal(heroStats('lohen',s).atk,129,'comparing does not change the state');
  // 턴 첫 카드 +30%, 둘째 카드는 그대로. 이 전투원이 만드는 보호막 +8%
- let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(124*1.3)]);r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[124]);
- go(s,{type:'play',uid:'h2'});assert.equal(s.shield,Math.round(124*.6*1.08));
+ let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(129*1.3)]);r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[129]);
+ go(s,{type:'play',uid:'h2'});assert.equal(s.shield,Math.round(129*.6*1.08));
  // 전용 장비: 추적흔 상한, 판정 +1 시작, 전용이 아니면 효과 없음. 손패 상한 -2
- assert.equal(trackCap(s),10);s.heroes.kinich.equipment.weapon='drakeCleaver';assert.equal(trackCap(s),13);s.heroes.lohen.equipment.weapon='drakeCleaver';assert.equal(gearFx(s.heroes.lohen.equipment,'lohen').trackCap,undefined);assert.equal(heroStats('lohen',s).atk,124,'the main stat still counts');
- assert.equal(handLimit(s),10);s.heroes.cyno.equipment.armor='goldVestment';assert.equal(handLimit(s),8);assert.equal(scarLimit('lohen',s),Math.round(505*.5));s.heroes.lohen.equipment.armor='snowBoots';assert.equal(scarLimit('lohen',s),Math.round(505*.5*1.1));
+ assert.equal(trackCap(s),10);s.heroes.kinich.equipment.weapon='drakeCleaver';assert.equal(trackCap(s),13);s.heroes.lohen.equipment.weapon='drakeCleaver';assert.equal(gearFx(s.heroes.lohen.equipment,'lohen').trackCap,undefined);assert.equal(heroStats('lohen',s).atk,129,'the main stat still counts');
+ assert.equal(handLimit(s),10);s.heroes.cyno.equipment.armor='goldVestment';assert.equal(handLimit(s),8);assert.equal(scarLimit('lohen',s),Math.round(485*.5));s.heroes.lohen.equipment.armor='snowBoots';assert.equal(scarLimit('lohen',s),Math.round(485*.5*1.1));
  assert.ok(!gearUsable('frostEdge','durin')&&gearUsable('frostEdge','lohen')&&gearUsable('nightBow','durin'));
  // 처치 시 행동력 +1 (턴당 1회) · 전투의 첫 공격은 반드시 치명
  const k=arena(['lohen','durin','illuga'],['l_strike','l_strike'],{enemies:2});k.battle.noCrit=false;k.heroes.lohen.equipment.weapon='emberLance';for(const e of k.battle.enemies)e.hp=e.maxHp=1;k.battle.ap=3;
@@ -112,7 +113,7 @@ test('v0.48 §3 거점 탈출: three bases only, a clear-judged save record, few
 test('v0.48 §4 잠재력: ten nodes, 38 levels for 76 materials, opened in order, common currency fills the gap',()=>{
  assert.deepEqual(POT_NODES.map(n=>[n.no,n.max,n.cost]),[['1',1,2],['2',10,1],['3',10,1],['4',1,5],['5',5,2],['5-1',1,5],['5-2',1,4],['6',5,2],['7',1,8],['8',3,4]]);assert.deepEqual(POT_TOTAL,{levels:38,mats:76});
  assert.deepEqual(POT_NODES.filter(n=>n.big).map(n=>n.no),['1','4','5-1','5-2','7','8']);for(const id of Object.keys(HEROES))for(const k of ['n4','n5','n5a','n6','n7'])assert.ok(POT_HERO[id][k],id+k);
- for(const [id,th] of Object.entries({lohen:150,durin:130,illuga:110,jahoda:60,kinich:120,lyney:110,cyno:160})){const n=POT_HERO[id].n7;assert.equal(n.th,th);assert.ok(n.th>HERO_STATS[id][n.stat]*1.2&&n.th<HERO_STATS[id][n.stat]*1.5,id+' threshold ≈ 1.35×');}
+ for(const [id,th] of Object.entries({lohen:150,durin:130,illuga:110,jahoda:80,kinich:150,lyney:120,cyno:150})){const n=POT_HERO[id].n7;assert.equal(n.th,th);assert.ok(n.th>HERO_STATS[id][n.stat]*1.2&&n.th<HERO_STATS[id][n.stat]*1.5,id+' threshold ≈ 1.35×');}
  const s=lobby(),gr=live(s);no(s,{type:'potUp',hero:'lohen',node:'n1'});gr.mats.lohen=3;no(s,{type:'potUp',hero:'lohen',node:'n2'});go(s,{type:'potUp',hero:'lohen',node:'n1'});assert.equal(gr.mats.lohen,1);assert.equal(potOpen(gr,'lohen','n2'),true);assert.equal(potOpen(gr,'lohen','n3'),false);
  go(s,{type:'potUp',hero:'lohen',node:'n2'});no(s,{type:'potUp',hero:'lohen',node:'n3'});gr.common=1;no(s,{type:'potUp',hero:'lohen',node:'n3'});go(s,{type:'potUp',hero:'lohen',node:'n3',common:true});assert.equal(gr.common,0);assert.equal(gr.potential.lohen.n3,1);
  gr.mats.durin=7;go(s,{type:'potExchange',hero:'durin',n:2});assert.equal(gr.mats.durin,1);assert.equal(gr.common,2);no(s,{type:'potExchange',hero:'durin'});no(s,{type:'potUp',hero:'lohen',node:'n1'});
@@ -120,7 +121,7 @@ test('v0.48 §4 잠재력: ten nodes, 38 levels for 76 materials, opened in orde
 });
 test('v0.48 §4 node effects: stats, card bonuses, the featured unique card, the starter card and the partner',()=>{
  const s=arena(['lohen','kinich','lyney'],['l_strike','l_breach']),gr=live(s);Object.assign(gr.potential.lohen,{n1:1,n2:10,n3:10,n4:1,n5:5,n5a:1,n5b:1,n6:5});
- const st=heroStats('lohen',s);assert.equal(st.atk,Math.round(110*1.08));assert.ok(Math.abs(st.cr-.35)<1e-9);
+ const st=heroStats('lohen',s);assert.equal(st.atk,Math.round(115*1.08));assert.ok(Math.abs(st.cr-.35)<1e-9);
  let r=go(s,{type:'play',uid:'h0',target:foe(s).id});assert.deepEqual(dmg(r),[st.atk],'a basic card gets no potential bonus');
  r=go(s,{type:'play',uid:'h1',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(3*st.atk*1.2)],'a unique card: +2% × 10');
  s.heroes.lohen.upgrades.l_breach='A';s.battle.hand=[{uid:'u',owner:'lohen',key:'l_breach'}];s.battle.ap=6;r=go(s,{type:'play',uid:'u',target:foe(s).id});assert.deepEqual(dmg(r),[Math.round(3.8*st.atk*1.4)],'awakened unique: +20% +20%');
@@ -148,7 +149,7 @@ test('v0.48 §5 성유물: four slots, fixed and rolled mains, the other four ki
  for(let i=0;i<600;i++){const a=rollArtifact(roll,{});a.id=i+1;assert.ok(validArtifact(a));const same=a.main.replace('Flat','');assert.deepEqual(a.subs.map(x=>x.k).sort(),['atk','def','hp','cd','cr'].filter(k=>k!==same).sort());seen.add(a.set+a.slot+a.main);assert.ok(dismantleValue(a)>=24&&dismantleValue(a)<=32);assert.equal(dismantleValue(a),20+artScore(a));}
  assert.ok(seen.size>40);for(const set of 'ABCDEF')for(const slot of [1,2,3,4])assert.ok(fs.existsSync(new URL(`../dist/assets/artifacts/${set}-${slot}.webp`,import.meta.url)));
  const s=lobby(),gr=live(s);no(s,{type:'artCraft',set:'A',slot:1});gr.dust=250;go(s,{type:'artCraft',set:'A',slot:1});go(s,{type:'artCraft',set:'E',slot:4});assert.equal(gr.dust,50);assert.equal(gr.artifacts.length,2);assert.deepEqual(gr.artifacts.map(a=>[a.set,a.slot]),[['A',1],['E',4]]);
- const [a,b]=s.collection.growth.artifacts;go(s,{type:'artEquip',hero:'lohen',id:a.id});assert.equal(heroStats('lohen',s).atk,Math.round(110*(1+0)+20));go(s,{type:'artEquip',hero:'durin',id:a.id});assert.equal(gr.equipped.lohen[0],null);assert.equal(gr.equipped.durin[0],a.id);
+ const [a,b]=s.collection.growth.artifacts;go(s,{type:'artEquip',hero:'lohen',id:a.id});assert.equal(heroStats('lohen',s).atk,Math.round(115*(1+0)+20));go(s,{type:'artEquip',hero:'durin',id:a.id});assert.equal(gr.equipped.lohen[0],null);assert.equal(gr.equipped.durin[0],a.id);
  no(s,{type:'artDismantle',ids:[a.id]});const worth=dismantleValue(b);go(s,{type:'artDismantle',ids:[b.id]});assert.equal(gr.dust,50+worth);go(s,{type:'artUnequip',hero:'durin',slot:1});go(s,{type:'artDismantle',ids:[a.id]});assert.equal(gr.artifacts.length,0);
  // 보관함 300개를 넘으면 등급 합계가 가장 낮은 것부터 저절로 분해
  for(let i=0;i<300;i++){const x=art('C',1,'atkFlat',{cr:12,cd:24,atk:10,def:10,hp:10});x.id=++gr.artSeq;gr.artifacts.push(x);}const low=art('C',2,'defFlat',{cr:2,cd:4,atk:2,def:2,hp:2});low.id=++gr.artSeq;gr.artifacts[5]=low;gr.dust=100;go(s,{type:'artCraft',set:'B',slot:3});
@@ -188,7 +189,7 @@ test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops fro
  assert.equal(s.phase,'lobby');assert.equal(s.mode,'route');const r=s.lastDomainResult;assert.equal(r.cleared,true);assert.ok(r.drops.length>=2&&r.drops.length<=3);for(const id of r.drops)assert.ok(['C','E'].includes(gr.artifacts.find(a=>a.id===id).set));
  assert.equal(gr.domain.clears[2],1);assert.equal(gr.domain.idleAt,t0,'the idle clock starts at the first manual clear');assert.deepEqual(s.party,['lohen'],'the lobby state is back');
  // 30분에 40개, 최대 17시간(1,360개). 시계가 거꾸로 가거나 17시간을 넘기면 17시간으로 자른다
- const H=3600e3;assert.equal(IDLE_RULES.per,40);assert.equal(idleStatus(t0,t0+29*60e3).amount,0);assert.equal(idleStatus(t0,t0+30*60e3).amount,40);assert.equal(idleStatus(t0,t0+5.6*H).amount,440);assert.equal(idleStatus(t0,t0+17*H).amount,1360);assert.equal(idleStatus(t0,t0+90*H).amount,1360);assert.equal(idleStatus(t0,t0-5*H).amount,1360);assert.equal(idleStatus(0,t0).active,false);
+ const H=3600e3;assert.equal(IDLE_RULES.per,40);assert.equal(idleStatus(t0,t0+29*60e3).amount,0);assert.equal(idleStatus(t0,t0+30*60e3).amount,40);assert.equal(idleStatus(t0,t0+5.6*H).amount,440);assert.equal(idleStatus(t0,t0+17*H).amount,1360);assert.equal(idleStatus(t0,t0+90*H).amount,1360);assert.equal(idleStatus(t0,t0-5*H).amount,0); /* v0.54 §12: 시계가 거꾸로 가면 0(전에는 17시간분) */assert.equal(idleStatus(0,t0).active,false);
  assert.equal(idleNow(s,t0+2.25*H).amount,160);go(s,{type:'claimIdle',now:t0+2.25*H});assert.equal(gr.dust,160);assert.equal(gr.domain.idleAt,t0+2*H,'the unfinished half hour is kept');no(s,{type:'claimIdle',now:t0+2.3*H});
  go(s,{type:'claimIdle',now:t0+40*H});assert.equal(gr.dust,160+1360);assert.equal(gr.domain.idleAt,t0+40*H);
  // 저장 파일에 실려 간다
@@ -200,13 +201,13 @@ test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops fro
 
 test('v0.48 §7 심층: cumulative conditions, picked at the start, unlocked by a full clear, kept on the save as an imprint',()=>{
  assert.equal(ASC_MAX,10);assert.equal(ASCENSION.length,11);assert.match(ASCENSION[0].text,/심화 원정/);
- const m=lv=>ascMods(lv);assert.deepEqual([m(0).hp,m(1).hp,m(8).hp,m(9).hp],[1,1.1,1.1,1.2]);assert.deepEqual([m(1).extraElite,m(2).extraElite],[0,1]);assert.deepEqual([m(2).shop,m(3).shop],[1,1.2]);assert.deepEqual([m(3).damage,m(4).damage],[1,1.1]);
+ const m=lv=>ascMods(lv);/* v0.54 §11: 체력은 (1+r)^단계 — tests/v54가 본다 */assert.equal(m(0).hp,1);assert.ok(m(9).hp>m(8).hp&&m(8).hp>m(1).hp);assert.deepEqual([m(1).extraElite,m(2).extraElite],[0,1]);assert.deepEqual([m(2).shop,m(3).shop],[1,1.2]);assert.deepEqual([m(3).damage,m(4).damage],[1,1.1]);
  assert.deepEqual([m(4).healCut,m(5).healCut],[0,10]);assert.deepEqual([m(5).bossPlus,m(6).bossPlus],[false,true]);assert.deepEqual([m(6).hitStress,m(7).hitStress],[1,1.25]);assert.deepEqual([m(7).startInjury,m(8).startInjury],[false,true]);assert.deepEqual([m(9).doubleBoss,m(10).doubleBoss],[false,true]);
  assert.deepEqual([0,2,3,6,9,10].map(ascMatBonus),[0,0,1,2,3,3]);assert.equal(imprintMul(5),1.2);assert.ok(BOSS_GIMMICK_PLUS.mimicCut>BOSS_GIMMICK.mimicCut&&BOSS_GIMMICK_PLUS.stars>BOSS_GIMMICK.stars);assert.equal(RAID_RULES.maxTier,3);
  // 열린 단계 안에서만 고른다. 첫 원정(심화 전)에는 걸리지 않는다
  const first=lobby(3);first.collection.growth.ascension.unlocked=5;go(first,{type:'newExpedition',party:['lohen','durin','illuga'],seed:3,ascension:5});assert.equal(first.veteran,false);assert.equal(first.ascension,0);assert.equal(runAscension(first).lv,0);
  const s=vet(3),gr=live(s);gr.ascension.unlocked=9;go(s,{type:'newExpedition',party:['lohen','durin','illuga'],seed:3,ascension:10});assert.equal(s.ascension,9);assert.equal(gr.ascension.picked,9);
- const a=runAscension(s);assert.equal(a.lv,9);s.node=12;s.mode='route';const d=depthScale(s),b=depthScale({...s,ascension:0});assert.ok(Math.abs(d.hp/b.hp-1.2)<1e-9);assert.ok(Math.abs(d.damage/b.damage-1.1)<1e-9);
+ const a=runAscension(s);assert.equal(a.lv,9);s.node=12;s.mode='route';const d=depthScale(s),b=depthScale({...s,ascension:0});/* v0.54 §11: 체력 (1+r)^9, 공격력 9단계 누적 +20% */assert.ok(Math.abs(d.hp/b.hp-Math.pow(1+ASC_RULES.hpGrowth,9))<1e-9);assert.ok(Math.abs(d.damage/b.damage-1.2)<1e-9);
  assert.equal(baseHeal(s),20);assert.equal(removalCost(s),Math.round(25*1.2));assert.equal(gearPrice(s,'plainSpear'),36);assert.equal(runMaterials(s,'clear'),6);assert.equal(runMaterials(s,'escape',18),5);
  assert.ok(s.ascInjury&&s.heroes[s.ascInjury.hero].body[s.ascInjury.part]===1,'stage 8: one light injury at the start');
  const count=map=>Object.values(map.columns).flat().filter(n=>n.type==='elite').length;assert.equal(count(generateMap(3,ROUTE,{extraElite:1})),count(generateMap(3,ROUTE))+1);assert.equal(s.map.x,1);

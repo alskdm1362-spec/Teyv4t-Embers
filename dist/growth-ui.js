@@ -53,8 +53,8 @@ export function shopGearView(state,picked){
 }
 
 /* ---------------- §3 거점 탈출 · 원정 결과 ---------------- */
-import {runMaterials,canEscape,runAscension,routeOf,shopSold} from './engine.js';
-import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES} from './growth.js';
+import {runMaterials,canEscape,runAscension,routeOf,shopSold,farmTutorialInDomain} from './engine.js';
+import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES,ascMulLine} from './growth.js';
 export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="심층 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
 export function escapeConfirmView(state){
  const base=routeOf(state)[state.node]?.name||'거점',mats=runMaterials(state,'escape'),full=runMaterials(state,'clear'),asc=state.veteran?state.ascension||0:0;
@@ -198,12 +198,13 @@ export function domainResultView(state){
  const r=state.lastDomainResult;if(!r)return '';const d=DOMAINS[r.id],gr=state.collection.growth,arts=r.drops.map(id=>gr.artifacts.find(a=>a.id===id)).filter(Boolean);
  return `<section class="domain-result ${r.cleared?'win':'lose'}"><header><small>${esc(d.name)} · ${r.turns}턴</small><h2>${r.cleared?'비경 돌파':r.reason==='defeat'?'전멸 — 얻은 것이 없습니다':'철수 — 얻은 것이 없습니다'}</h2></header>${r.cleared?`<div class="domain-drops">${arts.map(a=>artDetail(a)).join('')}</div>${r.melted?`<p class="storage-note">보관함이 가득 차 등급 합계가 낮은 ${r.melted}개가 분해됐습니다 · 생성 소재 +${r.dust}</p>`:''}`:''}<footer>${button(r.cleared?'한 번 더':'다시 도전','domain-again',`data-id="${r.id}"`,'primary')}${button('확인','domain-ack','','flat')}</footer></section>`;
 }
-export function domainBar(state){const run=state.domainRun,d=DOMAINS[run?.id];if(!d)return '';return `<div class="raid-bar domain-bar" role="status"><b class="raid-tier">비경 ${d.id}</b><span class="raid-bar-text"><strong>${esc(d.name)}</strong><small>전투 ${Math.min(d.fights.length,run.stage+1)} / ${d.fights.length} · ${state.battle?.turn||1}턴</small></span>${button('철수','domain-retreat','aria-label="비경에서 철수"','small raid-retreat')}</div>`;}
-export function domainNextPage(state){const run=state.domainRun,d=DOMAINS[run?.id];return `<section class="center-page domain-next"><div class="content-card"><div class="eyebrow">DOMAIN · ${run.stage} / ${d.fights.length}</div><h2>${esc(d.name)}</h2><p>첫 무리를 넘었습니다. 체력과 정신부담은 그대로 이어집니다.<br>공용 체력 ${state.hp} / ${state.maxHp}</p><div class="action-stack">${button('다음 전투','domain-advance','','primary')}${button('철수','domain-retreat','','flat')}</div></div></section>`;}
+export function domainBar(state){const run=state.domainRun,d=DOMAINS[run?.id];if(!d)return '';return `<div class="raid-bar domain-bar" role="status"><b class="raid-tier">비경 ${d.id}</b><span class="raid-bar-text"><strong>${esc(d.name)}</strong><small>전투 ${Math.min(d.fights.length,run.stage+1)} / ${d.fights.length} · ${state.battle?.turn||1}턴</small></span>${farmTutorialInDomain(state)?'':button('철수','domain-retreat','aria-label="비경에서 철수"','small raid-retreat')}</div>`;}
+// v0.54 §1-3: 첫 클리어 튜토리얼 비경에서는 철수 버튼을 그리지 않는다(엔진 finishDomain도 거부).
+export function domainNextPage(state){const run=state.domainRun,d=DOMAINS[run?.id];return `<section class="center-page domain-next"><div class="content-card"><div class="eyebrow">DOMAIN · ${run.stage} / ${d.fights.length}</div><h2>${esc(d.name)}</h2><p>첫 무리를 넘었습니다. 체력과 정신부담은 그대로 이어집니다.<br>공용 체력 ${state.hp} / ${state.maxHp}</p><div class="action-stack">${button('다음 전투','domain-advance','','primary')}${farmTutorialInDomain(state)?'':button('철수','domain-retreat','','flat')}</div></div></section>`;}
 
 /* ---------------- §7 심층 ---------------- */
 export function ascensionPicker(state,picked){
  const gr=state.collection.growth,max=gr.ascension.unlocked,lv=Math.max(0,Math.min(max,picked));
  const lines=ASCENSION.filter(x=>x.lv<=lv).map(x=>`<li class="${x.lv===lv?'new':''}"><b>${x.lv}</b>${esc(x.text)}</li>`).join('');
- return `<section class="asc-picker"><header><small>심층 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="심층 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="심층 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>심층 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
+ return `<section class="asc-picker"><header><small>심층 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="심층 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="심층 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><p class="asc-mul">${ascMulLine(lv)}</p><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>심층 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
 }

@@ -15,7 +15,7 @@ test('ending an expedition snapshots every party combatant as separate save data
  const collection=s.collection.codex.length;go(s,{type:'closeExpedition'});
  assert.equal(s.phase,'lobby');assert.equal(s.runActive,false);assert.equal(saveEntries(s,'lohen').length,1);assert.equal(saveEntries(s,'durin').length,0);assert.equal(s.collection.codex.length,collection);
  assert.equal(s.heroes.lohen.level,1);assert.deepEqual(s.party,['lohen']);unchanged(s,{type:'resumeExpedition'});
- const loaded=hydrate(serialize(s));assert.equal(saveEntries(loaded,'lohen')[0].id,lohen.id);
+ const loaded=hydrate(serialize(s));assert.match(saveEntries(loaded,'lohen')[0].id,new RegExp('^'+lohen.id+'-s\\d+$'));
 });
 
 test('clear and defeat both produce save data; full slots require choosing a record to replace',()=>{

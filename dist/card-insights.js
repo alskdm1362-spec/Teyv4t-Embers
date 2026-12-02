@@ -26,7 +26,7 @@ export function effectDescription(e={}){
  if(e.shield)out.push(`방어력 기반 보호막 ${Math.round(e.shield*200/7)}% 추가.`);
  if(e.focus)out.push(`이번 턴 다음 자신의 공격 피해 +${Math.round(e.focus*100/9)}%.`);
  if(e.nextPierce)out.push(`이번 턴 다음 자신의 공격 장막 압박 +${Math.round(e.nextPierce*100/9)}%.`);
- if(e.reflect||e.counter)out.push(`되비춤(방어력 기반 피해 ${Math.round((e.reflect||e.counter)*100/9)}%) 준비.`);
+ if(e.reflect||e.counter)out.push(`되비춤 ${Math.round((e.reflect||e.counter)*100/9)}% 준비.`);
  if(e.heal)out.push(`최대 체력 기반 회복 ${e.heal}% (턴당 1회).`);
  if(e.calm)out.push(`자신의 정신 부담 ${e.calm} 완화.`);
  if(e.support)out.push(`지원 +${e.support}.`);

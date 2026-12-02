@@ -22,3 +22,28 @@ jobs:
           node-version: 22
       - run: npm test
       - run: node tools/make-preload.mjs --check
+  # v0.54 §4-2: 튜토리얼 대상 브라우저 검사(최종 확인). 첫 원정 · 첫 클리어의 모든 단계를 실제 화면에서 진행한다.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.49.1
+      - run: python -m playwright install --with-deps chromium
+      - name: 서버 띄우기
+        run: |
+          node start.mjs > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+      - run: python tools/tutorial-targets.py --json tutorial-targets.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tutorial-targets
+          path: |
+            tutorial-targets.json
+            server.log

@@ -128,12 +128,13 @@ export const DOMAINS=Object.freeze({
 });
 export const DOMAIN_RULES=Object.freeze({dropMin:2,dropMax:3,hp:1.15,damage:1.1});
 export const IDLE_RULES=Object.freeze({per:40,everyMs:30*60*1000,capMs:17*60*60*1000});
-/* 방치 보상. last: 마지막 수령 시각(ms), now: 지금. 시계가 거꾸로 갔거나 17시간을 넘겼으면 17시간으로 자른다. */
+/* 방치 보상. last: 마지막 수령 시각(ms), now: 지금. 17시간을 넘겼으면 17시간에서 멈춘다.
+   v0.54 §12: 기기 시계가 거꾸로 갔으면(now < last) 쌓인 양 0 — rewind:true를 돌려주고, 엔진(idleSync · claimIdle)이 수령 기준 시각을 지금으로 다시 잡는다. */
 export function idleStatus(last,now){
  if(!Number.isFinite(last)||last<=0)return {active:false,elapsed:0,amount:0,full:false,nextMs:IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs};
- let elapsed=now-last;if(!Number.isFinite(elapsed)||elapsed<0||elapsed>IDLE_RULES.capMs)elapsed=IDLE_RULES.capMs;
+ let elapsed=now-last;const rewind=Number.isFinite(elapsed)&&elapsed<0;if(rewind)elapsed=0;else if(!Number.isFinite(elapsed)||elapsed>IDLE_RULES.capMs)elapsed=IDLE_RULES.capMs;
  const ticks=Math.floor(elapsed/IDLE_RULES.everyMs),full=elapsed>=IDLE_RULES.capMs;
- return {active:true,elapsed,amount:ticks*IDLE_RULES.per,full,nextMs:full?0:IDLE_RULES.everyMs-elapsed%IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs-elapsed,max:Math.floor(IDLE_RULES.capMs/IDLE_RULES.everyMs)*IDLE_RULES.per};
+ return {active:true,rewind,elapsed,amount:ticks*IDLE_RULES.per,full,nextMs:full?0:IDLE_RULES.everyMs-elapsed%IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs-elapsed,max:Math.floor(IDLE_RULES.capMs/IDLE_RULES.everyMs)*IDLE_RULES.per};
 }
 
 /* ---------------- §4 잠재력 ---------------- */
@@ -153,15 +154,16 @@ export const POT_IDS=Object.freeze(POT_NODES.map(n=>n.id));
 export const POT_RULES=Object.freeze({cardPer:2,statPer:1.6,crPer:2,cdPer:4,starterPct:5,starterOver:5,sparkChance:.25,specBase:5,specPer:2,specStep:10,specMax:10,exchange:3,
  supportPer:10,passivePer:25,rewardClear:3,rewardFail:1,rewardEscape:{11:1,18:2,23:2},ascPer:3});
 const pct=n=>`${n}%`;
-/* 전투원별 (§4-3). n4: 대표 고유 카드, n5·n6: 능력치, n5a: 시작 특기 카드, n7: 기준을 넘으면 붙는 특기 피해. */
+/* 전투원별 (§4-3). n4: 대표 고유 카드, n5·n6: 능력치, n5a: 시작 특기 카드, n7: 기준을 넘으면 붙는 특기 피해.
+   v0.54 §7-4: 기준(th)은 그 능력치의 기본값 × 1.3을 10 단위로 올린 값(engine.js ROLE_STATS 기준). 기본값을 바꾸면 같이 바꾼다 — tests/v54가 맞춰 본다. */
 export const POT_HERO=Object.freeze({
  lohen:{n4:{card:'l_breach',text:'「빙열 돌파」: 서리 파편을 3장 이상 버리면 1장 드로우.'},n5:'cr',n6:'atk',n5a:{card:'l_pierce',stat:'atk',th:150,text:'「서릿발 관통」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'버려진 카드의 추가공격 피해'}},
  durin:{n4:{card:'d_hand',text:'「공명하는 손」: 연계 발동이 턴당 1회 → 2회.'},n5:'cr',n6:'atk',n5a:{card:'d_wave',stat:'atk',th:130,text:'「흑염의 날개」 피해 +5%. 공격력이 130을 넘으면 +5% 더.'},n7:{stat:'atk',th:130,what:'전체 공격 피해'}},
  illuga:{n4:{card:'i_riposte',text:'「빛의 응수」: 소모한 보호막의 30%를 돌려받는다.'},n5:'def',n6:'hp',n5a:{card:'i_counter',stat:'def',th:110,text:'「되비추는 빛」 보호막 +5%. 방어력이 110을 넘으면 +5% 더.'},n7:{stat:'def',th:110,what:'되비춤 피해'}},
- jahoda:{n4:{card:'j_reserve',text:'「예비 동력」: 보존되면 1장 드로우 추가.'},n5:'atk',n6:'hp',n5a:{card:'j_wind',stat:'atk',th:100,text:'「태엽 감기」: 공격력이 100을 넘으면 전투마다 첫 사용에 행동력 +1 · 1장 드로우.'},n7:{stat:'def',th:60,what:'행동력을 회복한 턴의 아군 공격 피해'}},
- kinich:{n4:{card:'k_fist',text:'「맹렬한 주먹」: 추적흔 5 이상이면 2회 타격.'},n5:'cd',n6:'atk',n5a:{card:'k_loop',stat:'atk',th:120,text:'「고리 선회」 피해 +5%. 공격력이 120을 넘으면 +5% 더.'},n7:{stat:'atk',th:120,what:'연타 카드 피해'}},
- lyney:{n4:{card:'y_cane',text:'「지팡이 묘기」: 「마술 모자」를 1장 → 2장 생성.'},n5:'atk',n6:'hp',n5a:{card:'y_trick',stat:'atk',th:110,text:'「카드 마술」: 공격력이 110을 넘으면 1장 더 드로우.'},n7:{stat:'atk',th:110,what:'생성 카드 피해'}},
- cyno:{n4:{card:'c_claw',text:'「검은 발톱」: 의식의 판정 +1.'},n5:'atk',n6:'hp',n5a:{card:'c_judgment',stat:'atk',th:160,text:'「심판」 피해 +5%. 공격력이 160을 넘으면 +5% 더.'},n7:{stat:'atk',th:160,what:'「심판」 피해'}},
+ jahoda:{n4:{card:'j_reserve',text:'「예비 동력」: 보존되면 1장 드로우 추가.'},n5:'atk',n6:'hp',n5a:{card:'j_wind',stat:'atk',th:100,text:'「태엽 감기」: 공격력이 100을 넘으면 전투마다 첫 사용에 행동력 +1 · 1장 드로우.'},n7:{stat:'def',th:80,what:'행동력을 회복한 턴의 아군 공격 피해'}},
+ kinich:{n4:{card:'k_fist',text:'「맹렬한 주먹」: 추적흔 5 이상이면 2회 타격.'},n5:'cd',n6:'atk',n5a:{card:'k_loop',stat:'atk',th:150,text:'「고리 선회」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'연타 카드 피해'}},
+ lyney:{n4:{card:'y_cane',text:'「지팡이 묘기」: 「마술 모자」를 1장 → 2장 생성.'},n5:'atk',n6:'hp',n5a:{card:'y_trick',stat:'atk',th:120,text:'「카드 마술」: 공격력이 120을 넘으면 1장 더 드로우.'},n7:{stat:'atk',th:120,what:'생성 카드 피해'}},
+ cyno:{n4:{card:'c_claw',text:'「검은 발톱」: 의식의 판정 +1.'},n5:'atk',n6:'hp',n5a:{card:'c_judgment',stat:'atk',th:150,text:'「심판」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'「심판」 피해'}},
 });
 const STAT_WORD={atk:'공격력',def:'방어력',hp:'체력',cr:'치명 확률',cd:'치명 피해'};
 export function potStatPer(k){return k==='cr'?POT_RULES.crPer:k==='cd'?POT_RULES.cdPer:POT_RULES.statPer;}
@@ -200,9 +202,13 @@ export function starterBonus(growth,hero,stats){
 
 /* ---------------- §7 심층 ---------------- */
 export const ASC_MAX=10;
+/* v0.54 §11: 적 체력은 심층 단계마다 곱으로 늘어난다 — 배율 (1 + hpGrowth)^단계. 심화 원정 기본(체력 +20% · 공격력 +15%)은 그대로 두고 그 위에 곱한다.
+   옛 1단계 · 9단계 「적 체력 +10%」는 이 규칙으로 흡수, 9단계 자리는 「적 공격력 +10%(누적 +20%)」. hpGrowth는 §7 뒤 봇 측정으로 정함(8 · 10 · 12% 후보). */
+export const ASC_RULES=Object.freeze({imprint:.04,hpGrowth:.12,atkStep:.1,shop:.2,heal:10,stress:.25});
+const ascPct=x=>Math.round(x*100);
 export const ASCENSION=Object.freeze([
  {lv:0,text:'심화 원정: 적 체력 +20% · 공격력 +15%'},
- {lv:1,text:'적 체력 +10%'},
+ {lv:1,text:`적 체력이 단계마다 ${ascPct(ASC_RULES.hpGrowth)}% 늘어난다(누적)`},
  {lv:2,text:'정예 출현 +1'},
  {lv:3,text:'상점 가격 +20%'},
  {lv:4,text:'적 공격력 +10%'},
@@ -210,12 +216,13 @@ export const ASCENSION=Object.freeze([
  {lv:6,text:'원정 보스가 고유 기믹을 강화판으로 사용'},
  {lv:7,text:'막지 못한 피격의 정신부담 +25%'},
  {lv:8,text:'시작 시 무작위 전투원 1명 경상 1곳'},
- {lv:9,text:'적 체력 +10% (누적 +20%)'},
+ {lv:9,text:'적 공격력 +10% (누적 +20%)'},
  {lv:10,text:'마지막에 보스 2연전'},
 ]);
-export const ASC_RULES=Object.freeze({imprint:.04,hpStep:.1,atkStep:.1,shop:.2,heal:10,stress:.25});
-// 누적 조건. lv는 고른 심층 단계(0 = 심화 원정 그대로).
-export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:r2(1+(lv>=1?ASC_RULES.hpStep:0)+(lv>=9?ASC_RULES.hpStep:0)),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
+// 누적 조건. lv는 고른 심층 단계(0 = 심화 원정 그대로). hp는 (1 + hpGrowth)^lv 그대로(반올림하지 않음 — 적 체력에서 반올림).
+export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:Math.pow(1+ASC_RULES.hpGrowth,lv),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)+(lv>=9?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
+// 심층 선택 화면의 누적 배율 한 줄(예: 「적 체력 ×2.59 · 공격력 ×1.2」).
+export const ascMulLine=lv=>{const m=ascMods(lv);return `적 체력 ×${(Math.round(m.hp*100)/100).toFixed(2)} · 공격력 ×${m.damage}`;};
 export const imprintMul=lv=>1+ASC_RULES.imprint*Math.max(0,lv|0);
 export const ascMatBonus=lv=>Math.floor(Math.max(0,lv|0)/POT_RULES.ascPer);
 

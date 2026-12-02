@@ -2,7 +2,7 @@
    qaTune(state, op)는 화면 없이 상태만 바꾸는 순수 함수(테스트용), mountQaTune은 QA 화면의 패널.
    하위 탭: 상태(원정 · 전투원) · 카드 구성 · 세이브 데이터 · 진행 · JSON.
    v0.53 §4-3 원칙:
-   - 세이브 추가 · 편집 · 삭제는 게임과 같은 규칙 함수(savedata.js의 saveSlotProblem · storeSaveEntry · uniqueSaveId · saveDeleteProblem · SAVE_OUTCOMES)를 거친다.
+   - 세이브 추가 · 편집 · 삭제는 게임과 같은 규칙 함수(savedata.js의 saveSlotProblem · storeSaveEntry · nextSaveId · saveDeleteProblem · SAVE_OUTCOMES)를 거친다.
      게임에서 막히는 상태(ID 중복, 잠긴 기록 삭제 · 교체, 없는 결과 이름)를 QA 도구가 만들지 않는다.
    - 규칙을 일부러 비켜 가는 기능(첫 클리어 튜토리얼 강제 시작 등)은 QA 표식(예: farmTutorial.force)으로만 하고,
      실제 진행 기록(비경 돌파 횟수 등)은 건드리지 않는다.
@@ -18,13 +18,16 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const int=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(Number(v)||0)));
 export const TUNE_TABS=[['state','상태'],['cards','카드 구성'],['saves','세이브 데이터'],['progress','진행'],['json','JSON']];
 
+/* v0.54 §3-2: 숫자 칸의 범위는 「규칙 범위」와 「지금 값」을 둘 다 포함한다(엔진은 상한 레벨에서도 경험치를 쌓는다 — 29도 가능).
+   그래서 규칙 밖의 지금 값이 있어도 다른 칸만 고쳐 적용할 수 있다. 폼(min · max)과 적용(int)이 같은 함수를 쓴다. */
+export const span=(lo,hi,cur)=>{const n=Number(cur);return Number.isFinite(n)?[Math.min(lo,n),Math.max(hi,n)]:[lo,hi];};
 /* 상태 편집. 바꾼 사본을 돌려준다(원본은 건드리지 않는다). */
 export function qaTune(state,op){
  const s=hydrate(serialize(state)),h=op.hero?s.heroes[op.hero]:null,c=s.collection;
  switch(op.type){
   case 'run':{for(const k of ['gold','hp','maxHp','shield','support'])if(op[k]!=null&&op[k]!=='')s[k]=int(op[k],0,999999);s.hp=Math.min(s.hp,s.maxHp);
-   if(s.battle&&op.ap!=null&&op.ap!=='')s.battle.ap=int(op.ap,0,20);break;}
-  case 'hero':{if(!h)throw Error('전투원을 고르세요.');for(const [k,lo,hi] of [['level',1,LV_MAX],['xp',0,XP_PER_LEVEL-1],['stress',0,100],['scar',0,999],['lost',0,99]])if(op[k]!=null&&op[k]!=='')h[k]=int(op[k],lo,hi);
+   if(s.battle&&op.ap!=null&&op.ap!=='')s.battle.ap=int(op.ap,...span(0,20,s.battle.ap));break;}
+  case 'hero':{if(!h)throw Error('전투원을 고르세요.');for(const [k,lo,hi] of [['level',1,LV_MAX],['xp',0,XP_PER_LEVEL-1],['stress',0,100],['scar',0,999],['lost',0,99]])if(op[k]!=null&&op[k]!=='')h[k]=int(op[k],...span(lo,hi,h[k]));
    for(const p of PARTS)if(op['body_'+p]!=null&&op['body_'+p]!=='')h.body[p]=int(op['body_'+p],0,3);
    if(op.breakdown!=null){h.breakdown=op.breakdown?{type:op.breakdown,failures:int(op.failures,0,10)}:null;}
    for(const slot of GEAR_SLOTS)if(op['gear_'+slot]!==undefined){const k=op['gear_'+slot]||null;if(k&&(!GEAR[k]||GEAR[k].slot!==slot))throw Error('그 칸의 장비가 아닙니다.');h.equipment[slot]=k;}
@@ -36,16 +39,18 @@ export function qaTune(state,op){
   case 'restoreDeck':{if(!h)throw Error('전투원을 고르세요.');h.acquired=[];h.removedCards=[];h.upgrades={};break;}
   case 'awaken':{if(!h)throw Error('전투원을 고르세요.');if(!op.branch){delete h.upgrades[op.key];break;}if(!INSIGHTS[op.key]?.[op.branch])throw Error('그 카드에 없는 각성입니다.');h.upgrades[op.key]=op.branch;break;}
   case 'saveAdd':{if(!h)throw Error('전투원을 고르세요.');const outcome=op.outcome||'clear';if(!SAVE_OUTCOMES[outcome])throw Error('게임에 없는 결과입니다.');
-   // 칸이 다 찼으면 게임과 같이 교체할 기록(잠기지 않은)을 골라야 한다. ID는 겹치지 않게 -qa1, -qa2 …
-   storeSaveEntry(c,op.hero,makeSaveEntry(s,op.hero,outcome,{cards:CARDS,equipment:EQUIPMENT,ownedDeck}),{replace:op.replace||null,tag:'qa'});break;}
+   // 칸이 다 찼으면 게임과 같이 교체할 기록(잠기지 않은)을 골라야 한다. ID는 게임과 같은 늘기만 하는 번호(-s<번호>).
+   storeSaveEntry(c,op.hero,makeSaveEntry(s,op.hero,outcome,{cards:CARDS,equipment:EQUIPMENT,ownedDeck}),{replace:op.replace||null});break;}
   case 'saveEdit':{const list=c.saveData[op.hero]||[],e=list.find(x=>x.id===op.id);if(!e)throw Error('세이브 데이터를 찾을 수 없습니다.');
-   for(const [k,lo,hi] of [['level',1,LV_MAX],['value',0,99999],['ascension',0,ASC_MAX]])if(op[k]!=null&&op[k]!=='')e[k]=int(op[k],lo,hi);if(op.outcome){const o=normalizeOutcome(op.outcome);if(SAVE_OUTCOMES[o])e.outcome=o;else if(o!==e.outcome)throw Error('게임에 없는 결과입니다.');}if(op.savedAt)e.savedAt=String(op.savedAt).slice(0,20);
+   for(const [k,lo,hi] of [['level',1,LV_MAX],['value',0,99999],['ascension',0,ASC_MAX]])if(op[k]!=null&&op[k]!=='')e[k]=int(op[k],...span(lo,hi,e[k]));if(op.outcome){const o=normalizeOutcome(op.outcome);if(SAVE_OUTCOMES[o])e.outcome=o;else if(o!==e.outcome)throw Error('게임에 없는 결과입니다.');}if(op.savedAt)e.savedAt=String(op.savedAt).slice(0,20);
    for(const f of ['fav','locked'])if(op[f]!=null){if(op[f])e[f]=true;else delete e[f];}break;}
   case 'saveDelete':{const list=c.saveData[op.hero]||[],i=list.findIndex(x=>x.id===op.id);if(i<0)throw Error('세이브 데이터를 찾을 수 없습니다.');const problem=saveDeleteProblem(list[i]);if(problem)throw Error(problem);list.splice(i,1);break;}
   case 'saveClear':{c.saveData[op.hero]=(c.saveData[op.hero]||[]).filter(e=>saveDeleteProblem(e));break;} // 잠긴 기록은 남긴다
   case 'progress':{for(const [k,lo,hi] of [['clears',0,999],['runs',0,999]])if(op[k]!=null&&op[k]!=='')c[k]=int(op[k],lo,hi);
    if(op.tutorialDone!=null)c.tutorialDone=!!op.tutorialDone;
-   if(op.farmTutorial==='reset')c.farmTutorial={force:true}; // QA 표식: 비경 기록은 그대로 두고 다음 클리어 기록 화면에서 강제로 시작else if(op.farmTutorial==='done')c.farmTutorial={step:99,art:null,done:true};
+   /* reset = QA 표식(force)만: 비경 기록은 그대로 두고 다음 클리어 기록 화면에서 강제로 시작. done = 끝낸 것으로(force가 남지 않으니 재시작 예약도 취소). */
+   if(op.farmTutorial==='reset')c.farmTutorial={force:true};
+   else if(op.farmTutorial==='done')c.farmTutorial={step:99,art:null,done:true};
    if(op.unlock){const set=new Set(c.unlocked||[]);op.on?set.add(op.unlock):set.delete(op.unlock);set.add('lohen');c.unlocked=[...set];}
    if(op.matsHero)c.growth.mats[op.matsHero]=int(op.mats,0,9999);
    if(op.dust!=null&&op.dust!=='')c.growth.dust=int(op.dust,0,99999);
@@ -56,7 +61,8 @@ export function qaTune(state,op){
 }
 
 /* ---------------- 패널 ---------------- */
-const field=(label,name,value,{type='number',min=0,max=999999,attrs=''}={})=>`<label class="qt-field"><span>${label}</span><input name="${name}" type="${type}" ${type==='number'?`min="${min}" max="${max}"`:''} value="${esc(value??'')}" ${attrs}></label>`;
+// 숫자 칸의 min · max는 지금 값을 늘 포함한다(span) — 브라우저 입력 검사에 걸려 다른 칸까지 못 고치는 일이 없게.
+const field=(label,name,value,{type='number',min=0,max=999999,attrs=''}={})=>{[min,max]=type==='number'?span(min,max,value):[min,max];return `<label class="qt-field"><span>${label}</span><input name="${name}" type="${type}" ${type==='number'?`min="${min}" max="${max}"`:''} value="${esc(value??'')}" ${attrs}></label>`;};
 const select=(label,name,opts,value)=>`<label class="qt-field"><span>${label}</span><select name="${name}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(value??'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 
 export function mountQaTune({root,getState,send,status}){

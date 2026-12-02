@@ -2,7 +2,9 @@
 // 화면을 고치다 선택자가 깨지면 이 테스트가 실패한다.
 // - 「그림」: 그 화면을 만드는 실제 함수(clear-screen.js · growth-ui.js · record-ui.js · menu-ui.js)로 HTML을 만들고, 아래 작은 선택자 판정기로 찾는다.
 // - 「app」: dist/app.js만 그리는 화면(로비 · 세이브 기록 · 인물 · 전투)은 Node에서 그릴 수 없어, 선택자의 class · data 값이 app.js에서
-//   그 모양으로 만들어지는지 본다. 실제 화면 확인은 tools/tutorial-targets.py(브라우저, QA 장면)로 한다.
+//   그 모양으로 만들어지는지 본다(문자열 검사).
+// v0.54 §4-2: 이 파일은 빠른 1차 검사다. **최종 확인은 브라우저 검사** tools/tutorial-targets.py — Actions의 browser 작업이
+//   첫 원정 · 첫 클리어의 모든 단계(전멸 → 다시 도전, 튜토리얼 비경의 철수 버튼 없음 포함)를 실제 화면에서 진행한다.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {qaFixture} from '../dist/qa-fixtures.js';

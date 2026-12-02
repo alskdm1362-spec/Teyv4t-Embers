@@ -119,8 +119,8 @@ test('returning from farming saves wounds and retirement until explicit recovery
  s.hp=32;s.heroes.durin.body.leftArm=3;s.heroes.durin.body.rightArm=3;s.heroes.durin.retired=true;s.heroes.durin.stress=76;s.heroes.lohen.stress=28;
  const r=action(s,{type:'advance'});assert.equal(s.phase,'base');assert.equal(s.hp,32);assert.equal(s.heroes.durin.retired,true);assert.equal(s.heroes.durin.body.leftArm,3);assert.equal(s.heroes.durin.stress,76);assert.equal(s.heroes.lohen.stress,28);assert.equal(s.retries,3);assert.equal(s.temporal,2);assert.ok(!r.events.some(e=>e.type==='heal'));
  assert.equal(s.checkpoint.hp,32);assert.equal(s.checkpoint.heroes.durin.retired,true);assert.ok(healingNeeds(s).needed);
- const gold=s.gold,heal=action(s,{type:'heal'});assert.equal(s.hp,32+Math.round(.3*980)+400);assert.equal(s.heroes.durin.retired,false);assert.ok(Object.values(s.heroes.durin.body).every(n=>n===0));assert.equal(s.heroes.durin.stress,71);assert.equal(s.heroes.lohen.stress,23);assert.equal(s.gold,gold);assert.equal(s.retries,3);assert.ok(heal.events.some(e=>e.type==='heal'&&e.heroes.includes('durin')));assert.equal(healingNeeds(s).needed,true);
- assert.equal(s.checkpoint.hp,32+Math.round(.3*980)+400);assert.equal(s.checkpoint.heroes.durin.retired,false);
+ const gold=s.gold,heal=action(s,{type:'heal'});assert.equal(s.hp,32+Math.round(.3*900)+430);assert.equal(s.heroes.durin.retired,false);assert.ok(Object.values(s.heroes.durin.body).every(n=>n===0));assert.equal(s.heroes.durin.stress,71);assert.equal(s.heroes.lohen.stress,23);assert.equal(s.gold,gold);assert.equal(s.retries,3);assert.ok(heal.events.some(e=>e.type==='heal'&&e.heroes.includes('durin')));assert.equal(healingNeeds(s).needed,true);
+ assert.equal(s.checkpoint.hp,32+Math.round(.3*900)+430);assert.equal(s.checkpoint.heroes.durin.retired,false);
 });
 
 test('first base arrival and checkpoint rewind preserve unhealed state; recovery is separately saved',()=>{
@@ -128,8 +128,8 @@ test('first base arrival and checkpoint rewind preserve unhealed state; recovery
  s.hp=31;s.heroes.durin.body.leftArm=3;s.heroes.durin.body.rightLeg=3;s.heroes.durin.retired=true;s.heroes.durin.stress=100;s.heroes.durin.breakdown={type:'panic',failures:7};s.retries=4;s.temporal=2;
  const arrival=action(s,{type:'advance'});assert.equal(s.phase,'base');assert.equal(s.hp,31);assert.equal(s.heroes.durin.retired,true);assert.equal(s.heroes.durin.body.leftArm,3);assert.equal(s.checkpoint.hp,31);assert.equal(s.retries,0);assert.equal(s.temporal,0);assert.ok(!arrival.events.some(e=>e.type==='heal'));
  const loaded=hydrate(serialize(s));action(loaded,{type:'farm'});loaded.phase='defeat';loaded.hp=0;action(loaded,{type:'restart'});assert.equal(loaded.hp,31);assert.equal(loaded.heroes.durin.retired,true);assert.equal(loaded.heroes.durin.breakdown.failures,7);assert.equal(loaded.retries,1);
- const gold=loaded.gold;action(loaded,{type:'heal'});assert.equal(loaded.hp,31+Math.round(.3*980)+400);assert.equal(loaded.heroes.durin.retired,false);assert.equal(loaded.heroes.durin.stress,95);assert.deepEqual(loaded.heroes.durin.breakdown,{type:'panic',failures:7});assert.equal(loaded.gold,gold);
- action(loaded,{type:'farm'});loaded.phase='defeat';loaded.hp=0;action(loaded,{type:'restart'});assert.equal(loaded.hp,31+Math.round(.3*980)+400);assert.equal(loaded.heroes.durin.retired,false);assert.equal(loaded.heroes.durin.stress,95);assert.equal(loaded.retries,2);
+ const gold=loaded.gold;action(loaded,{type:'heal'});assert.equal(loaded.hp,31+Math.round(.3*900)+430);assert.equal(loaded.heroes.durin.retired,false);assert.equal(loaded.heroes.durin.stress,95);assert.deepEqual(loaded.heroes.durin.breakdown,{type:'panic',failures:7});assert.equal(loaded.gold,gold);
+ action(loaded,{type:'farm'});loaded.phase='defeat';loaded.hp=0;action(loaded,{type:'restart'});assert.equal(loaded.hp,31+Math.round(.3*900)+430);assert.equal(loaded.heroes.durin.retired,false);assert.equal(loaded.heroes.durin.stress,95);assert.equal(loaded.retries,2);
 });
 
 test('body recovery only acts at base and cannot erase combat wounds by an invalid action',()=>{

@@ -5,23 +5,23 @@ import {qaFixture} from '../dist/qa-fixtures.js';
 const go=(s,a)=>{const r=act(s,a);assert.ok(r.ok,r.error);return r;};
 
 test('v0.36 stage 1: hero stats follow the plan table and party HP is the sum of deployed heroes',()=>{
- assert.deepEqual(HERO_STATS.lohen,{hp:420,atk:110,def:40,cr:.25,cd:1.5});for(const st of Object.values(HERO_STATS))assert.equal(st.cr,.25,'v0.47: 치명 확률 25% 통일');assert.equal(HERO_STATS.illuga.def,80);
+ assert.deepEqual(HERO_STATS.lohen,{hp:400,atk:115,def:40,cr:.25,cd:1.5});for(const st of Object.values(HERO_STATS))assert.equal(st.cr,.25,'v0.47: 치명 확률 25% 통일');assert.equal(HERO_STATS.illuga.def,80);
  const s=qaFixture('base');assert.equal(s.maxHp,s.party.reduce((n,id)=>n+heroStats(id).hp,0));assert.equal(partyMaxHp(s),s.maxHp);
- assert.equal(createGame(3).maxHp,420);
+ assert.equal(createGame(3).maxHp,400);
 });
 
 test('v0.36 stage 1: cards read as coefficients and carry the actual numbers',()=>{
  const s=qaFixture('battle');const strike=cardInfo(s,{owner:'lohen',key:'l_strike'}),guard=cardInfo(s,{owner:'lohen',key:'l_guard'}),wall=cardInfo(s,{owner:'illuga',key:'i_guard'});
  assert.match(strike.desc,/^피해 100%/);assert.equal(attackPercent(9),100);assert.ok(strike.numbers.damage>0&&strike.numbers.critDamage>strike.numbers.damage);
- assert.match(guard.desc,/공격력 기반 보호막 60%/);assert.equal(guard.numbers.shield,66);assert.equal(shieldPercent(7),200);assert.match(wall.desc,/방어력 기반 보호막 100%/);assert.equal(wall.numbers.shield,80);
+ assert.match(guard.desc,/공격력 기반 보호막 60%/);assert.equal(guard.numbers.shield,69);assert.equal(shieldPercent(7),200);assert.match(wall.desc,/방어력 기반 보호막 100%/);assert.equal(wall.numbers.shield,80);
 });
 
 test('v0.36 stage 1: damage uses ATK, crit and DEF; every guard card feeds the one shared shield',()=>{
  const s=qaFixture('battle');s.battle.noCrit=true;s.battle.ap=6;const e=s.battle.enemies[0];e.hp=e.maxHp=9999;e.ward=0;e.hitWard=0;e.vulnerable=0;
  s.battle.hand=[{uid:'a',owner:'lohen',key:'l_strike'},{uid:'g',owner:'lohen',key:'l_guard'},{uid:'w',owner:'illuga',key:'i_guard'}];
  const before=s.heroes.lohen.level;const hit=go(s,{type:'play',uid:'a',target:e.id}).events.find(x=>x.type==='damage');
- assert.equal(hit.amount,Math.round(110*(1+(before-1)*.1)*defMitigation(e.def)));
- s.shield=0;go(s,{type:'play',uid:'g'});const own=Math.round(66*(1+(before-1)*.1));assert.equal(s.shield,own);assert.equal(s.heroes.lohen.shield,undefined);
+ assert.equal(hit.amount,Math.round(115*(1+(before-1)*.1)*defMitigation(e.def)));
+ s.shield=0;go(s,{type:'play',uid:'g'});const own=Math.round(69*(1+(before-1)*.1));assert.equal(s.shield,own);assert.equal(s.heroes.lohen.shield,undefined);
  go(s,{type:'play',uid:'w'});assert.ok(s.shield>own+80);
 });
 
@@ -34,6 +34,6 @@ test('v0.36 stage 1: enemy hits pick a hero, are cut by that hero DEF and shield
 test('v0.36 stage 1: a retiring hero removes their max HP and their remaining share; old saves rescale',()=>{
  const s=qaFixture('base');const full=s.maxHp,hp=s.hp;s.heroes.durin.lost=100;s.heroes.durin.body.leftArm=3;
  applyInjury(s,'durin','rightArm');applyInjury(s,'durin','rightArm');applyInjury(s,'durin','rightArm');assert.equal(s.heroes.durin.retired,true);
- assert.equal(s.maxHp,full-400);assert.equal(s.hp,hp-(400-100));
+ assert.equal(s.maxHp,full-430);assert.equal(s.hp,hp-(430-100));
  const legacy=JSON.parse(serialize(qaFixture('base')));legacy.hp=50;legacy.maxHp=100;delete legacy.hpScaled;const back=hydrate(legacy);assert.equal(back.maxHp,partyMaxHp(back));assert.equal(back.hp,Math.round(back.maxHp/2));
 });

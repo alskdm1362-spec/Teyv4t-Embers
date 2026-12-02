@@ -32,3 +32,12 @@ export function cardTextHTML(desc,{keywords=[],base=null}={}){
  }else html=mark(body);
  return (kw?`<span class="ct-kw">[ ${esc(kw)} ]</span>`:'')+`<span class="ct-body">${html}</span>`;
 }
+
+/* v0.54 §8-3: 파트너 패시브 설명은 문장(마침표 + 공백)마다 한 줄, 「 · 」로 덧붙인 항목들은 마지막 한 줄.
+   숫자 속 마침표(1.5배)에서는 자르지 않는다. 파트너 설명이 나오는 모든 곳이 이 함수를 쓴다(인물 상세 파트너 탭 · 상태 화면). */
+export function partnerLines(desc){const text=String(desc||'').trim(),cut=text.indexOf('. · '),[body,extra]=cut>=0?[text.slice(0,cut+1),text.slice(cut+4)]:[text,''];
+ return [...body.split(/(?<=\.)\s+/).map(s=>s.trim()).filter(Boolean),...(extra?[extra]:[])];}
+export const partnerDescHTML=desc=>partnerLines(desc).map(l=>`<span class="pd-line">${esc(l)}</span>`).join('');
+// 설명이 길면 글자를 한 단계(long) · 두 단계(xlong) 줄인다 — 스크롤 없이 한 화면에 들어가게(나모 님 12-03). 최소 크기는 CSS에서 정한다.
+export const PARTNER_LONG=120,PARTNER_XLONG=145;
+export const partnerDescLen=desc=>{const n=String(desc||'').length;return n>=PARTNER_XLONG?'xlong':n>=PARTNER_LONG?'long':'';};
