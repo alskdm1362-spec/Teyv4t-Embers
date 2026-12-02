@@ -75,3 +75,8 @@ test('v0.53 §4-3 · §4-4: QA tuning states its rule, and one click handler nev
  const segs=src('app.js').split(/(?=case'[^']+':)/),bad=[];for(const seg of segs){const m=/^case'([^']+)'/.exec(seg);if(!m)continue;const body=seg.split(/\n\s*(?:default:|function |const |let )/)[0];if((body.match(/(?<![\w.])run\(/g)||[]).length>1)bad.push(m[1]);}
  assert.deepEqual(bad,[],'run이 두 번 나오는 처리기: '+bad.join(', '));
 });
+test('v0.53 후속: 원정 출발 버튼은 아래 전투원 줄과 같은 격자 줄에 놓인다',()=>{
+ const css=fs.readFileSync(new URL('../dist/feedback-v28.css',import.meta.url),'utf8');
+ assert.ok(css.includes('grid-template-areas:"title ." "slots depth" "roster start"'));
+ for(const k of ['.deploy-v51 .dv-left,.deploy-v51 .dv-right{display:contents}','.deploy-v51 .deploy-roster{grid-area:roster}','.deploy-v51 .dv-start{grid-area:start;align-self:center'])assert.ok(css.includes(k),k);
+});

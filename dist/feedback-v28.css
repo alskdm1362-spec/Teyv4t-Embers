@@ -1623,3 +1623,10 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .clear-v52.cs-anim .cs-actions{animation-delay:calc(2.2s + var(--n) * .22s)}
 @keyframes cs-flash{0%{opacity:0;transform:scale(1.3);filter:blur(6px)}25%{opacity:1;transform:none;filter:none}70%{opacity:1}100%{opacity:0;transform:scale(.96)}}
 @media (max-height:500px){.clear-v52 .cs-flash span{font-size:36px}.clear-v52 .cs-flash:before{margin-top:28px}}
+/* v0.53 후속(12-02 21:17): 원정 출발 버튼을 아래 전투원 줄과 같은 높이에 — 두 칸을 한 격자에 놓고 줄끼리 맞춘다. 안내 문구는 버튼 위에 띄워 버튼 높이만으로 맞춘다. */
+.deploy-v51{grid-template-areas:"title ." "slots depth" "roster start";grid-template-rows:auto auto auto;row-gap:12px;align-content:center;align-items:center}
+.deploy-v51 .dv-left,.deploy-v51 .dv-right{display:contents}
+.deploy-v51 .dv-title{grid-area:title}.deploy-v51 .deploy-slots{grid-area:slots;align-self:start}.deploy-v51 .deploy-roster{grid-area:roster}
+.deploy-v51 .dv-depth{grid-area:depth;align-self:center}
+.deploy-v51 .dv-start{grid-area:start;align-self:center;position:relative}
+.deploy-v51 .dv-start p{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0}

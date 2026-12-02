@@ -17,6 +17,7 @@
 | 5 | QA 세이브 편집 결과 값 | 선택지는 `SAVE_OUTCOMES`(clear · defeat · retreat · escape)에서 만듦. 옛 `wipe`는 `normalizeOutcome`으로 `defeat`(불러올 때도 변환). 모르는 값은 「알 수 없는 값」으로 그대로 둠. 잠긴 기록은 삭제 불가, 「전부 지우기」도 잠긴 기록은 남김 | dist/savedata.js, dist/qa-tune.js, dist/engine.js | 해당 없음(QA 도구) |
 | 6 | QA 첫 클리어 튜토리얼 다시 켜기 | 「다시 하게」는 QA 표식 `{force:true}`만 세움. 시작 조건(비경 돌파 여부)을 이 표식일 때만 건너뛰고, 시작하면 표식을 지움. 실제 진행 기록은 건드리지 않음 | dist/qa-tune.js, dist/farm-tutorial.js | 해당 없음(QA 도구) |
 | 추가 | 클리어 화면 2560×1440 · 스탠딩 · 등장 연출 | 비경 결과도 여백 없이 꽉 채움, 스탠딩 약 8% 축소. 등장 순서: 「탐사 완료」 큰 글자 → 캐릭터 → 배지 · 패널 → 보상 칸 하나씩(0.22초 간격) → 버튼. 같은 결과에는 한 번만, 움직임 줄이기 설정이면 끔 | dist/clear-screen.js, dist/feedback-v28.css, dist/app.js | 고침(가이드 「클리어 화면」 2쪽) |
+| 추가 | 원정 출발 버튼 위치(12-02 21:17) | 출전 편성을 한 격자(제목 / 세 자리 · 심층 단계 / 전투원 줄 · 원정 출발)로 놓아 「원정 출발」 버튼 세로 가운데를 아래 전투원 줄과 맞춤(1280×720 · 844×390 · 2560×1440 모두 차이 0px). 안내 문구는 버튼 위에 띄움 | dist/feedback-v28.css | 확인함(「오른쪽 아래 원정 출발」 문구 그대로 맞음) · 편성 1 · 2쪽, 심층 1쪽 다시 찍음 |
 | 추가 | 가이드 스크린샷 | 보류 해제. 가이드 82쪽 전부 다시 찍음. 새 쪽: 편성 3(프리셋) · 기록 2(즐겨찾기 · 잠금 · 버리기) · 비경 2 · 3 · 클리어 화면 1 · 2. 레이드 1쪽 문구를 「빈 자리 → 기록 화면」 흐름으로. 옛 위치를 가리키던 표시 고리 옮김(편성 1쪽 → 편성 칸, 레이드 1쪽 → 빈 자리). 촬영 도구는 `?boot=0`으로 로딩을 건너뛰고 연출을 끈 상태로 찍음 | dist/guide.js, tools/guide-shots.py, dist/boot-loader.js, dist/assets/guide/*.webp | 고침 |
 
 ## 2. 재발 방지 (§4)
@@ -63,7 +64,7 @@
 
 **§4-1 테스트가 잡는다는 증거**: 고치기 전 `farm-tutorial.js`(옛 선택자 `.cs-arts .art-cell`)로 되돌려 돌리면 「단계 loot: 「domainResult」에서 #overlay .cs-arts .art-cell가 잡히지 않습니다」로 실패. `run` 두 번 검사는 origin/main의 app.js에서 `domain-again:2`를 찾아 실패.
 
-**npm test**: 361개 모두 통과. Actions 두 환경 성공(최종 커밋 결과는 PR 확인란).
+**npm test**: 362개 모두 통과. Actions 두 환경 성공(최종 커밋 결과는 PR 확인란).
 
 **가이드 대조표**: `docs/V053-GUIDE-SHEET.webp`(전체 82쪽, 표시 고리 포함 — 게임 안에서는 고리를 그리지 않음). 다시 찍기: `python3 tools/guide-shots.py <이름…>` 후 `--sheet docs/V053-GUIDE-SHEET.webp`.
 
