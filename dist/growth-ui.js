@@ -43,17 +43,17 @@ export function gearCompareView(state,{item,hero,pending=false,shop=false}={}){
 }
 // 상점: 거점마다 세 개가 진열되고 그중 하나만 살 수 있다.
 export function shopGearView(state,picked){
- const shop=state.shop||{stock:[],bought:false},item=EQUIPMENT[picked];
- const capsule=key=>{const e=EQUIPMENT[key],sold=shop.bought===key;return `<button class="shop-capsule gear-capsule grade-${e.grade} ${key===picked?'selected':''} ${sold?'sold':''}" data-action="shop-item" data-item="${key}" aria-pressed="${key===picked}"><span class="capsule-glass"><span class="capsule-icon"><img src="${gearIcon(key)}" alt=""></span><b>${esc(e.name)}</b><small>${GEAR_GRADES[e.grade].name} · ${GEAR_SLOT_NAME[e.slot]}</small><em class="capsule-effect">${gearMainText(key)} · ${esc(e.desc)}</em></span><span class="capsule-price">${sold?'구입함':gearPrice(state,key)+' 모라'}</span></button>`;};
- const price=item?gearPrice(state,picked):0,can=item&&!shop.bought&&state.gold>=price;
- const detail=item?`<section class="shop-gear-detail">${gearCard(picked)}<div class="shop-gear-buy">${shop.bought?`<span class="gc-note">이 거점에서는 이미 하나를 골랐습니다.</span>`:button(`구입 · ${price} 모라`,'shop-buy',`data-item="${picked}" ${can?'':'disabled'}`,'primary')}<small class="shop-hint">거점마다 진열된 세 개 중 하나만 살 수 있습니다. 사면 바로 비교 창이 열립니다.</small></div></section>`:'';
+ const shop=state.shop||{stock:[],bought:[]},sold=shopSold(shop),item=EQUIPMENT[picked];
+ const capsule=key=>{const e=EQUIPMENT[key],isSold=sold.includes(key);return `<button class="shop-capsule gear-capsule grade-${e.grade} ${key===picked?'selected':''} ${isSold?'sold':''}" data-action="shop-item" data-item="${key}" aria-pressed="${key===picked}"><span class="capsule-glass"><span class="capsule-icon"><img src="${gearIcon(key)}" alt=""></span><b>${esc(e.name)}</b><small>${GEAR_GRADES[e.grade].name} · ${GEAR_SLOT_NAME[e.slot]}</small><em class="capsule-effect">${gearMainText(key)} · ${esc(e.desc)}</em></span><span class="capsule-price">${isSold?'구입함':gearPrice(state,key)+' 모라'}</span></button>`;};
+ const price=item?gearPrice(state,picked):0,can=item&&!sold.includes(picked)&&state.gold>=price;
+ const detail=item?`<section class="shop-gear-detail">${gearCard(picked)}<div class="shop-gear-buy">${sold.includes(picked)?`<span class="gc-note">이미 산 장비입니다.</span>`:button(`구입 · ${price} 모라`,'shop-buy',`data-item="${picked}" ${can?'':'disabled'}`,'primary')}<small class="shop-hint">진열된 장비는 모라가 닿는 만큼 살 수 있습니다. 사면 바로 비교 창이 열립니다.</small></div></section>`:'';
  const bag=[...new Set(state.inventory||[])];
  const owned=bag.length?`<section class="shop-bag"><h4>가방 · 보유 장비 ${bag.length}</h4><div class="shop-bag-row">${bag.map(k=>{const e=EQUIPMENT[k],on=Object.keys(state.heroes).find(x=>state.party.includes(x)&&state.heroes[x].equipment[e.slot]===k);return `<button class="bag-item grade-${e.grade}" data-action="gear-compare" data-item="${k}" title="${esc(e.name)}"><img src="${gearIcon(k)}" alt=""><span><strong>${esc(e.name)}</strong><small>${on?HEROES[on].name+' 장착 중':'가방'}</small></span></button>`;}).join('')}</div></section>`:'';
  return {shelf:`<div class="shop-shelf gear-shelf" style="--n:${shop.stock.length||1}">${shop.stock.length?shop.stock.map(capsule).join(''):'<p class="empty">진열된 장비가 없습니다.</p>'}</div>`,detail,owned};
 }
 
 /* ---------------- §3 거점 탈출 · 원정 결과 ---------------- */
-import {runMaterials,canEscape,runAscension,routeOf} from './engine.js';
+import {runMaterials,canEscape,runAscension,routeOf,shopSold} from './engine.js';
 import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES} from './growth.js';
 export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="심층 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
 export function escapeConfirmView(state){

@@ -1511,3 +1511,32 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
  .raid-v47 .raid-team .team-slot{aspect-ratio:auto;height:calc(var(--vh) * 22)}.team-slot.empty em{display:none}.team-slot .ts-plus{font-size:24px}
  .team-slot .ts-copy{padding:16px 8px 6px}.ts-copy strong{font-size:14px}.ts-copy em{font-size:10px}
 }
+/* ===== v0.52 ===== */
+/* #4 레이드: 난이도 상자는 보스 그림의 왼쪽 아래로 */
+.raid-v28.raid-v47 .raid-score{align-self:end;margin-bottom:6px}
+/* #2 비경: 왼쪽 메뉴와 팀 편성 왼쪽 칸을 세로 가운데로 */
+.domain-ui .domain-nav{justify-content:center}
+.domain-ui .domain-list{justify-content:center}
+.domain-team.team-v51{align-content:center}
+.domain-team.team-v51{grid-template-rows:1fr auto auto auto 1fr}
+.domain-team.team-v51 .dt-title{grid-row:2}.domain-team.team-v51 .dt-back{top:auto}
+.domain-team.team-v51 .dt-cards.team-slots{grid-row:3;grid-column:1}.domain-team.team-v51 .preset-chips{grid-row:4;grid-column:1}
+.domain-team.team-v51 .dt-info{grid-row:1/6}
+.domain-team.team-v51 .team-slot{max-height:calc(var(--vh) * 50)}
+.domain-team.team-v51 .dt-back{grid-row:2;grid-column:1;position:relative;justify-self:start;align-self:center}
+/* #5 출전 편성: 자리와 전투원 줄 사이를 좁히고, 오른쪽(심층 단계 · 출발)도 같은 높이로 */
+.deploy-v51{align-items:center}
+.deploy-v51 .dv-left{height:auto;justify-content:flex-start}
+.deploy-v51 .deploy-slots{flex:none;align-items:start}
+.deploy-v51 .dv-right{height:auto;justify-content:flex-start;gap:18px;align-self:center}
+.deploy-v51 .dv-depth{overflow:visible}
+/* #6 상세 정보 탭 글자 = 환경설정 탭 글자(15px). 휴대전화 가로의 가로 탭은 그대로 */
+@media (min-height:521px){.personnel-file .file-tabs.side-nav{font-size:15px!important}}
+/* #7 상점: 진열대는 아래 전체 폭(다섯 개가 한 줄에), 오른쪽 상세는 좁게 */
+#overlay .kirara-shop.shop-v28{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+.shop-v28 .shop-content{grid-row:2/4}
+.shop-v28 .gear-shelf{grid-column:1/-1;overflow:visible!important;justify-content:center;gap:14px}
+.shop-v28 .gear-shelf .gear-capsule{flex:0 1 190px;width:auto;min-width:0}
+.shop-v28 .gear-shelf .capsule-glass{width:100%}
+@media (max-height:500px){.shop-v28 .gear-shelf .capsule-effect{display:none!important}.shop-v28 .gear-shelf{gap:8px}.shop-v28 .gear-shelf .gear-capsule{flex-basis:150px}.shop-v28 .shop-content{grid-row:2/3}}
+@media (max-height:500px){.shop-v28 .gear-shelf .gear-capsule{flex-basis:128px}.shop-v28 .shop-gear-detail .gear-card p,.shop-v28 .shop-gear-detail .gear-card .gc-desc{font-size:10px;line-height:1.35}}

@@ -227,7 +227,7 @@ function normalizeSave(s){
  for(const h of Object.values(s.heroes)){h.body={...Object.fromEntries(PARTS.map(p=>[p,0])),...h.body};if(!h.acquired)h.acquired=[];h.legacyLoadout=false;h.removedCards??=[];h.curses??=[];}
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
- s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false),bought:false};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
  /* v0.51 #3: 세이브 데이터 프리셋 다섯 칸(칸마다 세 자리). 비경 · 레이드 팀 편성에서 불러온다. */
  s.collection.presets=Array.from({length:PRESET_COUNT},(_,i)=>{const p=s.collection.presets?.[i];return {saves:[0,1,2].map(j=>typeof p?.saves?.[j]==='string'?p.saves[j]:null)};});
 }
@@ -436,7 +436,7 @@ function enterNode(s,events){
  if(n.type==='battle'||n.type==='elite')return beginBattle(s,!s.tutorial?.active&&s.mode==='route'&&!s.selectedStage&&s.party.length>=PARTY_SIZE&&FULL_OPENING[s.node]||n.enemies,events);
  s.phase=n.type;
  if(n.type==='base'){
-  const baseId='route-'+s.node;if(s.baseId!==baseId||!s.baseInitialized){s.baseId=baseId;s.baseInitialized=true;s.careUsed=false;s.healUsed=false;s.upgradeOffer=random(s)<LOOT_RULES.baseRefinement?makeUpgradeOffer(s,'base','base'):null;s.shop={stock:gearOffer(s,false),bought:false};}s.collection.unlocked=[...new Set([...s.collection.unlocked,...Object.keys(HEROES)])];saveCheckpoint(s,true);
+  const baseId='route-'+s.node;if(s.baseId!==baseId||!s.baseInitialized){s.baseId=baseId;s.baseInitialized=true;s.careUsed=false;s.healUsed=false;s.upgradeOffer=random(s)<LOOT_RULES.baseRefinement?makeUpgradeOffer(s,'base','base'):null;s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};}s.collection.unlocked=[...new Set([...s.collection.unlocked,...Object.keys(HEROES)])];saveCheckpoint(s,true);
   emit(events,'base','거점에 도착했습니다. 생명의 불꽃에서 회복 행동을 선택할 수 있습니다.');
  }
 }
@@ -1139,7 +1139,10 @@ export function makeUpgradeOffer(s,source='event',returnPhase='reward'){
  return candidates.length?{id:`${source}-${s.node}-${s.rng}`,source,returnPhase,candidates}:null;
 }
 // v0.48 §2: 장비는 정예 · 사건 · 상점에서 3개 중 1개를 고른다. 평범한 전투는 장비를 주지 않는다.
-export function gearOffer(s,elite=false){return rollGearOffer(()=>random(s),{party:s.party,owned:s.inventory||[],elite});}
+/* v0.52 #7: 거점 상점은 장비 다섯 개, 구입 제한 없음(모라가 닿는 만큼, 같은 물건은 한 번). */
+export const SHOP_SIZE=5;
+export const shopSold=shop=>Array.isArray(shop?.bought)?shop.bought:shop?.bought?[shop.bought]:[];
+export function gearOffer(s,elite=false,n=3){return rollGearOffer(()=>random(s),{party:s.party,owned:s.inventory||[],elite,n});}
 export function gearPrice(s,key){return Math.round((GEAR[key]?.cost||0)*runAscension(s).shop);}
 export function rollLoot(s,elite=false){return {elite,equipment:[],gearOffer:random(s)<(elite?LOOT_RULES.eliteEquipment:LOOT_RULES.normalEquipment)?gearOffer(s,elite):null,upgradeOffer:random(s)<(elite?LOOT_RULES.eliteUpgrade:LOOT_RULES.normalUpgrade)?makeUpgradeOffer(s,elite?'elite':'loot','travel'):null,
   // v0.43: a new card is loot too — rolled last so the older rolls keep their order.
@@ -1261,8 +1264,8 @@ function perform(s,a,events){
   case 'unequip':{if(s.phase==='battle'||!s.party.includes(a.hero)||!GEAR_SLOTS.includes(a.slot))reject('장비를 확인하세요.');const key=s.heroes[a.hero].equipment[a.slot];if(!key)reject('비어 있는 칸입니다.');s.heroes[a.hero].equipment[a.slot]=null;refreshMaxHp(s);if(['base','camp'].includes(s.phase))saveCheckpoint(s);emit(events,'unequip',`${HEROES[a.hero].name} · ${EQUIPMENT[key].name} 해제`,{hero:a.hero});break;}
   case 'pickGear':{const offer=s.gearOffer;if(!offer?.options?.includes(a.item))reject('고를 수 있는 장비가 아닙니다.');(s.inventory??=[]).push(a.item);s.pendingEquip=[...(s.pendingEquip||[]),a.item];s.gearOffer=null;emit(events,'gearPicked',`${EQUIPMENT[a.item].name} 획득`,{item:a.item});break;}
   case 'skipGear':{if(!s.gearOffer)reject('고를 장비가 없습니다.');s.gearOffer=null;emit(events,'equipSkip','장비를 두고 갑니다.');break;}
-  case 'buyGear':{if(s.phase!=='base')reject('거점 상점에서 살 수 있습니다.');const shop=s.shop,item=EQUIPMENT[a.item];if(!shop?.stock?.includes(a.item)||!item)reject('진열된 장비가 아닙니다.');if(shop.bought)reject('이 거점에서는 이미 하나를 골랐습니다.');const price=gearPrice(s,a.item);if(s.gold<price)reject('모라가 부족합니다.');
-   s.gold-=price;shop.bought=a.item;(s.inventory??=[]).push(a.item);s.pendingEquip=[...(s.pendingEquip||[]),a.item];saveCheckpoint(s);emit(events,'gearPicked',`${item.name} 구입`,{item:a.item});break;}
+  case 'buyGear':{if(s.phase!=='base')reject('거점 상점에서 살 수 있습니다.');const shop=s.shop,item=EQUIPMENT[a.item];if(!shop?.stock?.includes(a.item)||!item)reject('진열된 장비가 아닙니다.');if(shopSold(shop).includes(a.item))reject('이미 산 장비입니다.');const price=gearPrice(s,a.item);if(s.gold<price)reject('모라가 부족합니다.');
+   s.gold-=price;shop.bought=[...shopSold(shop),a.item];(s.inventory??=[]).push(a.item);s.pendingEquip=[...(s.pendingEquip||[]),a.item];saveCheckpoint(s);emit(events,'gearPicked',`${item.name} 구입`,{item:a.item});break;}
   case 'swap':{
    if(!['base','camp'].includes(s.phase)||!s.party.includes(a.out)||s.party.includes(a.in)||!HEROES[a.in])reject('교체할 동료를 확인하세요.');if(a.out==='lohen'&&lohenFixed(s))reject('첫 클리어 전에는 로엔이 함께 출전합니다.');s.party[s.party.indexOf(a.out)]=a.in;s.collection.lastParty=[...s.party];refreshMaxHp(s);if(s.upgradeOffer){s.upgradeOffer.candidates=s.upgradeOffer.candidates.filter(c=>s.party.includes(c.owner));if(!s.upgradeOffer.candidates.length)s.upgradeOffer=null;}saveCheckpoint(s);emit(events,'swap',`${HEROES[a.in].name}에게 서풍 매로 지원을 요청했습니다.`,{hero:a.in});break;
   }
