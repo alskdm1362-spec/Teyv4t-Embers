@@ -1506,3 +1506,8 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 #farm-coach .fc-callout small{font-size:11px;color:#9fb0b8}#farm-coach .fc-callout strong{display:block;font-size:16px;color:#f3e2b8;margin:2px 0 4px}#farm-coach .fc-callout p{margin:0;font-size:13px;line-height:1.55}
 #farm-coach .fc-next{margin-top:10px;min-height:32px;padding:4px 18px;border-radius:6px;background:#e3cc97;color:#141008;border:0;font-weight:700;cursor:pointer}
 @media (max-height:500px){#farm-coach .fc-callout{width:250px;padding:8px 10px}#farm-coach .fc-callout p{font-size:12px}}
+@media (max-height:500px){
+ .record-detail{overflow-y:auto;overscroll-behavior:contain}.record-detail .rd-cards{flex:0 0 auto;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+ .raid-v47 .raid-team .team-slot{aspect-ratio:auto;height:calc(var(--vh) * 22)}.team-slot.empty em{display:none}.team-slot .ts-plus{font-size:24px}
+ .team-slot .ts-copy{padding:16px 8px 6px}.ts-copy strong{font-size:14px}.ts-copy em{font-size:10px}
+}

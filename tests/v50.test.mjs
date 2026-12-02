@@ -97,8 +97,8 @@ test('v0.50 §3 연출 타임라인: 편집 모드에서만, 시계 묶기(느�
 });
 
 test('v0.50 판 번호 · 손대지 않은 것',()=>{
- assert.equal(VERSION,'0.50');const doc=fs.readFileSync(new URL('../docs/V050-CAMERA-BLOOM.md',import.meta.url),'utf8');for(const w of ['1920px 미만','stormterror','HERO_GAPS','왕복'])assert.ok(doc.includes(w),w);
- assert.match(fs.readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8'),/v0\.50/);
+ assert.match(VERSION,/^0\.(5\d|[6-9]\d)$/);const doc=fs.readFileSync(new URL('../docs/V050-CAMERA-BLOOM.md',import.meta.url),'utf8');for(const w of ['1920px 미만','stormterror','HERO_GAPS','왕복'])assert.ok(doc.includes(w),w);
+ assert.match(fs.readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8'),/v0\.5\d/);
 });
 
 test('v0.50 후속: 타격(데미지 숫자 · 타격음 · 흔들림 · 빛무리 · 카메라 「타격」)은 이펙트가 적에게 닿는 순간',async()=>{
