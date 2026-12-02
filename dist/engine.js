@@ -526,6 +526,7 @@ export function saveEntries(s,hero){return s.collection.saveData?.[hero]||[];}
 export const PRESET_COUNT=5;
 // v0.53 §2-1: 레벨 상한 · 레벨당 경험치는 여기 한 곳. 화면(클리어 화면 등)은 이것만 부른다.
 export const XP_PER_LEVEL=20;
+export const ULT_COST=3; // 필살기 지원 게이지(화면도 이 값을 쓴다)
 export function levelCap(s){return s?.mode==='challenge'?5:3;}
 function teamList(s,team){const c=s.collection;if(team==='domain')return c.domainTeam=Array.isArray(c.domainTeam)?c.domainTeam:[null,null,null];if(team==='raid')return c.raidTeam=Array.isArray(c.raidTeam)?c.raidTeam:[null,null,null];return Number.isInteger(team)?c.presets?.[team]?.saves||null:null;}
 export const findSave=(s,id)=>id?Object.values(s.collection.saveData||{}).flat().find(e=>e.id===id)||null:null;
@@ -1014,9 +1015,9 @@ function ultimate(s,a,events){
   if(!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 모드를 바꿀 수 없습니다.');if(b.chooseDiscard||b.pickDraw)reject('먼저 카드를 선택하세요.');if((b.modeLeft??1)<=0)reject('이번 턴에는 이미 모드를 바꿨습니다.');
   pushUndo(s);const first=!b.modeSwitched;switchMode(s,events);if(first&&!s.collection.cutins.includes('ultimate-kinich'))s.collection.cutins.push('ultimate-kinich');plans(s);return;
  }
- if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<3)reject('필살기는 지원 게이지 3이 필요합니다.');
+ if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<ULT_COST)reject(`필살기는 지원 게이지 ${ULT_COST}이 필요합니다.`);
  const target=livingEnemies(s).find(e=>e.id===a.target);if(['lohen','cyno'].includes(id)&&!target)reject('필살기로 공격할 적을 선택하세요.');
- pushUndo(s);s.support-=3;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
+ pushUndo(s);s.support-=ULT_COST;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
  if(id==='lohen'){ // v0.43: 뽑을 더미와 버린 더미의 서리 파편을 모두 손으로 모은 뒤 큰 한 방(v0.48: 460%).
   let got=0;for(const pile of ['draw','discard']){const keep=[];for(const c of b[pile]){if(c.key==='l_frost'&&b.hand.length<handLimit(s)){bindBlind(s,c,true);b.hand.push(c);got++;emit(events,'createCard','서리 파편 · 손으로',{hero:'lohen',uid:c.uid});}else keep.push(c);}b[pile]=keep;}
   if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,LOHEN_ULT_PCT*PT,id,events,10);}

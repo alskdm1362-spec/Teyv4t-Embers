@@ -3,7 +3,7 @@
    - teamSlot: 팀 편성 자리. 빈 자리를 누르면 기록 화면(recordPickerView)이 열리고, 세이브를 누르면 그 자리에 들어간다.
    - recordPickerView: 팀에 넣을 세이브를 고르는 기록 화면.
    상세(카드 그림)는 app.js의 recordDetail이 그린다. */
-import {HEROES,CARDS} from './engine.js';
+import {HEROES,CARDS,PARTY_SIZE} from './engine.js';
 import {faceArt} from './condition-ui.js';
 import {standingArt} from './cast36.js';
 import {cardArtwork} from './cast-art.js';
@@ -40,7 +40,7 @@ export function teamSlot(e,i,ctx,{locked=false}={}){
  return `<button class="team-slot filled" data-action="team-slot" data-ctx="${ctx}" data-slot="${i}" style="--accent:${h.color}" aria-label="${h.name} 자리 · 바꾸기" ${locked?'disabled':''}><img class="ts-art" src="${standingArt(e.hero)}" alt="" draggable="false"><span class="ts-copy"><strong>${h.name}${saveMarks(e)}</strong><small>${esc(e.savedAt||'')}</small><em>Lv.${e.level||1} · 전투력 ${e.value||0} · 덱 ${e.deck?.length||0} · 각성 ${awakened(e)}</em></span><span class="ts-clear" data-action="team-clear" data-ctx="${ctx}" data-slot="${i}" role="button" aria-label="${h.name} 빼기">×</span></button>`;
 }
 export function presetChips(presets,ctx,current=-1){
- return `<div class="preset-chips" role="group" aria-label="프리셋 불러오기"><small>프리셋</small>${presets.map((p,i)=>{const n=p.saves.filter(Boolean).length;return `<button class="preset-chip ${i===current?'current':''}" data-action="preset-load" data-ctx="${ctx}" data-index="${i}" ${n?'':'disabled'} aria-label="프리셋 ${i+1} 불러오기 · ${n}명">${i+1}<small>${n}/3</small></button>`;}).join('')}</div>`;
+ return `<div class="preset-chips" role="group" aria-label="프리셋 불러오기"><small>프리셋</small>${presets.map((p,i)=>{const n=p.saves.filter(Boolean).length;return `<button class="preset-chip ${i===current?'current':''}" data-action="preset-load" data-ctx="${ctx}" data-index="${i}" ${n?'':'disabled'} aria-label="프리셋 ${i+1} 불러오기 · ${n}명">${i+1}<small>${n}/${PARTY_SIZE}</small></button>`;}).join('')}</div>`;
 }
 
 /* 기록 화면(팀에 넣기). all = 모든 세이브, team = 지금 팀의 세이브 id 셋, used = 쓸 수 없는 id(레이드에서 이미 출격). */

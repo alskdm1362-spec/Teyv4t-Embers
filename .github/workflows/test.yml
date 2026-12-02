@@ -1,0 +1,24 @@
+# v0.53 §4-5: 나모 님 작업 환경(Windows)과 공방 환경(리눅스) 둘 다에서 검사한다.
+# 파일 경로 규칙(tools/ · tests/): 경로는 fileURLToPath · pathToFileURL로만 만든다(URL.pathname 금지).
+name: Test (Windows · Linux)
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node tools/make-preload.mjs --check

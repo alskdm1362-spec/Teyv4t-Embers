@@ -1,3 +1,6 @@
+/* 잔불 화면 진입점.
+   v0.53 §4-4 규칙: 처리기(click의 case) 하나에서 run(엔진 명령)은 한 번만 부른다. 첫 run이 연출 잠금(busy)을 바로 걸어
+   두 번째 run은 늘 막힌다. 여러 일을 한 번에 해야 하면 엔진에 명령을 하나 만든다(예: retryDomain). tests/v53.test.mjs가 검사한다. */
 import {warmCutscenes} from './ult-cutscene.js';
 import {STARTERS,DISCOVERIES} from './awakening.js';
 import {INSIGHTS,INSIGHT_BRANCHES,insightSpec,compatibleSparkIds,awakenable,branchesOf} from './card-insights.js';
@@ -39,7 +42,8 @@ import {FarmCoach,farmTutorialStart,farmTutorialActive,FARM_END_GUIDE} from './f
 import {artCell,artDetail} from './growth-ui.js';
 import {DOMAINS,artIcon,artName} from './growth.js';
 import {recordRow,recordFace,recordIcon,teamSlot,presetChips,recordPickerView,sortRecords} from './record-ui.js';
-import {domainUnlocked,teamEntries,findSave,PRESET_COUNT,routeOf,mvpOf,levelCap,XP_PER_LEVEL} from './engine.js';
+import {domainUnlocked,teamEntries,findSave,PRESET_COUNT,routeOf,mvpOf,levelCap,XP_PER_LEVEL,ULT_COST} from './engine.js';
+import {VETERAN_SCALE} from './map.js';
 import {GEAR_SLOTS,GEAR_SLOT_NAME,gearIcon,gearUsable,artScore} from './growth.js';
 import {trackCap,handLimit,gearPrice,canEscape,baseHeal,runMaterials,runAscension} from './engine.js';
 import {cutinVars,cutinKind,cameraTrack} from './layout-tuning.js';
@@ -140,7 +144,7 @@ function battle(){const b=state.battle,alive=b.enemies.filter(e=>e.hp>0);if(!ali
 // 사이노의 「죄」는 손패 맨 왼쪽, 「명계」는 맨 오른쪽에 고정한다(v0.37 명암).
 const handEdge=c=>c.key==='c_sin'?-1:c.key==='c_dark'?1:0;
 function displayHand(){return [...(state.battle?.hand||[])].sort((a,b)=>handEdge(a)-handEdge(b)||state.party.indexOf(a.owner)-state.party.indexOf(b.owner));}
-function abilityAvailable(id,kind){const h=state.heroes[id],b=state.battle;if(state.phase!=='battle'||b?.chooseDiscard||b?.pickDraw)return false;if(id==='kinich'&&kind==='ultimate'&&!state.tutorial?.active)return !h.retired&&!h.breakdown&&(b.modeLeft??1)>0;if(state.tutorial?.active){if(kind==='ultimate')return false;const t=state.tutorial;if(t.step!=='free'&&id!=='lohen')return false;if(t.chapter===1||!['partner-select','partner-use','free'].includes(t.step))return false;}return kind==='support'?state.support>=2&&!b.supportUsed:state.support>=3&&!h.retired&&!h.breakdown&&!b.ultimates?.[id];}
+function abilityAvailable(id,kind){const h=state.heroes[id],b=state.battle;if(state.phase!=='battle'||b?.chooseDiscard||b?.pickDraw)return false;if(id==='kinich'&&kind==='ultimate'&&!state.tutorial?.active)return !h.retired&&!h.breakdown&&(b.modeLeft??1)>0;if(state.tutorial?.active){if(kind==='ultimate')return false;const t=state.tutorial;if(t.step!=='free'&&id!=='lohen')return false;if(t.chapter===1||!['partner-select','partner-use','free'].includes(t.step))return false;}return kind==='support'?state.support>=2&&!b.supportUsed:state.support>=ULT_COST&&!h.retired&&!h.breakdown&&!b.ultimates?.[id];}
 function tutorialGuide(){return '';}
 function quiet(action){const result=act(state,action);if(!result.ok){toast(result.error);return false;}lastEvents=result.events;save();render();return true;}
 function selectHand(uid){const c=state.battle?.hand.find(c=>c.uid===uid);if(!c)return false;const t=state.tutorial;if(t?.active&&['attack-select','defense-select'].includes(t.step)){if(!quiet({type:'tutorialSelect',uid}))return false;}selectedCard=uid;skillSelection=null;$('#skill-panel')?.remove();inspectCard(uid);return true;}
@@ -215,7 +219,7 @@ function lobby(){const active=state.runActive,progress=active?currentNode(state)
  <header class="lobby-top"><div class="lobby-id"><img src="assets/illustrations3/title-logo.webp" alt="티바트 방어전 · 잔불"><div class="lobby-id-text"><b class="lobby-seed">${esc(c.seed||'—')}</b><small>클리어 ${c.clears||0} · 원정 ${c.runs||0}회</small></div></div>${button(icon('menu'),'hub-menu','aria-label="메뉴 · 설정 · 가이드 · 도감"',`icon-button ${unseen?'has-new':''}`)}</header>
  <div class="lobby-lead-name"><small>대표 전투원</small><strong>${h.name}</strong><span>${h.role} · 파트너 ${partnerLine(lead)}</span></div>
  <nav class="lobby-menu" aria-label="로비 주요 메뉴">${row('map','원정',active?`${esc(progress.name)} · ${state.node+1}/${routeOf(state).length}`:'새 원정 출발',active?'lobby-expedition':'new-expedition','lm-main')}${row('raid','레이드',`${esc(raid.bossName)} · ${raidLine}`,'open-raid','lm-raid')}${row('event','비경',idleLine(state,Date.now()),'open-domain',`lm-domain ${domainUnlocked(state)?'':'lm-locked'}`)}${row('sword','편성',`세이브 데이터 프리셋 ${(state.collection.presets||[]).filter(p=>p.saves.some(Boolean)).length}/${PRESET_COUNT}`,'lobby-formation')}${row('people','인물','전투원 · 파트너','lobby-personnel')}${row('cards','기록',`세이브 기록 ${saves}개`,'save-data')}</nav>
- <aside class="lobby-run ${active?'active':''}">${active?`<small>${state.veteran?(state.ascension?`심층 ${state.ascension}단계 원정 진행 중`:'심화 원정 진행 중'):'원정 진행 중'}</small><h2>${esc(progress.name)}</h2><div class="home-progress-line"><i style="width:${Math.round((state.node+1)/ROUTE.length*100)}%"></i></div><p>${state.party.map(id=>HEROES[id].name).join(' · ')}<br>체력 ${state.hp}/${state.maxHp} · 모라 ${state.gold}</p><div class="lobby-run-actions">${button('원정으로 돌아가기','lobby-expedition','','primary')}${state.tutorial?.active?'':button('원정 종료','finish-confirm','','small')}</div>`:(isVeteran(c)?`<small class="lobby-veteran">심화 원정 · 심층 ${c.growth.ascension.unlocked}단계까지 열림</small><h2>더 깊은 전선으로</h2><p>적의 체력 +20% · 공격 +15%.<br>출발할 때 심층 단계를 고릅니다.</p>`:`<small>대기 중</small><h2>새 원정을 준비하세요</h2><p>전투원 세 명을 골라 출발합니다.<br>원정의 빌드는 끝날 때 기록으로 남습니다.</p>`)+`<div class="lobby-run-actions">${button('새 원정 시작','new-expedition','','primary')}</div>`}</aside></section>`;}
+ <aside class="lobby-run ${active?'active':''}">${active?`<small>${state.veteran?(state.ascension?`심층 ${state.ascension}단계 원정 진행 중`:'심화 원정 진행 중'):'원정 진행 중'}</small><h2>${esc(progress.name)}</h2><div class="home-progress-line"><i style="width:${Math.round((state.node+1)/ROUTE.length*100)}%"></i></div><p>${state.party.map(id=>HEROES[id].name).join(' · ')}<br>체력 ${state.hp}/${state.maxHp} · 모라 ${state.gold}</p><div class="lobby-run-actions">${button('원정으로 돌아가기','lobby-expedition','','primary')}${state.tutorial?.active?'':button('원정 종료','finish-confirm','','small')}</div>`:(isVeteran(c)?`<small class="lobby-veteran">심화 원정 · 심층 ${c.growth.ascension.unlocked}단계까지 열림</small><h2>더 깊은 전선으로</h2><p>적의 체력 +${Math.round((VETERAN_SCALE.hp-1)*100)}% · 공격 +${Math.round((VETERAN_SCALE.damage-1)*100)}%.<br>출발할 때 심층 단계를 고릅니다.</p>`:`<small>대기 중</small><h2>새 원정을 준비하세요</h2><p>전투원 세 명을 골라 출발합니다.<br>원정의 빌드는 끝날 때 기록으로 남습니다.</p>`)+`<div class="lobby-run-actions">${button('새 원정 시작','new-expedition','','primary')}</div>`}</aside></section>`;}
 
 const HERO_TITLES={lohen:'페보니우스 기사단 제 5소대 부대장',durin:'악룡의 이름을 가진, 동화 속의 용',jahoda:'「비밀의 집」 정직원',illuga:'등지기 소속 조사 분대 「악몽의 밤꾀꼬리」 분대장',kinich:'나타의 용 사냥꾼',lyney:'폰타인의 대마술사',cyno:'수메르 교령원 대풍기관'};
 let personnelBackdrop='',fileSource='archive';
