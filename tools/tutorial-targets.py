@@ -68,7 +68,9 @@ FARM = r"""async(mode)=>{const {FARM_STEP_IDS}=await import('/engine.js');const 
  const info={step:ft?.step??null,id,done:!!ft?.done,retry:!!ft?.retry,title:document.querySelector('#farm-coach .fc-callout strong')?.textContent||null,text:document.querySelector('#farm-coach .fc-callout p')?.textContent||null};
  if(s.phase==='battle'){info.retreat=!!document.querySelector('[data-action="domain-retreat"]');
   if(mode.wipe&&!window.__wiped){s.shield=0;s.hp=1;for(const e of s.battle.enemies){e.atk=Math.max(e.atk||0,99);}q.run({type:'endTurn'});if(q.getState().lastDomainResult)window.__wiped=true;info.act='전멸 시도';return info;}
-  for(const e of s.battle.enemies){e.hp=Math.min(e.hp,1);e.ward=0;e.hitWard=0;}const alive=s.battle.enemies.find(e=>e.hp>0);if(alive)for(const c of [...s.battle.hand]){s.battle.ap=9;if(q.run({type:'play',uid:c.uid,target:alive.id})!==false)break;}info.act='battle';return info;}
+  for(const e of s.battle.enemies){e.hp=Math.min(e.hp,1);e.ward=0;e.hitWard=0;}const alive=s.battle.enemies.find(e=>e.hp>0);let played=false;if(alive)for(const c of [...s.battle.hand]){s.battle.ap=9;if(q.run({type:'play',uid:c.uid,target:alive.id})!==false){played=true;break;}}
+  // 손에 칠 수 있는 카드가 없으면(전멸 뒤 다시 들어온 판 등) 턴을 넘겨 새 손패를 받는다 — 같은 자리에서 멈추지 않게.
+  if(!played&&alive&&!q.busy?.())q.run({type:'endTurn'});info.act=played?'battle':'battle-endturn-'+s.battle.turn;return info;}
  if(s.phase==='lobby'&&s.mode==='route'&&document.querySelector('.domain-next [data-action="domain-advance"]')){}
  if(mode.skipIcon&&id==='loot'){const ok=document.querySelector('#overlay [data-action="domain-ack"]');if(ok){ok.click();info.act='확인(아이콘 안 누름)';return info;}}
  const next=document.querySelector('#farm-coach .fc-next');if(next){next.click();info.act='다음';return info;}
