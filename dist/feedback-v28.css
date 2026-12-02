@@ -1589,3 +1589,37 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .clear-v52 .cs-slot.tone-blue{background:#ffffff12!important;border-color:#9fbaff!important}
 .clear-v52 .cs-slot.tone-gray{background:#ffffff12!important;border-color:#a7adc4!important}
 @media (max-height:500px){.clear-v52 .cs-pill{height:38px;font-size:14px}}
+/* v0.53 클리어 화면 후속: 2560×1440에서 비경 결과도 화면을 꽉 채우고, 스탠딩은 약 8% 작게, 등장 연출 */
+.modal.modern-surface[data-surface="domain-result"]{padding:0!important}
+.modal.modern-surface[data-surface="domain-result"] .surface-close{z-index:6}
+.clear-v52 .cs-art{height:118%;bottom:-22%;left:3%}
+.clear-v52.cs-anim .cs-head{animation:cs-title .7s cubic-bezier(.2,.8,.2,1) both}
+.clear-v52.cs-anim .cs-head h2{animation:cs-glow 1.2s ease-out .2s both}
+.clear-v52.cs-anim .cs-art{animation:cs-art .8s cubic-bezier(.2,.8,.2,1) .55s both}
+.clear-v52.cs-anim .cs-sky{animation:cs-fade .9s ease-out both}
+.clear-v52.cs-anim .cs-badge-wrap{animation:cs-pop .5s cubic-bezier(.3,1.4,.5,1) 1s both}
+.clear-v52.cs-anim .cs-level,.clear-v52.cs-anim .cs-pot,.clear-v52.cs-anim .cs-party{animation:cs-up .5s ease-out 1.15s both}
+.clear-v52.cs-anim .cs-rewards h4,.clear-v52.cs-anim .cs-slot.empty{animation:cs-fade .4s ease-out 1.35s both}
+.clear-v52.cs-anim .cs-slot:not(.empty){animation:cs-item .45s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(1.6s + var(--i) * .22s)}
+.clear-v52.cs-anim .cs-actions{animation:cs-fade .4s ease-out both;animation-delay:calc(1.8s + var(--n) * .22s)}
+@keyframes cs-title{0%{opacity:0;transform:translateY(-14px) scale(1.15);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes cs-glow{0%{text-shadow:0 0 30px #ffe8b0,0 0 60px #e8cf9a}100%{text-shadow:none}}
+@keyframes cs-art{0%{opacity:0;transform:translateX(-6%)}100%{opacity:1;transform:none}}
+@keyframes cs-pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+@keyframes cs-up{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+@keyframes cs-fade{0%{opacity:0}100%{opacity:1}}
+@keyframes cs-item{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.clear-v52.cs-anim *{animation:none!important}}
+/* 「탐사 완료」 큰 글씨가 가운데에 먼저 떴다가 오른쪽 위 제목으로 넘어간다 */
+.clear-v52 .cs-flash{position:absolute;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;opacity:0}
+.clear-v52 .cs-flash span{font-size:64px;font-weight:700;letter-spacing:.24em;color:#f6ecd4;text-shadow:0 0 24px #e8cf9acc,0 0 60px #e8cf9a66}
+.clear-v52 .cs-flash:before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:46px;background:linear-gradient(90deg,transparent,#e8cf9a,transparent)}
+.clear-v52.cs-anim .cs-flash{animation:cs-flash 1.1s ease-out both}
+.clear-v52.cs-anim .cs-head{animation-delay:.85s}.clear-v52.cs-anim .cs-head h2{animation-delay:1s}
+.clear-v52.cs-anim .cs-art{animation-delay:1s}.clear-v52.cs-anim .cs-badge-wrap{animation-delay:1.45s}
+.clear-v52.cs-anim .cs-level,.clear-v52.cs-anim .cs-pot,.clear-v52.cs-anim .cs-party{animation-delay:1.55s}
+.clear-v52.cs-anim .cs-rewards h4,.clear-v52.cs-anim .cs-slot.empty{animation-delay:1.75s}
+.clear-v52.cs-anim .cs-slot:not(.empty){animation-delay:calc(2s + var(--i) * .22s)}
+.clear-v52.cs-anim .cs-actions{animation-delay:calc(2.2s + var(--n) * .22s)}
+@keyframes cs-flash{0%{opacity:0;transform:scale(1.3);filter:blur(6px)}25%{opacity:1;transform:none;filter:none}70%{opacity:1}100%{opacity:0;transform:scale(.96)}}
+@media (max-height:500px){.clear-v52 .cs-flash span{font-size:36px}.clear-v52 .cs-flash:before{margin-top:28px}}

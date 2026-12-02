@@ -22,16 +22,18 @@ export function domainClearRewards(arts,{pick=null,dust=0}={}){const tone=a=>{co
  return [...arts.map(a=>({icon:`<img src="${artIcon(a)}" alt="">`,count:{gold:'S',blue:'A',gray:'B'}[tone(a)],tone:tone(a),label:artName(a),action:'clear-art',attrs:`data-id="${a.id}"`,selected:pick?.id===a.id})),...(dust?[{icon:'<span class="cs-dust" aria-hidden="true"></span>',count:dust,tone:'gray',label:'생성 소재'}]:[])];}
 export const DOMAIN_CLEAR_ACTIONS=r=>({primary:{label:'확인',action:'domain-ack'},secondary:{label:'다시하기',action:'domain-again',attrs:`data-id="${r.id}"`}});
 /* rewards: [{icon(html), count, tone('gold'|'blue'|'gray'), label, action, attrs, selected}] */
-export function clearScreenView({kicker='',title='탐사 완료',party=[],stats={},mvp=null,level=null,potential=null,rewards=[],detail='',primary=null,secondary=null}){
+/* v0.53(12-02 20:44): animate면 등장 연출 — 「탐사 완료」 글씨 → MVP 그림 → 기록 → 보상 칸에 받은 보상이 하나씩. 같은 결과를 다시 그릴 때(상세 열기 등)는 끈다. */
+export function clearScreenView({kicker='',title='탐사 완료',party=[],stats={},mvp=null,level=null,potential=null,rewards=[],detail='',primary=null,secondary=null,animate=false}){
  const m=mvp&&HEROES[mvp.id]?mvp:null,h=m?HEROES[m.id]:null;
  const rows=party.map(id=>{const st=stats[id]||{};return `<li class="${m?.id===id?'mvp':''}" style="--accent:${HEROES[id].color}"><img src="${faceArt(id,false)}" alt=""><strong>${HEROES[id].name}</strong>${CLEAR_STATS.map(([k])=>`<span>${num(st[k])}</span>`).join('')}</li>`;}).join('');
  const slots=Array.from({length:Math.max(REWARD_SLOTS,rewards.length)},(_,i)=>{const r=rewards[i];if(!r)return '<i class="cs-slot empty" aria-hidden="true"></i>';
-  const tag=r.action?'button':'span';return `<${tag} class="cs-slot tone-${r.tone||'gray'} ${r.selected?'selected':''}" ${r.action?`data-action="${r.action}" ${r.attrs||''} aria-pressed="${!!r.selected}"`:''} title="${esc(r.label||'')}" aria-label="${esc(r.label||'')}${r.count!=null?' '+esc(r.count):''}">${r.icon||''}${r.count!=null?`<b>${esc(r.count)}</b>`:''}</${tag}>`;}).join('');
+  const tag=r.action?'button':'span';return `<${tag} class="cs-slot tone-${r.tone||'gray'} ${r.selected?'selected':''}" style="--i:${i}" ${r.action?`data-action="${r.action}" ${r.attrs||''} aria-pressed="${!!r.selected}"`:''} title="${esc(r.label||'')}" aria-label="${esc(r.label||'')}${r.count!=null?' '+esc(r.count):''}">${r.icon||''}${r.count!=null?`<b>${esc(r.count)}</b>`:''}</${tag}>`;}).join('');
  const lv=level?`<div class="cs-level"><span class="cs-level-face">${h?`<img src="${faceArt(m.id,false)}" alt="">`:''}</span><strong>LV.${level.lv}</strong><small class="cs-level-xp">${level.max?'MAX':`(${level.xp}/${level.need})`}</small><div class="cs-xp" aria-hidden="true"><i style="width:${level.max?100:Math.max(0,Math.min(100,Math.round(level.xp/level.need*100)))}%"></i></div></div>`:'';
  const pot=potential?`<div class="cs-pot"><span class="cs-pot-icon">${ATOM}</span><span class="cs-pot-copy"><strong>${esc(potential.name)}</strong><small>${esc(potential.sub)}</small></span><span class="cs-pot-value">${crystalIcon(potential.color||'#cdbbff')}<b>${esc(potential.value)}</b></span></div>`:'';
  // 버튼은 잔불 공용 톤: 확인 = 금색 primary, 다시하기 = 일반 버튼.
  const pill=(p,cls)=>p?`<button class="cs-pill ${cls}${cls.includes('cs-ok')?' primary':''}" data-action="${p.action}" ${p.attrs||''}><span>${p.label}</span>${p.note?`<small>${p.note}</small>`:''}</button>`:'';
- return `<section class="clear-screen clear-v52" ${h?`style="--accent:${h.color}"`:''}>
+ return `<section class="clear-screen clear-v52 ${animate?'cs-anim':''}" style="${h?`--accent:${h.color};`:''}--n:${rewards.length}">
+ ${animate?`<div class="cs-flash" aria-hidden="true"><span>${esc(title)}</span></div>`:''}
  <div class="cs-sky" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="o4"></i><i class="stars"></i></div>
  ${h?`<img class="cs-art" src="${standingArt(m.id)}" alt="${h.name}" draggable="false">`:''}
  <div class="cs-badge-wrap">${h?`<div class="cs-badge" aria-label="MVP">${CROWN}<span>MVP</span></div><div class="cs-mvp-copy"><h3>${h.name}</h3><dl>${CLEAR_STATS.map(([k,label])=>`<div><dt>${label}</dt><dd>${num(m[k])}</dd></div>`).join('')}</dl></div>`:''}</div>

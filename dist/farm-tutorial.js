@@ -47,7 +47,7 @@ export const farmTutorialActive=s=>!!s.collection?.farmTutorial&&!s.collection.f
 export class FarmCoach{
  constructor({getState,getUi,save,finish}){this.getState=getState;this.getUi=getUi;this.save=save;this.finish=finish;this.root=null;this.raf=0;this.touched=null;
   document.addEventListener('click',e=>{const el=e.target.closest?.('[data-action]');if(el)this.touched=el.dataset.action;this.later();},true);
-  new MutationObserver(()=>this.later()).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',()=>this.later());}
+  new MutationObserver(()=>this.later()).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',()=>this.later());document.addEventListener('animationend',()=>this.later(),true);}
  later(){cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(()=>requestAnimationFrame(()=>this.update()));}
  hide(){this.root?.remove();this.root=null;}
  update(){
@@ -57,7 +57,8 @@ export class FarmCoach{
   if(moved)this.save();
   const st=FARM_STEPS[ft.step];if(!st){this.done();return;}
   if(st.quiet||s.phase==='battle'){this.hide();return;}
-  const el=[...document.querySelectorAll(st.target(s,ui))].find(n=>n.getBoundingClientRect().width>0);if(!el){this.hide();return;}
+  // 등장 연출 중(투명)인 대상은 다 나타난 뒤 짚는다.
+  const el=[...document.querySelectorAll(st.target(s,ui))].find(n=>n.getBoundingClientRect().width>0&&+getComputedStyle(n).opacity>.9&&!n.closest('.cs-anim')?.getAnimations?.({subtree:true}).some(a=>a.playState==='running'));if(!el){this.hide();return;}
   const [title,text]=st.copy?.(s,ui)||[st.title,st.text],b=el.getBoundingClientRect(),pad=6,r={x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:b.width+pad*2,height:b.height+pad*2},w=innerWidth,h=innerHeight;
   if(!this.root){this.root=document.createElement('div');this.root.id='farm-coach';document.body.append(this.root);}
   const key=st.id+'|'+title;if(this.root.dataset.key!==key){this.root.dataset.key=key;this.root.innerHTML=`<svg class="fc-mask" aria-hidden="true"><path fill-rule="evenodd"/><rect class="fc-ring" rx="10"/></svg><div class="fc-callout" role="status"><small>${ft.step+1} / ${FARM_STEPS.length}</small><strong>${title}</strong><p>${text}</p>${st.next?'<button type="button" class="fc-next">다음</button>':''}</div>`;

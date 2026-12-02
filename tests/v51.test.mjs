@@ -48,7 +48,7 @@ test('v0.51 #5: per-combatant run stats feed the MVP on the clear screen',()=>{
  const s=createGame(5,{tutorial:false});runStat(s,'lohen').dmg=900;runStat(s,'durin').block=400;runStat(s,'durin').dmg=300;runStat(s,'illuga').cards=30;
  assert.equal(mvpOf(s.runStats,['lohen','durin','illuga']).id,'lohen');assert.equal(mvpOf({},['durin']).id,'durin');assert.equal(mvpOf({},[]),null);
  const d=qaFixture('domainResult').lastDomainResult;assert.ok(d.stats&&d.party.length,'the domain result keeps its own stats');const tot=Object.values(d.stats).reduce((n,x)=>n+x.cards,0);assert.ok(tot>=1,'the card that ends the fight counts');
- const app=src('app.js');assert.match(app,/clearScreenView\(\{kicker/);assert.match(src('clear-screen.js'),/탐사 완료/);assert.match(app,/primary:\{label:'확인',action:'finish-expedition'/);assert.match(src('clear-screen.js'),/REWARD_SLOTS=14/);
+ const app=src('app.js');assert.match(app,/clearScreenView\(\{(animate,)?kicker/);assert.match(src('clear-screen.js'),/탐사 완료/);assert.match(app,/primary:\{label:'확인',action:'finish-expedition'/);assert.match(src('clear-screen.js'),/REWARD_SLOTS=14/);
 });
 
 test('v0.51 UI: 심층 rename, popups, guide marks off, centred layouts',()=>{
