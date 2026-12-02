@@ -1,0 +1,13 @@
+# v0.53 §4-5: Windows에서 받아도 줄바꿈을 LF로 둔다(소스를 읽는 테스트 · 도구가 운영체제마다 같게 돌도록).
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.mp4 binary
+*.m4a binary
+*.wav binary
+*.woff binary
+*.woff2 binary
+*.cmd text eol=crlf
+*.bat text eol=crlf

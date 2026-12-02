@@ -4,7 +4,7 @@
   node start.mjs            # 다른 창에서 서버를 먼저 띄운다
   python3 tools/guide-shots.py            # 전부 다시 찍는다
   python3 tools/guide-shots.py raid-1 ap-2  # 이름을 준 화면만 다시 찍는다
-  python3 tools/guide-shots.py --sheet docs/V049-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
+  python3 tools/guide-shots.py --sheet docs/V053-GUIDE-SHEET.webp   # 찍지 않고 대조표만 다시 만든다
 
 필요: python playwright(크로미움) · Pillow. 게임 코드는 건드리지 않고 QA 장면(dist/qa-fixtures.js)으로 화면을 고정해 찍는다.
 규칙: 1280×720, 화면 후처리 끔, 튜토리얼 말풍선 숨김, 같은 시드(EMBR-QAQA). 강조 표시는 그림에 새기지 않는다(guide.js의 marks).
@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist' / 'assets' / 'guide'
-URL = 'http://127.0.0.1:8080/'
+URL = 'http://127.0.0.1:8080/?boot=0'  # v0.52 첫 화면 로딩은 건너뛴다
 Q = "document.querySelector"
 def click(sel): return f"{Q}('{sel}')?.click()"
 def text(t, root='document'): return f"[...{root}.querySelectorAll('button,[role=button]')].find(b=>b.innerText.replace(/\\s+/g,' ').includes('{t}'))?.click()"
@@ -64,10 +64,16 @@ SHOTS = [
  ('formation-1', "F.qaFixture('formation')", '', [click('[data-action="new-expedition"]')]),
  ('formation-2', "F.qaFixture('formationFree')", '', [click('[data-action="new-expedition"]')]),
  ('records-1', "F.qaFixture('raid')", '', [click('[data-action="save-data"]')]),
- ('raid-1', "F.qaFixture('raidMid')", '', [click('[data-action="open-raid"]'), click('.raid-save:not(.used)')]),
+ ('formation-3', "F.qaFixture('growth')", "const ids=Object.values(s.collection.saveData).map(l=>l[0]?.id).filter(Boolean);s.collection.presets[0]={saves:[ids[0]||null,ids[1]||null,ids[2]||null]};s.collection.presets[1]={saves:[ids[1]||null,null,null]};", [click('[data-action="lobby-formation"]')]),
+ ('records-2', "F.qaFixture('growth')", "const l=s.collection.saveData.lohen;if(l[0]){l[0].fav=true;l[0].locked=true;}", [click('[data-action="save-data"]')]),
+ ('domain-2', "F.qaFixture('growth')", "const ids=Object.values(s.collection.saveData).map(l=>l[0]?.id).filter(Boolean);s.collection.domainTeam=[ids[0]||null,ids[1]||null,null];", [click('[data-action="open-domain"]'), click('[data-action="domain-pick"][data-id="1"]')]),
+ ('domain-3', "F.qaFixture('growth')", '', [click('[data-action="open-domain"]'), click('[data-action="domain-tab"][data-tab="idle"]')]),
+ ('clear-1', "F.qaFixture('ending')", "s.runStats={};const v=[[4210,820,41],[2630,310,33],[980,2140,37]];s.party.forEach((id,i)=>{s.runStats[id]={dmg:v[i][0],block:v[i][1],cards:v[i][2]};});", []),
+ ('clear-2', "F.qaFixture('domainResult')", '', [click('[data-action="clear-art"]')]),
+ ('raid-1', "F.qaFixture('raidMid')", "const used=new Set(s.collection.raid.used||[]);const ids=Object.values(s.collection.saveData).map(l=>l.find(e=>!used.has(e.id))?.id).filter(Boolean);s.collection.raidTeam=[ids[0]||null,ids[1]||null,null];", [click('[data-action="open-raid"]')]),
  ('raid-2', "F.qaFixture('raidBattle')", '', []),
  ('artifacts-1', "F.qaFixture('growth')", '', hero('lohen', 'artifacts')),
- ('artifacts-2', "F.qaFixture('growth')", '', [click('[data-action="open-domain"]'), click('[data-action="open-melt"]'), click('[data-action="melt-auto"]'), click('.art-melt .art-cell.marked')]),
+ ('artifacts-2', "F.qaFixture('growth')", '', hero('lohen', 'artifacts') + [click('[data-action="art-slot"]'), click('[data-action="eq-melt"]'), click('[data-action="melt-auto"]'), click('.art-melt .art-cell.marked')]),  # v0.51: 분해는 성유물 장착 화면에서
  ('domain-1', "F.qaFixture('growth')", '', [click('[data-action="open-domain"]')]),
  ('potential-1', "F.qaFixture('growth')", '', hero('lohen', 'potential') + [click('[data-action="pot-node"][data-node="n5"]')]),
  ('ascension-1', "F.qaFixture('growth')", '', [click('[data-action="new-expedition"]')]),
@@ -77,7 +83,7 @@ SHOTS = [
  ('autosave-1', "F.qaFixture('lobby')", '', [click('[data-action="hub-menu"]'), text('설정'), text('저장', f"{Q}('#overlay')")]),
  ('transfer-3', "F.qaFixture('lobby')", '', [click('[data-action="hub-menu"]'), text('설정'), text('저장', f"{Q}('#overlay')"), text('코드', f"{Q}('#overlay')")]),
 ]
-HIDE = "(()=>{const st=document.createElement('style');st.textContent='.postfx-slot{display:none!important}.tutorial-focus,.tutorial-mask,.tutorial-bubble{display:none!important}*{caret-color:transparent!important}';document.head.append(st);})()"
+HIDE = "(()=>{const st=document.createElement('style');st.textContent='.clear-v52.cs-anim *{animation:none!important}.postfx-slot{display:none!important}.tutorial-focus,.tutorial-mask,.tutorial-bubble{display:none!important}*{caret-color:transparent!important}';document.head.append(st);})()"
 READY = "Promise.all([...document.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,2500);}))).then(()=>document.fonts.ready).then(()=>1)"
 SEED = 'EMBR-QAQA'
 
@@ -142,4 +148,4 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--sheet']: sheet(args[1])
     else:
-        capture(set(args)); sheet(str(ROOT / 'docs' / 'V049-GUIDE-SHEET.webp'))
+        capture(set(args)); sheet(str(ROOT / 'docs' / 'V053-GUIDE-SHEET.webp'))

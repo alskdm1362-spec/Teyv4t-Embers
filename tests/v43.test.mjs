@@ -53,7 +53,7 @@ test('v0.43 tutorial: two 1-cost attacks, then one shield',()=>{
  go({type:'tutorialNext'});go({type:'tutorialSelect',uid:a.uid});go({type:'play',uid:a.uid,target:foe});assert.equal(s.tutorial.step,'attack-select');
  go({type:'tutorialSelect',uid:b.uid});go({type:'play',uid:b.uid,target:foe});assert.equal(s.tutorial.step,'defense-select');
  go({type:'tutorialSelect',uid:g.uid});go({type:'play',uid:g.uid});assert.equal(s.tutorial.step,'end-turn');assert.equal(s.battle.ap,0);
- assert.ok(!JSON.stringify(TUTORIAL_COPY).includes('집중 관통'));assert.match(src('tutorial-focus.js'),/attack=hand\('l_strike'\)/);
+ assert.ok(!JSON.stringify(TUTORIAL_COPY).includes('집중 관통'));assert.match(src('tutorial-focus.js'),/'attack-select':\['hand:l_strike'\]/,'v0.53: targets live in TUTORIAL_TARGETS');
 });
 
 test('v0.43 other fighters: basics are 100%, motif numbers on the unique cards, embers return through the deck',()=>{

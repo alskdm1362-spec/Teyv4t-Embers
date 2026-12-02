@@ -4,7 +4,7 @@ import {STARTERS,DISCOVERIES,NEW_CARDS,REWARD_POOL} from './awakening.js';
 import {ensureMap,depthScale,runAscension} from './map.js';
 export {runAscension} from './map.js';
 import {ENEMY_LOOKS,KIND_LOOKS,RAID_LOOK,pickLook,lookName} from './enemy-looks.js';
-import {SAVE_SLOTS,makeSaveEntry,applySaveEntry} from './savedata.js';
+import {SAVE_SLOTS,makeSaveEntry,applySaveEntry,saveSlotProblem,storeSaveEntry,normalizeOutcome,saveDeleteProblem} from './savedata.js';
 export {SAVE_SLOTS,SAVE_OUTCOMES,saveValue} from './savedata.js';
 /* Teyvat: Oath of Embers — fan-game rules, independent of rendering. */
 import {INSIGHTS,INSIGHT_BRANCHES,insightSpec,compatibleSparkIds,effectDescription,awakenable,branchesOf,INSIGHT_OFFERED} from './card-insights.js';
@@ -227,7 +227,7 @@ function normalizeSave(s){
  for(const h of Object.values(s.heroes)){h.body={...Object.fromEntries(PARTS.map(p=>[p,0])),...h.body};if(!h.acquired)h.acquired=[];h.legacyLoadout=false;h.removedCards??=[];h.curses??=[];}
  if(s.battle)for(const zone of ['hand','draw','discard','exhaust'])for(const c of s.battle[zone]||[])bindBlind(s,c,false);
  if(s.checkpoint)normalizeSave(s.checkpoint);
- s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES))s.collection.saveData[id]??=[];s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
+ s.collection??={unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()};s.collection.records??=[];/* v0.47: 옛 레이드 기록(편성당 3회·최고 기록 합산)은 새 구조로 옮기지 않고 초기화한다. 토벌 횟수만 잇는다. */if(!s.collection.raid||s.collection.raid.v!==2)s.collection.raid=newRaid(1,{clears:s.collection.raid?.clears||0});s.collection.raid.bossName=RAID_RULES.bossName;s.collection.raid.bossKind=RAID_RULES.bossKind;s.collection.saveData??={};for(const id of Object.keys(HEROES)){s.collection.saveData[id]??=[];for(const e of s.collection.saveData[id])if(e)e.outcome=normalizeOutcome(e.outcome);}s.collection.growth=normalizeGrowth(s.collection.growth,Object.keys(HEROES));if(s.phase==='base'&&s.baseInitialized&&!s.shop&&Array.isArray(s.party)&&s.party.every(id=>HEROES[id]))s.shop={stock:gearOffer(s,false,SHOP_SIZE),bought:[]};if(!s.collection.growth.seeded){const gr=s.collection.growth;gr.rng=((gr.rng^(Number(s.seed)>>>0))>>>0)||gr.rng;gr.seeded=true;}for(const [id,list] of Object.entries(s.collection.saveData))for(const e of list){e.equipment=migrateEquipment(e.equipment,id);e.ascension??=0;}for(const h of Object.values(s.heroes||{}))h.sparks??={};
  /* v0.51 #3: 세이브 데이터 프리셋 다섯 칸(칸마다 세 자리). 비경 · 레이드 팀 편성에서 불러온다. */
  s.collection.presets=Array.from({length:PRESET_COUNT},(_,i)=>{const p=s.collection.presets?.[i];return {saves:[0,1,2].map(j=>typeof p?.saves?.[j]==='string'?p.saves[j]:null)};});
 }
@@ -524,6 +524,10 @@ function deploy(s,party){
 const FULL_OPENING={0:['hound','wanderer'],2:['wanderer','wanderer','hound']};
 export function saveEntries(s,hero){return s.collection.saveData?.[hero]||[];}
 export const PRESET_COUNT=5;
+// v0.53 §2-1: 레벨 상한 · 레벨당 경험치는 여기 한 곳. 화면(클리어 화면 등)은 이것만 부른다.
+export const XP_PER_LEVEL=20;
+export const ULT_COST=3; // 필살기 지원 게이지(화면도 이 값을 쓴다)
+export function levelCap(s){return s?.mode==='challenge'?5:3;}
 function teamList(s,team){const c=s.collection;if(team==='domain')return c.domainTeam=Array.isArray(c.domainTeam)?c.domainTeam:[null,null,null];if(team==='raid')return c.raidTeam=Array.isArray(c.raidTeam)?c.raidTeam:[null,null,null];return Number.isInteger(team)?c.presets?.[team]?.saves||null:null;}
 export const findSave=(s,id)=>id?Object.values(s.collection.saveData||{}).flat().find(e=>e.id===id)||null:null;
 // v0.51 #2: 성유물 비경은 세이브 데이터가 하나라도 생긴 뒤(= 첫 원정을 마친 뒤) 열린다.
@@ -1011,9 +1015,9 @@ function ultimate(s,a,events){
   if(!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 모드를 바꿀 수 없습니다.');if(b.chooseDiscard||b.pickDraw)reject('먼저 카드를 선택하세요.');if((b.modeLeft??1)<=0)reject('이번 턴에는 이미 모드를 바꿨습니다.');
   pushUndo(s);const first=!b.modeSwitched;switchMode(s,events);if(first&&!s.collection.cutins.includes('ultimate-kinich'))s.collection.cutins.push('ultimate-kinich');plans(s);return;
  }
- if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<3)reject('필살기는 지원 게이지 3이 필요합니다.');
+ if(!HEROES[id]||!s.party.includes(id))reject('출전한 전투원을 선택하세요.');if(h.retired)reject('이탈한 전투원은 필살기를 사용할 수 없습니다.');if(h.breakdown)reject('붕괴 상태에서는 필살기를 사용할 수 없습니다.');if(b.chooseDiscard)reject('먼저 버릴 카드를 선택하세요.');if(b.ultimates?.[id])reject('이 전투에서 이미 필살기를 사용했습니다.');if(s.support<ULT_COST)reject(`필살기는 지원 게이지 ${ULT_COST}이 필요합니다.`);
  const target=livingEnemies(s).find(e=>e.id===a.target);if(['lohen','cyno'].includes(id)&&!target)reject('필살기로 공격할 적을 선택하세요.');
- pushUndo(s);s.support-=3;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
+ pushUndo(s);s.support-=ULT_COST;(b.ultimates??={})[id]=true;emit(events,'ultimate',`${HEROES[id].name} · 필살기`,{hero:id});const cutin=`ultimate-${id}`;if(!s.collection.cutins.includes(cutin))s.collection.cutins.push(cutin);
  if(id==='lohen'){ // v0.43: 뽑을 더미와 버린 더미의 서리 파편을 모두 손으로 모은 뒤 큰 한 방(v0.48: 460%).
   let got=0;for(const pile of ['draw','discard']){const keep=[];for(const c of b[pile]){if(c.key==='l_frost'&&b.hand.length<handLimit(s)){bindBlind(s,c,true);b.hand.push(c);got++;emit(events,'createCard','서리 파편 · 손으로',{hero:'lohen',uid:c.uid});}else keep.push(c);}b[pile]=keep;}
   if(got)emit(events,'frostGather',`서리 파편 ${got}장을 손으로 모았습니다.`,{hero:'lohen',amount:got});damageEnemy(s,target,LOHEN_ULT_PCT*PT,id,events,10);}
@@ -1073,7 +1077,7 @@ function settleReward(s,skip,events){
  r.pending=false;r.skipped=!!skip;
  if(skip){emit(events,'rewardSkipped','보급품을 남겨 두고 다음 길을 살핍니다.');return;}
  s.gold+=r.gold;if(r.gearOffer?.length)s.gearOffer={options:[...r.gearOffer],source:'elite'};
- for(const id of s.party){const h=s.heroes[id];h.xp+=r.xp;const cap=s.mode==='challenge'?5:3;while(h.xp>=20&&h.level<cap){h.xp-=20;h.level++;emit(events,'level',`${HEROES[id].name} 레벨 ${h.level}`,{hero:id});}}
+ for(const id of s.party){const h=s.heroes[id];h.xp+=r.xp;const cap=levelCap(s);while(h.xp>=XP_PER_LEVEL&&h.level<cap){h.xp-=XP_PER_LEVEL;h.level++;emit(events,'level',`${HEROES[id].name} 레벨 ${h.level}`,{hero:id});}}
  emit(events,'rewardClaimed',`보급품 수령 · 모라 ${r.gold} · 경험치 ${r.xp}`);
 }
 export function travelOptions(s){return s.phase==='travel'?stageChoices(s,routeOf(s)):[];}
@@ -1363,12 +1367,12 @@ function perform(s,a,events){
   case 'keepSaveData':case 'dropSaveData':{
    const p=s.pendingSave;if(s.phase!=='saveData'||!p)reject('기록할 세이브 데이터가 없습니다.');const item=p.entries.find(x=>x.hero===a.hero);if(!item)reject('원정에 참여한 전투원을 고르세요.');
    if(a.type==='dropSaveData'){item.decision='drop';item.replace=null;break;}
-   const slots=saveEntries(s,a.hero);if(slots.length>=SAVE_SLOTS&&!slots.some(x=>x.id===a.replace))reject(`세이브 데이터는 전투원당 ${SAVE_SLOTS}개까지입니다. 교체할 기록을 고르세요.`);if(slots.length>=SAVE_SLOTS&&slots.find(x=>x.id===a.replace)?.locked)reject('잠긴 세이브 데이터는 교체할 수 없습니다.');
+   const slots=saveEntries(s,a.hero),problem=saveSlotProblem(slots,a.replace);if(problem)reject(problem);
    item.decision='keep';item.replace=slots.length>=SAVE_SLOTS?a.replace:null;break;
   }
   case 'closeExpedition':{
    const p=s.pendingSave;if(s.phase!=='saveData'||!p)reject('끝낼 원정이 없습니다.');if(p.entries.some(x=>!x.decision))reject('모든 전투원의 세이브 데이터를 기록하거나 버려 주세요.');
-   for(const x of p.entries){if(x.decision!=='keep')continue;const list=s.collection.saveData[x.hero]??=[];if(x.replace){const i=list.findIndex(e=>e.id===x.replace);if(i>=0)list.splice(i,1);}list.unshift(x.entry);}
+   for(const x of p.entries){if(x.decision!=='keep')continue;storeSaveEntry(s.collection,x.hero,x.entry,{replace:x.replace});}
    const kept=p.entries.filter(x=>x.decision==='keep').length;s.collection.tutorialDone=true;
    // v0.48: 원정이 끝나면 남는 것 — 잠재력 재료, 탈출의 클리어 판정, 완주의 심층 해금.
    {const gr=s.collection.growth,asc=s.veteran?s.ascension||0:0,gain={outcome:p.outcome,escape:p.escape||null,ascension:asc,mats:{},unlocked:null,date:localDate()};
@@ -1380,7 +1384,7 @@ function perform(s,a,events){
    emit(events,'saveDataStored',kept?`세이브 데이터 ${kept}개를 기록했습니다.`:'세이브 데이터를 남기지 않고 원정을 마쳤습니다.',{kept});break;
   }
   case 'deleteSaveData':{
-   if(s.phase!=='lobby')reject('로비에서 세이브 데이터를 정리할 수 있습니다.');const list=saveEntries(s,a.hero),i=list.findIndex(e=>e.id===a.id);if(i<0)reject('세이브 데이터를 찾을 수 없습니다.');if(list[i].locked)reject('잠긴 세이브 데이터는 버릴 수 없습니다. 먼저 잠금을 푸세요.');list.splice(i,1);
+   if(s.phase!=='lobby')reject('로비에서 세이브 데이터를 정리할 수 있습니다.');const list=saveEntries(s,a.hero),i=list.findIndex(e=>e.id===a.id);if(i<0)reject('세이브 데이터를 찾을 수 없습니다.');{const problem=saveDeleteProblem(list[i]);if(problem)reject(problem);}list.splice(i,1);
    // v0.51 #7-1: 버리면 그 전투원의 잠재력 재료 1개.
    const gr=s.collection.growth;gr.mats[a.hero]=(gr.mats[a.hero]||0)+1;emit(events,'saveDataDeleted',`세이브 데이터를 버렸습니다 · ${HEROES[a.hero]?.name||''} 잠재력 재료 +1`,{hero:a.hero,mats:1});break;
   }
@@ -1470,15 +1474,10 @@ function perform(s,a,events){
    gr.dust-=ART_RULES.craftCost;const art=rollArtifact(growthRoll(gr),{set:a.set,slot:Number(a.slot)}),melted=addArtifact(gr,art);emit(events,'artCraft',`${ART_SETS[art.set].name} 생성`,{id:art.id,melted:melted.length});break;
   }
   // ---- v0.48 §5-5 비경 · §6 방치 ----
-  case 'startDomain':{
-   if(s.phase!=='lobby')reject('로비에서 비경에 들어갈 수 있습니다.');const d=DOMAINS[a.id];if(!d)reject('비경을 고르세요.');if(!domainUnlocked(s))reject('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');
-   // v0.51 #2: 비경 팀도 세이브 데이터 1~3개(전투원당 하나).
-   const ids=[...new Set((a.saves||[]).filter(Boolean))],picked=ids.map(id=>findSave(s,id)).filter(Boolean);
-   if(!picked.length||picked.length!==ids.length||picked.length>PARTY_SIZE)reject('비경에 들어갈 세이브 데이터를 1~3개 고르세요.');if(new Set(picked.map(e=>e.hero)).size!==picked.length)reject('한 전투원의 세이브 데이터는 하나만 고를 수 있습니다.');
-   const party=picked.map(e=>e.hero);
-   stashRun(s);s.party=party;for(const e of picked)s.heroes[e.hero]=applySaveEntry({...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))},e);
-   s.tutorial={...(s.tutorial||{}),active:false};s.mode='domain';s.domainRun={id:d.id,stage:0,turns:0,now:Number.isFinite(a.now)?a.now:null};if(Number.isFinite(a.now)){const gr=s.collection.growth;gr.rng=((gr.rng^(Math.floor(a.now)>>>0))>>>0)||gr.rng;}s.lastDomainResult=null;s.runStats={};s.temporal=0;s.selectedStage=null;s.shield=0;s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.support=2;s.collection.domainTeam=[0,1,2].map(i=>picked[i]?.id||null);s.domainRun.saves=picked.map(e=>e.id);
-   beginBattle(s,d.fights[0],events);emit(events,'domainStart',`${d.name} 진입 · ${party.map(id=>HEROES[id].name).join(' · ')}`,{id:d.id});break;
+  case 'startDomain':{startDomainRun(s,a,events);break;}
+  case 'retryDomain':{ // v0.53 §1-2: 결과 닫기 + 같은 비경 · 같은 팀 세이브로 다시 들어가기를 한 명령으로. 못 들어가면 결과만 닫고 이유를 남긴다.
+   const res=s.lastDomainResult,id=a.id??res?.id,saves=a.saves??res?.saves??[];s.lastDomainResult=null;
+   try{startDomainRun(s,{id,saves,now:a.now},events);}catch(err){emit(events,'domainRetryBlocked',err.message,{id});}break;
   }
   case 'domainAdvance':{if(s.mode!=='domain'||s.phase!=='domainNext'||!s.domainRun)reject('이어갈 비경 전투가 없습니다.');beginBattle(s,DOMAINS[s.domainRun.id].fights[s.domainRun.stage],events);break;}
   case 'finishDomain':{if(s.mode!=='domain'||!s.domainRun)reject('진행 중인 비경이 없습니다.');settleDomain(s,events,'retreat');break;}
@@ -1511,6 +1510,16 @@ function perform(s,a,events){
   default:reject('알 수 없는 행동입니다.');
  }
 }
+/* v0.51 #2: 세이브 데이터 1~3개로 비경에 들어간다. 거절은 모두 상태를 바꾸기 전에 한다(retryDomain이 거절을 안내로 바꿔 쓴다). */
+function startDomainRun(s,a,events){
+   if(s.phase!=='lobby')reject('로비에서 비경에 들어갈 수 있습니다.');const d=DOMAINS[a.id];if(!d)reject('비경을 고르세요.');if(!domainUnlocked(s))reject('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');
+   // v0.51 #2: 비경 팀도 세이브 데이터 1~3개(전투원당 하나).
+   const ids=[...new Set((a.saves||[]).filter(Boolean))],picked=ids.map(id=>findSave(s,id)).filter(Boolean);
+   if(!picked.length||picked.length!==ids.length||picked.length>PARTY_SIZE)reject('비경에 들어갈 세이브 데이터를 1~3개 고르세요.');if(new Set(picked.map(e=>e.hero)).size!==picked.length)reject('한 전투원의 세이브 데이터는 하나만 고를 수 있습니다.');
+   const party=picked.map(e=>e.hero);
+   stashRun(s);s.party=party;for(const e of picked)s.heroes[e.hero]=applySaveEntry({...heroState(),body:Object.fromEntries(PARTS.map(p=>[p,0]))},e);
+   s.tutorial={...(s.tutorial||{}),active:false};s.mode='domain';s.domainRun={id:d.id,stage:0,turns:0,now:Number.isFinite(a.now)?a.now:null};if(Number.isFinite(a.now)){const gr=s.collection.growth;gr.rng=((gr.rng^(Math.floor(a.now)>>>0))>>>0)||gr.rng;}s.lastDomainResult=null;s.runStats={};s.temporal=0;s.selectedStage=null;s.shield=0;s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.support=2;s.collection.domainTeam=[0,1,2].map(i=>picked[i]?.id||null);s.domainRun.saves=picked.map(e=>e.id);
+   beginBattle(s,d.fights[0],events);emit(events,'domainStart',`${d.name} 진입 · ${party.map(id=>HEROES[id].name).join(' · ')}`,{id:d.id});}
 export function act(state,action){
  const draft=clone(state),events=[];try{const hp0=draft.hp,max0=draft.maxHp;perform(draft,action,events);refreshMaxHp(draft);if(!['restart','undo','retry'].includes(action.type))spreadHeal(draft,draft.hp-hp0-Math.max(0,draft.maxHp-max0));}catch(e){return {ok:false,error:e.message,events:[]};}
  draft.history=[...(draft.history||[]),...events.filter(e=>!['draw','shuffle','enemyAction'].includes(e.type)&&!(e.type==='discard'&&action.type==='endTurn')).map(e=>e.text)].slice(-60);for(const k of Object.keys(state))delete state[k];Object.assign(state,draft);return {ok:true,error:null,events};

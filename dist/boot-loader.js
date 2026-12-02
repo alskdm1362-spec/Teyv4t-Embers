@@ -1,7 +1,7 @@
 /* v0.52 #8 첫 화면 로딩: 게임을 열면 그림 · 글꼴을 먼저 받아 두고 막대로 보여 준다.
    중간에 그림이 늦게 떠서 흐름이 끊기지 않도록, 받은 그림은 Image 객체로 쥐고 있어 같은 문서에서 다시 받지 않는다.
    목록은 assets/preload.json(tools/make-preload.mjs가 만든다). QA 화면(?qa=1)에서는 건너뛴다. */
-const QA=new URLSearchParams(location.search).get('qa')==='1';
+const Q=new URLSearchParams(location.search),QA=Q.get('qa')==='1'||Q.get('boot')==='0'; // ?boot=0: 가이드 촬영 도구 등 자동 조작에서 로딩 생략
 const CONCURRENCY=8,SKIP_AFTER_MS=6000;
 export const bootHeld=[];
 function finish(root){if(!root||root.dataset.done)return;root.dataset.done='1';root.classList.add('done');document.documentElement.classList.remove('booting');setTimeout(()=>root.remove(),600);window.dispatchEvent(new Event('embers-boot-done'));}
