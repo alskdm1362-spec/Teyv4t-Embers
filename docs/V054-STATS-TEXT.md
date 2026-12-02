@@ -130,7 +130,7 @@ v0.53 구현 기록 §1 #8 · §3 #8에 「원정 장비 1쪽 그림을 상점 �
 
 ### 3-6. 테스트 · Actions
 - `npm test` **384개 모두 통과**(v0.53 362 → +22: tests/v54.test.mjs).
-- Actions: test (windows-latest) · test (ubuntu-latest) · browser — 최종 커밋 결과는 PR 확인란.
+- Actions(커밋 19bd8b2, run 46923528673): test (windows-latest) 성공 · test (ubuntu-latest) 성공 · browser 성공.
 
 ## 4. §9 가이드 · 측정
 
