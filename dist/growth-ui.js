@@ -53,11 +53,11 @@ export function shopGearView(state,picked){
 }
 
 /* ---------------- §3 거점 탈출 · 원정 결과 ---------------- */
-import {runMaterials,canEscape,runAscension,ROUTE} from './engine.js';
+import {runMaterials,canEscape,runAscension,routeOf} from './engine.js';
 import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES} from './growth.js';
 export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="심층 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
 export function escapeConfirmView(state){
- const base=ROUTE[state.node]?.name||'거점',mats=runMaterials(state,'escape'),full=runMaterials(state,'clear'),asc=state.veteran?state.ascension||0:0;
+ const base=routeOf(state)[state.node]?.name||'거점',mats=runMaterials(state,'escape'),full=runMaterials(state,'clear'),asc=state.veteran?state.ascension||0:0;
  return `<section class="escape-confirm"><p class="escape-lead">원정을 여기서 끝내고 기록을 남깁니다. <b>되돌릴 수 없습니다.</b></p>
  <div class="escape-cols"><section><h3>받는 것</h3><ul><li>세이브 기록 <b>「탈출 · ${esc(base)}」</b></li><li>잠재력 전용 재료 <b>${mats}개</b> <small>편성한 전투원 각자</small></li><li>심층 각인 <b>${asc}</b> <small>이 원정의 심층 단계 그대로</small></li><li>첫 클리어 해금 <small>로엔 고정 해제 · 심화 원정</small></li></ul></section>
  <section class="escape-miss"><h3>완주와 다른 점</h3><ul><li>잠재력 재료 ${full}개 → <b>${mats}개</b></li><li><b>다음 심층 단계가 열리지 않습니다</b></li><li>엔딩 · 도감의 엔딩 기록이 남지 않습니다</li></ul></section></div>

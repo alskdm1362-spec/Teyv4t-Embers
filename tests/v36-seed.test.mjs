@@ -110,7 +110,7 @@ test('v0.36 stage 7: the menu shows the seed with copy, export, code and import 
 test('v0.36 stage 7: the app saves per seed after every action and never replaces data before a confirmation',()=>{
  const app=read('app.js');
  assert.ok(app.includes("store.migrate(KEY)"));assert.ok(app.includes("store.write(env)"));assert.ok(!app.includes("localStorage.setItem(KEY,"));
- assert.ok(app.includes("case'new':seedEntry();break;"));assert.ok(app.includes("state=createGame(expeditionSeed(seed,1));state.collection.seed=seed;state.collection.runs=1;"));
+ assert.ok(app.includes("case'new':seedEntry();break;"));assert.ok(app.includes("state=createGame(expeditionSeed(seed,1),{tutorial:true,short:true});state.collection.seed=seed;state.collection.runs=1;"));
  // imports go parse → compare → explicit apply
  assert.ok(app.includes("const r=await parseSave(text);if(!r.ok)"));assert.ok(app.includes("case'import-apply':if(pendingImport)adoptSave(pendingImport,{applyPrefs:true});break;"));assert.equal(app.split('adoptSave(').length-1,3,'definition + takeover + confirmed import');
  assert.ok(app.includes('이 기기의 기록은 그대로입니다.'));assert.ok(app.includes("input.accept='.embers,.json,application/json'"));

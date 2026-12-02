@@ -221,7 +221,7 @@ test('v0.48 §7 심층: cumulative conditions, picked at the start, unlocked by 
 test('v0.48 §7 an escape never unlocks the next stage, and stage 10 ends with two bosses in a row',()=>{
  const s=vet(11),gr=live(s);gr.ascension.unlocked=3;go(s,{type:'newExpedition',party:['lohen','durin','illuga'],seed:11,ascension:3});s.phase='base';s.node=18;s.mode='route';s.baseId='route-18';s.baseInitialized=true;
  assert.equal(canEscape(s),true);go(s,{type:'escapeExpedition'});assert.equal(s.pendingSave.mats,2+1);for(const e of s.pendingSave.entries){assert.equal(e.entry.ascension,3,'the imprint is the same as a full clear');go(s,{type:'dropSaveData',hero:e.hero});}go(s,{type:'closeExpedition'});assert.equal(gr.ascension.unlocked,3);
- assert.match(src('engine.js'),/s\.challengeStage===3&&runAscension\(s\)\.doubleBoss\)\{beginBattle\(s,\['nightmare'\],events\)/);
+ assert.match(src('engine.js'),/s\.challengeStage===bossCount\(s\)&&!s\.shortRun&&runAscension\(s\)\.doubleBoss\)\{beginBattle\(s,\['nightmare'\],events\)/);
 });
 
 test('v0.48 §8 · §10: version, guide items with screenshots, QA scenes, and the 로엔 ultimate on basic-card numbers',()=>{
