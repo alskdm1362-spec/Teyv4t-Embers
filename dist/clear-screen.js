@@ -2,7 +2,7 @@
    왼쪽: 우주빛 배경의 동심원 궤도 + MVP 전투원 큰 그림, 왼쪽 위 왕관 MVP 원형 배지(아래에 MVP 기록).
    오른쪽 위: 「탐사 완료」와 MVP의 레벨 · 경험치 막대. 그 아래 잠재력 띠.
    가운데: 전투원별 기록(누적 피해 · 막아낸 피해 · 카드 효과 발동).
-   아래: 「| 보상」 7×2 칸(빈 칸은 사선), 맨 아래 왼쪽 회색 알약 「다시하기」, 오른쪽 강조 알약 「확인」. */
+   아래: 「| 보상」 7×2 칸(빈 칸은 사선), 맨 아래 「다시하기」(일반 버튼) · 「확인」(금색 primary). */
 import {HEROES} from './engine.js';
 import {standingArt} from './cast36.js';
 import {faceArt} from './condition-ui.js';
@@ -24,7 +24,8 @@ export function clearScreenView({kicker='',title='탐사 완료',party=[],stats=
   const tag=r.action?'button':'span';return `<${tag} class="cs-slot tone-${r.tone||'gray'} ${r.selected?'selected':''}" ${r.action?`data-action="${r.action}" ${r.attrs||''} aria-pressed="${!!r.selected}"`:''} title="${esc(r.label||'')}" aria-label="${esc(r.label||'')}${r.count!=null?' '+esc(r.count):''}">${r.icon||''}${r.count!=null?`<b>${esc(r.count)}</b>`:''}</${tag}>`;}).join('');
  const lv=level?`<div class="cs-level"><span class="cs-level-face">${h?`<img src="${faceArt(m.id,false)}" alt="">`:''}</span><strong>LV.${level.lv}</strong><small class="cs-level-xp">${level.max?'MAX':`(${level.xp}/${level.need})`}</small><div class="cs-xp" aria-hidden="true"><i style="width:${level.max?100:Math.round(level.xp/level.need*100)}%"></i></div></div>`:'';
  const pot=potential?`<div class="cs-pot"><span class="cs-pot-icon">${ATOM}</span><span class="cs-pot-copy"><strong>${esc(potential.name)}</strong><small>${esc(potential.sub)}</small></span><span class="cs-pot-value">${crystalIcon(potential.color||'#cdbbff')}<b>${esc(potential.value)}</b></span></div>`:'';
- const pill=(p,cls)=>p?`<button class="cs-pill ${cls}" data-action="${p.action}" ${p.attrs||''}>${cls.includes('cs-ok')?'<i aria-hidden="true"></i>':''}<span>${p.label}</span>${p.note?`<small>${p.note}</small>`:''}</button>`:'';
+ // 버튼은 잔불 공용 톤: 확인 = 금색 primary, 다시하기 = 일반 버튼.
+ const pill=(p,cls)=>p?`<button class="cs-pill ${cls}${cls.includes('cs-ok')?' primary':''}" data-action="${p.action}" ${p.attrs||''}><span>${p.label}</span>${p.note?`<small>${p.note}</small>`:''}</button>`:'';
  return `<section class="clear-screen clear-v52" ${h?`style="--accent:${h.color}"`:''}>
  <div class="cs-sky" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="o4"></i><i class="stars"></i></div>
  ${h?`<img class="cs-art" src="${standingArt(m.id)}" alt="${h.name}" draggable="false">`:''}

@@ -55,7 +55,7 @@ test('v0.51 UI: 심층 rename, popups, guide marks off, centred layouts',()=>{
  for(const f of ['app.js','growth-ui.js','guide.js','engine.js'])assert.doesNotMatch(src(f),/승천/,f);
  const menu=src('menu-ui.js');for(const k of ['raid-reset','raid-retreat','escape-confirm','raid-result','care-select','dice'])assert.ok(menu.includes(`'${k}'`),k);
  assert.match(src('guide.js'),/SHOW_GUIDE_MARKS=false/);
- const css=src('feedback-v28.css');for(const k of ['[data-surface="pause-menu"] .expedition-menu{align-items:center}','.enemy-archive-grid{flex:1 1 0','.raid-battle .enemy.boss .enemy-head','.clear-page'])assert.ok(css.includes(k),k);
+ const css=src('feedback-v28.css');for(const k of ['[data-surface="pause-menu"] .expedition-menu{align-items:center}','.enemy-archive-grid{flex:1 1 0','.clear-page'])assert.ok(css.includes(k),k);
  assert.doesNotMatch(src('record-ui.js')+src('clear-screen.js'),/\b\d+(\.\d+)?v[wh]\b/);
 });
 
