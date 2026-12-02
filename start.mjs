@@ -16,7 +16,9 @@ const server=http.createServer(async(req,res)=>{
   const file=path.resolve(root,'.'+pathname);
   if(!file.startsWith(root)){res.writeHead(403);return res.end();}
   const info=await stat(file);if(!info.isFile())throw Error('Not a file');
-  const type=mime[path.extname(file)]||'application/octet-stream',base={'Content-Type':type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};
+  const type=mime[path.extname(file)]||'application/octet-stream',base={'Content-Type':type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes','ETag':`W/"${info.size}-${Math.floor(info.mtimeMs)}"`};
+  // v0.52 #8: 다시 열 때 바뀌지 않은 그림은 304로 바로 돌려준다(no-cache는 매번 확인만 한다).
+  if(req.headers['if-none-match']===base.ETag&&!req.headers.range){res.writeHead(304,base);return res.end();}
   // 영상(필살기 컷신)은 Safari가 범위 요청(Range)으로만 튼다
   const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
   if(range&&(range[1]||range[2])){let start=range[1]?Number(range[1]):Math.max(0,info.size-Number(range[2])),end=range[1]&&range[2]?Math.min(Number(range[2]),info.size-1):info.size-1;

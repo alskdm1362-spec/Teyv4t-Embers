@@ -12,7 +12,7 @@ export function botGear(s){
  for(let n=0;n<9&&s.pendingEquip?.length;n++){const key=s.pendingEquip[0],e=GEAR[key],rank=id=>GRADE_RANK[GEAR[s.heroes[id].equipment[e.slot]]?.grade]||0,cand=s.party.filter(id=>gearUsable(key,id)&&!s.heroes[id].retired).sort((a,b)=>rank(a)-rank(b));
   if(cand.length&&rank(cand[0])<GRADE_RANK[e.grade])action(s,{type:'equipPending',hero:cand[0],item:key});else action(s,{type:'skipPendingEquip'});}
 }
-export function botShop(s){const shop=s.shop;if(s.phase!=='base'||!shop||shop.bought)return;const best=shop.stock.filter(k=>gearPrice(s,k)<=s.gold&&s.party.some(id=>gearUsable(k,id)&&(GRADE_RANK[GEAR[s.heroes[id].equipment[GEAR[k].slot]]?.grade]||0)<GRADE_RANK[GEAR[k].grade])).sort((a,b)=>GRADE_RANK[GEAR[b].grade]-GRADE_RANK[GEAR[a].grade])[0];if(best){action(s,{type:'buyGear',item:best});botGear(s);}}
+export function botShop(s){const shop=s.shop;if(s.phase!=='base'||!shop||(Array.isArray(shop.bought)?shop.bought.length:shop.bought))return;const best=shop.stock.filter(k=>gearPrice(s,k)<=s.gold&&s.party.some(id=>gearUsable(k,id)&&(GRADE_RANK[GEAR[s.heroes[id].equipment[GEAR[k].slot]]?.grade]||0)<GRADE_RANK[GEAR[k].grade])).sort((a,b)=>GRADE_RANK[GEAR[b].grade]-GRADE_RANK[GEAR[a].grade])[0];if(best){action(s,{type:'buyGear',item:best});botGear(s);}}
 // A plain greedy player: best value card first, guards only when a hit is coming.
 export function botTurn(s){
  const b=s.battle;

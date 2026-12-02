@@ -2,6 +2,7 @@ import {HEROES,PART_NAMES,hydrate,serialize} from './engine.js';
 import {QA_SCENARIOS,qaFixture,qaApplyCondition} from './qa-fixtures.js';
 import {feedbackEntry,feedbackDocument,importFeedback,mergeFeedback} from './qa-feedback.js';
 import {faceArt36} from './cast36.js';
+import {mountQaTune} from './qa-tune.js';
 // v0.39 QA 화면 리디자인: 편성 칩 · 장면 목록(찾기) · 연출 미리보기(필요한 장면을 알아서 불러옴) · 탭(게임 / 이펙트 시험장 / 피드백)
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),STORE='teyvat-embers-qa-feedback-v1',DRAFT='teyvat-embers-qa-draft-v1',frame=$('#game-preview');
 let gameState=null,context=null,entries=[],editId=null,gameBusy=false,afterLoad=null;
@@ -69,3 +70,7 @@ function show(tab,target=''){const isLab=tab==='lab';tabs.forEach(b=>{b.classLis
  const want=tab==='lab'?'#lab'+(target?'/'+target:''):tab==='feedback'?'#feedback':tab==='layout'?'#edit':'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));$('#open-lab').onclick=()=>show('lab');$('#layout-reload').onclick=()=>{layout.src=LAYOUT_SRC;};
 const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='lab'||h.startsWith('lab/'))show('lab',h.slice(4));else if(h==='feedback')show('feedback');else if(h==='edit')show('layout');};fromHash();addEventListener('hashchange',fromHash);
+
+// v0.52 #10 세부 조정: 상태 · 카드 구성 · 세이브 데이터 · 진행 · JSON
+const tune=mountQaTune({root:$('#qa-tune'),getState:()=>gameState,send,status});let tuneKey='';
+window.addEventListener('message',e=>{if(e.data?.source!=='embers-game-qa'||!e.data.state)return;const k=JSON.stringify([e.data.state.phase,e.data.state.node,e.data.state.party]);if(k!==tuneKey&&!document.querySelector('#qa-tune :focus')){tuneKey=k;tune.draw();}});tune.draw();

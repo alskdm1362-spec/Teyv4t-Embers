@@ -67,7 +67,7 @@ test('v0.48 §2 원정 장비: 36 pieces in three slots and three grades, none t
  // 옛 저장(상태 3)을 읽으면 세 칸 · 성유물 · 잠재력 · 소재 0
  const old=JSON.parse(serialize(qaFixture('base')));old.version=3;delete old.collection.growth;for(const h of Object.values(old.heroes)){delete h.equipment.armor;delete h.gearWins;}old.heroes.lohen.equipment={weapon:'plainSpear',accessory:'calmRibbon'};old.inventory=['plainSpear','calmRibbon'];if(old.checkpoint){old.checkpoint.version=3;}
  const s=hydrate(old);assert.equal(s.version,STATE_VERSION);assert.equal(STATE_VERSION,4);assert.equal(SAVE_FORMAT,2);assert.deepEqual(s.heroes.lohen.equipment,{weapon:'plainSpear',armor:null,accessory:'calmRibbon'});
- const gr=live(s);assert.equal(gr.artifacts.length,0);assert.equal(gr.dust,0);assert.equal(gr.common,0);assert.ok(Object.values(gr.mats).every(n=>n===0));assert.ok(Object.values(gr.potential.lohen).every(n=>n===0));assert.equal(s.shop.stock.length,3);
+ const gr=live(s);assert.equal(gr.artifacts.length,0);assert.equal(gr.dust,0);assert.equal(gr.common,0);assert.ok(Object.values(gr.mats).every(n=>n===0));assert.ok(Object.values(gr.potential.lohen).every(n=>n===0));assert.equal(s.shop.stock.length,5,'v0.52: five on the shelf');
 });
 test('v0.48 §2 gear changes final stats and fires in battle; the compare value swaps exactly one piece',()=>{
  const s=arena(['lohen','kinich','cyno'],['l_strike','l_strike','l_guard']);const st0=heroStats('lohen',s);assert.deepEqual([st0.hp,st0.atk,st0.def],[420,110,40]);
@@ -89,9 +89,9 @@ test('v0.48 §2 gear changes final stats and fires in battle; the compare value 
 test('v0.48 §2 three to pick from: elite loot and events offer three, the shop shelves three and sells one per base',()=>{
  const s=qaFixture('base');let n=0;const roll=()=>{n=(n*9301+49297)%233280;return n/233280;};
  for(let i=0;i<200;i++){const o=rollGearOffer(roll,{party:['lohen','durin','illuga'],owned:[],elite:i%2===0});assert.equal(new Set(o).size,3);for(const k of o){assert.ok(!GEAR[k].hero||['lohen','durin','illuga'].includes(GEAR[k].hero));assert.notEqual(GEAR[k].grade,i%2===0?'common':'elite');}}
- assert.equal(gearOffer(s,true).length,3);assert.equal(s.shop.stock.length,3);const fresh=qaFixture('lateBase');fresh.baseInitialized=false;fresh.phase='reward';fresh.node=10;fresh.lastReward=null;go(fresh,{type:'advance'});
- if(fresh.phase==='base'){assert.equal(fresh.shop.stock.length,3);assert.ok(fresh.shop.stock.every(k=>GEAR[k].grade!=='elite'));}
- s.shop={stock:['oathBlade','starCape','cardFan'],bought:false};s.gold=200;no(s,{type:'buyGear',item:'emberLance'});go(s,{type:'buyGear',item:'starCape'});assert.equal(s.gold,200-55);assert.deepEqual(s.pendingEquip,['starCape']);no(s,{type:'buyGear',item:'oathBlade'});
+ assert.equal(gearOffer(s,true).length,3);assert.equal(s.shop.stock.length,5);const fresh=qaFixture('lateBase');fresh.baseInitialized=false;fresh.phase='reward';fresh.node=10;fresh.lastReward=null;go(fresh,{type:'advance'});
+ if(fresh.phase==='base'){assert.equal(fresh.shop.stock.length,5);assert.ok(fresh.shop.stock.every(k=>GEAR[k].grade!=='elite'));}
+ s.shop={stock:['oathBlade','starCape','cardFan'],bought:[]};s.gold=200;no(s,{type:'buyGear',item:'emberLance'});go(s,{type:'buyGear',item:'starCape'});assert.equal(s.gold,200-55);assert.deepEqual(s.pendingEquip,['starCape']);no(s,{type:'buyGear',item:'starCape'});
  go(s,{type:'equipPending',hero:'durin',item:'starCape'});assert.equal(s.heroes.durin.equipment.armor,'starCape');assert.equal(s.pendingEquip.length,0);go(s,{type:'unequip',hero:'durin',slot:'armor'});assert.equal(s.heroes.durin.equipment.armor,null);
  s.inventory.push('frostEdge');no(s,{type:'equipOwned',hero:'durin',item:'frostEdge'});go(s,{type:'equipOwned',hero:'lohen',item:'frostEdge'});
  const ui=src('growth-ui.js');for(const k of ['gear-pick','gear-skip','gc-tab','gear-cmp-hero','gc-row','▲','▼','gc-bag','gear-equip','gear-store'])assert.ok(ui.includes(k),k);assert.match(ui,/heroStatsWith\(state,id,\{equipment:\{\[e\.slot\]:item\}\}\)/);
