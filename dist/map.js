@@ -49,12 +49,12 @@ export function generateMap(seed,route,{extraElite=0}={}){
   for(const a of from)if(!thinned.some(e=>e[0]===a.lane))thinned.push([a.lane,a.lane]);
   edges[c]=thinned;
  }
- // v0.48 §7 승천 2단계: 갈림길의 평범한 전투 하나가 정예로 바뀐다.
+ // v0.48 §7 심층 2단계: 갈림길의 평범한 전투 하나가 정예로 바뀐다.
  for(let i=0;i<extraElite;i++){const spots=[];for(let c=MAP_START+2;c<=last;c++)for(const n of columns[c]||[])if(n.type==='battle'&&n.lane!==1)spots.push([c,n]);if(!spots.length)break;const [c,n]=pick(r,spots);n.type='elite';n.name=name('elite');n.description=DESC.elite;n.enemies=pick(r,ELITES[tier(c,last)]);}
  return {v:1,x:extraElite,start:MAP_START,last,columns,edges};
 }
 export function ensureMap(s,route){const x=runAscension(s).extraElite;if(!s.map||s.map.v!==1||s.map.last!==route.length-1||(s.map.x||0)!==x)s.map=generateMap(s.seed,route,{extraElite:x});s.lane??=1;return s.map;}
-// 승천은 심화 원정에만 걸린다. 레이드 · 비경에는 걸리지 않는다.
+// 심층은 심화 원정에만 걸린다. 레이드 · 비경에는 걸리지 않는다.
 export function runAscension(s){return ascMods(s?.veteran&&!['raid','domain'].includes(s?.mode)?s.ascension||0:0);}
 export function mapChoices(s,route){
  const map=ensureMap(s,route),next=s.node+1,nodes=map.columns[next];if(!nodes)return [];

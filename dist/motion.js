@@ -118,7 +118,7 @@ export class BattleMotion{
   // 리니 필살기: 어둠 → 스포트라이트 → 0.2초 뒤 카드 뽑는 포즈 → 어둠이 걷히며 타격
   if(spec.spotlight&&source){const spot=this.effect('lyney-spot',source,{hero:owner});setTimeout(()=>unpose?.set('draw'),this.ms(450));
    // 12-02: 어둠 → 스포트라이트가 다 켜지면(at) 컷신 → 스포트라이트가 걷히는 지점(resume)부터 이어서 바로 타격
-   if(lyneyCut){await wait(lyneyCut.spot.at);cam?.mark('cutinIn');const ok=await playCutscene(lyneyCut);if(!ok)await this.cutin(owner,'ultimate');cam?.mark('cutinOut');unpose?.set('draw');
+   if(lyneyCut){await wait(lyneyCut.spot.at);cam?.mark('cutinIn');const ok=await playCutscene(lyneyCut,{sound:this.clip});if(!ok)await this.cutin(owner,'ultimate');cam?.mark('cutinOut');unpose?.set('draw');
     if(ok)void this.effect('lyney-spot',source,{hero:owner,skip:lyneyCut.spot.resume});else await wait(Math.max(0,720-lyneyCut.spot.at));}
    else await wait(this.ms(720));void spot;}
   // 고리 선회: 먼저 멀리서 쏘고(attack1) → 다가가며 막는 자세(guard) → attack2로 두 번 터뜨린다
@@ -208,7 +208,7 @@ export class BattleMotion{
   // 12-02 필살기 컷신: 필살기 그림 컷인 대신 영상. 짧은 연출이면 예전 컷인. 리니는 스포트라이트 안에서(playerEffects).
   const cs=!this.short()&&camCutin&&camHero?cutscenePlan(camHero,modeEv?.mode):null,lyneyCut=cs?.spot?cs:null;
   const cam=camHero?this.startCamera(camHero,plan.effects,camCutin,cs?cutsceneMs(cs):undefined):null;if(cam)await cam.reach('cutinIn');
-  let cut=null;const ultCut=async(hero)=>{if(cs&&!lyneyCut&&await playCutscene(cs)){cut=cs.after;return;}await this.cutin(hero,'ultimate');};
+  let cut=null;const ultCut=async(hero)=>{if(cs&&!lyneyCut&&await playCutscene(cs,{sound:this.clip})){cut=cs.after;return;}await this.cutin(hero,'ultimate');};
   if(special&&!lyneyCut){cam?.mark('cutinIn');if(special.type==='ultimate')await ultCut(special.hero);else await this.cutin(special.hero,special.type);cam?.mark('cutinOut');}
   {const mode=modeEv;if(mode){if(modeCut){cam?.mark('cutinIn');await ultCut('kinich');cam?.mark('cutinOut');}const k=$('[data-ally="kinich"]');if(k){k.classList.remove('mode-flash');void k.offsetWidth;k.dataset.modeFlash=mode.mode;k.classList.add('mode-flash');setTimeout(()=>k.classList.remove('mode-flash'),this.ms(320));const sp=k.querySelector('.sprite');if(sp)void this.effect('kinich-mode',this.unit(k),{hero:'kinich',mode:mode.mode,fxKey:'kinich_ult'});}void this.sound('card_flip',{gain:.7,ui:true});}}
   if(cam&&!lyneyCut){cam.mark('cutinIn');cam.mark('cutinOut');}
@@ -216,7 +216,8 @@ export class BattleMotion{
   if(cam){cam.mark('end');await cam.finish();}
   if(plan.combine)await this.combine();
   for(const e of events.filter(e=>e.type==='injury'&&e.stage===3&&(before.heroes[e.hero]?.body[e.part]||0)<3))await this.cutin(e.hero,'injury-'+e.part);
-  for(const hero of plan.collapseCutins){void this.sound('collapse',{gain:.9});await this.cutin(hero,'breakdown');}
+  for(const hero of plan.collapseCutins){// 12-02: 정신 붕괴 곡 — 도는 동안 배경음악 90% 줄임, 끝나면 되돌림(효과음 버스, 받기 전이면 예전 효과음)
+   const cue=this.clip?.('assets/audio/music-cues/collapse.mp3',{duck:.1});void Promise.resolve(cue).then(h=>{if(!h)void this.sound('collapse',{gain:.9});});await this.cutin(hero,'breakdown');}
   await this.blindMorph(before);await this.morph(before,plan.changed);await Promise.all([...this.pending]);
   if(plan.discarded.length)await Promise.all(plan.discarded.map((uid,i)=>wait(this.ms(i*22)).then(()=>this.leave(uid))));
  }

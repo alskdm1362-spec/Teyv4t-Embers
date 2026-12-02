@@ -1,0 +1,69 @@
+/* v0.51 #2-1 첫 클리어 뒤 튜토리얼: 세이브 데이터 기록 → 비경 → 성유물 장착.
+   가이드 창은 띄우지 않고(가이드 항목은 조용히 「본 것」으로 기록), 마지막에 「성유물」 가이드 창 하나만 연다.
+   진행은 state.collection.farmTutorial = {step, art}에 남는다(새로 고침해도 이어진다).
+   단계마다 짚을 요소(target)와 다음 단계로 넘어가는 조건(done)을 둔다. 짚은 요소 밖은 누를 수 없다. */
+import {guidePosition} from './tutorial-focus.js';
+
+const $=sel=>sel?document.querySelector(sel):null;
+const team=s=>s.collection.domainTeam||[];
+const teamFull=s=>{const ids=team(s).filter(Boolean),heroes=new Set(Object.entries(s.collection.saveData||{}).filter(([,l])=>l.length).map(([h])=>h));return ids.length>=Math.min(3,heroes.size)&&ids.length>0;};
+const farmArt=s=>{const id=s.collection.farmTutorial?.art;return id?s.collection.growth.artifacts.find(a=>a.id===id):null;};
+
+// ui: {modal, cznHero, cznTab, artEq, clearArtSel}
+export const FARM_STEPS=[
+ {id:'save',title:'세이브 데이터 기록',text:'원정에서 만든 빌드를 남깁니다. 세 전투원 모두 「기록하기」를 누르세요.',
+  target:()=>'.save-decision:not(.keep) [data-action="save-keep"]',done:s=>s.phase==='saveData'&&s.pendingSave?.entries.every(x=>x.decision==='keep')},
+ {id:'lobby',title:'로비로',text:'기록을 마쳤습니다. 로비로 돌아갑니다.',target:()=>'[data-action="close-expedition"]',done:s=>s.phase==='lobby'},
+ {id:'domain',title:'비경',text:'이제 성유물 비경이 열렸습니다. 「비경」을 누르세요.',
+  target:(s,ui)=>ui.modal==='run-gain'?'#overlay [data-action="gain-close"]':'[data-action="open-domain"]',
+  copy:(s,ui)=>ui.modal==='run-gain'?['원정 보상','받은 잠재력 재료를 확인하고 닫으세요.']:null,done:(s,ui)=>ui.modal==='domain'},
+ {id:'pick',title:'잃어버린 유산의 회랑',text:'첫 비경을 고르세요.',target:()=>'#overlay [data-action="domain-pick"][data-id="1"]',done:()=>!!$('#overlay .domain-team')},
+ {id:'fill',title:'팀 편성',text:'빈 자리를 누르면 기록 화면이 열립니다.',
+  target:(s,ui)=>ui.modal==='record-pick'?'#overlay .record-row[data-action="record-place"]:not([disabled])':'#overlay .team-slot.empty',
+  copy:(s,ui)=>ui.modal==='record-pick'?['기록','세이브 데이터를 누르면 그 자리에 들어갑니다.']:team(s).some(Boolean)?['팀 편성','남은 빈 자리도 같은 방법으로 채우세요.']:null,
+  done:(s,ui)=>ui.modal==='domain'&&teamFull(s)},
+ {id:'enter',title:'진입',text:'세 명이 모였습니다. 「진입」을 누르세요.',target:()=>'#overlay [data-action="domain-start"]',done:s=>s.mode==='domain'},
+ {id:'battle',quiet:true,done:(s,ui)=>!!s.lastDomainResult&&ui.modal==='domain-result'},
+ {id:'loot',title:'얻은 성유물',text:'비경을 돌파하면 성유물을 얻습니다. 아이콘을 눌러 보세요.',target:()=>'#overlay .cs-arts .art-cell',done:(s,ui)=>ui.clearArtSel!=null},
+ {id:'ack',title:'확인',text:'성유물 정보는 이렇게 짧게 볼 수 있습니다. 「다음」을 누르세요.',target:()=>'#overlay [data-action="domain-ack"]',done:(s,ui)=>!s.lastDomainResult&&ui.modal==='domain'},
+ {id:'leave',title:'로비로',text:'오른쪽 위 ×로 로비에 돌아갑니다.',target:()=>'#overlay .surface-close',done:(s,ui)=>!ui.modal&&s.phase==='lobby'},
+ {id:'people',title:'인물',text:'얻은 성유물을 끼워 봅시다. 「인물」을 누르세요.',target:()=>'[data-action="lobby-personnel"]',done:(s,ui)=>ui.modal==='lobby-personnel'},
+ {id:'lohen',title:'로엔',text:'로엔을 고르세요.',target:()=>'#overlay [data-action="czn-hero"][data-hero="lohen"]',done:(s,ui)=>ui.modal==='lobby-personnel'&&ui.cznHero==='lohen'&&ui.touched==='czn-hero'},
+ {id:'tab',title:'성유물',text:'「성유물」 탭을 누르세요.',target:()=>'#overlay [data-action="czn-tab"][data-tab="artifacts"]',done:(s,ui)=>ui.modal==='lobby-personnel'&&ui.cznTab==='artifacts'},
+ {id:'slot',title:'성유물 칸',text:'방금 얻은 성유물의 부위 칸을 누르세요.',target:s=>`#overlay [data-action="art-slot"][data-slot="${farmArt(s)?.slot||1}"]`,done:(s,ui)=>ui.modal==='art-equip'},
+ {id:'item',title:'얻은 성유물',text:'방금 얻은 성유물을 고르세요.',target:s=>farmArt(s)?`#overlay [data-action="eq-pick"][data-id="${farmArt(s).id}"]`:'#overlay [data-action="eq-pick"]',done:(s,ui)=>ui.modal==='art-equip'&&(!farmArt(s)||ui.artEq?.sel===farmArt(s).id)},
+ {id:'subs',title:'부옵션',text:'아래 줄은 부옵션입니다. 등급(S · A · B)이 높을수록 수치가 큽니다. 확인했으면 「다음」.',target:()=>'#overlay .as-right .ad-subs',next:true},
+ {id:'equip',title:'장착',text:'「장착」을 누르면 로엔이 이 성유물을 낍니다.',target:()=>'#overlay [data-action="art-equip"]',done:s=>{const a=farmArt(s);return !!a&&Object.values(s.collection.growth.equipped||{}).flat().includes(a.id);}},
+];
+export const FARM_END_GUIDE=['lobby','artifacts'];
+
+// 첫 클리어로 세이브 기록 화면에 왔을 때 시작한다. 이미 끝냈으면 다시 시작하지 않는다.
+export function farmTutorialStart(s){const c=s.collection;if(c.farmTutorial)return false;if(s.phase!=='saveData'||s.pendingSave?.outcome!=='clear'||(c.clears||0)<1)return false;if(Object.values(c.growth?.domain?.clears||{}).some(n=>n>0))return false; // 비경을 이미 돌아 본 사람에게는 열지 않는다
+c.farmTutorial={step:0,art:null};return true;}
+export const farmTutorialActive=s=>!!s.collection?.farmTutorial&&!s.collection.farmTutorial.done;
+
+export class FarmCoach{
+ constructor({getState,getUi,save,finish}){this.getState=getState;this.getUi=getUi;this.save=save;this.finish=finish;this.root=null;this.raf=0;this.touched=null;
+  document.addEventListener('click',e=>{const el=e.target.closest?.('[data-action]');if(el)this.touched=el.dataset.action;this.later();},true);
+  new MutationObserver(()=>this.later()).observe(document.body,{childList:true,subtree:true});window.addEventListener('resize',()=>this.later());}
+ later(){cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(()=>requestAnimationFrame(()=>this.update()));}
+ hide(){this.root?.remove();this.root=null;}
+ update(){
+  const s=this.getState();if(!farmTutorialActive(s)){this.hide();return;}const ft=s.collection.farmTutorial,ui={...this.getUi(),touched:this.touched};
+  // 지난 단계들이 이미 끝났으면 건너뛴다(새로 고침 · 빠른 조작).
+  let moved=false;for(let guard=0;guard<FARM_STEPS.length;guard++){const st=FARM_STEPS[ft.step];if(!st){this.done();return;}if(st.done&&st.done(s,ui)){if(st.id==='loot'&&ui.clearArtSel!=null)ft.art=ui.clearArtSel;if(st.id==='battle'&&!ft.art)ft.art=s.lastDomainResult?.drops?.[0]??null;ft.step++;moved=true;this.touched=null;continue;}break;}
+  if(moved)this.save();
+  const st=FARM_STEPS[ft.step];if(!st){this.done();return;}
+  if(st.quiet||s.phase==='battle'){this.hide();return;}
+  const el=[...document.querySelectorAll(st.target(s,ui))].find(n=>n.getBoundingClientRect().width>0);if(!el){this.hide();return;}
+  const [title,text]=st.copy?.(s,ui)||[st.title,st.text],b=el.getBoundingClientRect(),pad=6,r={x:Math.max(0,b.x-pad),y:Math.max(0,b.y-pad),width:b.width+pad*2,height:b.height+pad*2},w=innerWidth,h=innerHeight;
+  if(!this.root){this.root=document.createElement('div');this.root.id='farm-coach';document.body.append(this.root);}
+  const key=st.id+'|'+title;if(this.root.dataset.key!==key){this.root.dataset.key=key;this.root.innerHTML=`<svg class="fc-mask" aria-hidden="true"><path fill-rule="evenodd"/><rect class="fc-ring" rx="10"/></svg><div class="fc-callout" role="status"><small>${ft.step+1} / ${FARM_STEPS.length}</small><strong>${title}</strong><p>${text}</p>${st.next?'<button type="button" class="fc-next">다음</button>':''}</div>`;
+   const path=this.root.querySelector('path');for(const ev of ['pointerdown','click'])path.addEventListener(ev,e=>{e.stopPropagation();e.preventDefault();});
+   this.root.querySelector('.fc-next')?.addEventListener('click',()=>{ft.step++;this.save();this.later();});}
+  const svg=this.root.querySelector('svg');svg.setAttribute('width',w);svg.setAttribute('height',h);svg.querySelector('path').setAttribute('d',`M0 0H${w}V${h}H0Z M${r.x} ${r.y}h${r.width}v${r.height}h-${r.width}Z`);
+  const ring=svg.querySelector('.fc-ring');ring.setAttribute('x',r.x);ring.setAttribute('y',r.y);ring.setAttribute('width',r.width);ring.setAttribute('height',r.height);
+  const box=this.root.querySelector('.fc-callout'),size=box.getBoundingClientRect(),p=guidePosition(r,size.width,size.height,w,h);box.style.left=p.x+'px';box.style.top=p.y+'px';
+ }
+ done(){const s=this.getState();if(s.collection.farmTutorial&&!s.collection.farmTutorial.done){s.collection.farmTutorial.done=true;this.save();this.hide();this.finish?.();}else this.hide();}
+}

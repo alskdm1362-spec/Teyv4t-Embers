@@ -4,7 +4,7 @@ export function stageChoices(s,route){
  if(s.mode==='farm')return [{id:'return-base',type:'base',name:'생명의 거점',description:'부상을 유지한 채 귀환합니다. 회복은 불꽃에서 선택합니다.',node:7,mode:'route'}];
  if(s.mode==='challenge'){
   const stage=s.challengeStage+1;
-  if(stage>=3)return [{id:'front-ending',type:'ending',name:'남겨진 불씨',description:'확보한 전선의 기록을 남깁니다.',mode:'challenge',stage}];
+  if(stage>=(s.shortRun?1:3))return [{id:'front-ending',type:'ending',name:'남겨진 불씨',description:'확보한 전선의 기록을 남깁니다.',mode:'challenge',stage}];
   return [{id:'front-'+stage,type:'boss',name:['그윽한 균열','영역의 관측자','타락한 별의 파수'][stage],description:stage===1?'관측을 끊으며 초승달의 관측자를 돌파합니다.':'별을 파괴하고 좌천사의 심판을 저지합니다.',mode:'challenge',stage,enemies:stage===1?['keeper']:['sentinel']}];
  }
  if(s.node>=MAP_START-1&&s.node<route.length-1)return mapChoices(s,route);

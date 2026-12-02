@@ -1,5 +1,5 @@
 /* v0.48 성장 시스템 (작업 지시서 §2·§4·§5·§6·§7).
-   원정이 끝나도 남는 세 축 — 성유물 · 잠재력 · 승천 각인 — 과 원정 장비의 표, 그리고 그 계산.
+   원정이 끝나도 남는 세 축 — 성유물 · 잠재력 · 심층 각인 — 과 원정 장비의 표, 그리고 그 계산.
    이 파일은 순수한 데이터와 계산만 둔다. 상태를 바꾸는 일은 engine.js가 한다.
    수치는 §9 봇 측정 전의 잠정값이다. */
 
@@ -122,9 +122,9 @@ export function setCounts(arts){const n={};for(const a of arts||[])if(a)n[a.set]
 
 /* ---------------- §5-5 비경 · §6 방치 ---------------- */
 export const DOMAINS=Object.freeze({
- 1:{id:1,name:'잃어버린 유산의 회랑',sets:['A','B'],realm:'abyss',fights:[['hound','wanderer'],['hunter','breacher']],desc:'치명에 기대는 이들의 유물이 잠든 회랑.'},
- 2:{id:2,name:'바람이 머무는 숲',sets:['C','E'],realm:'abyss',fights:[['wanderer','wanderer','hound'],['mimic','hunter']],desc:'연회의 잔과 메아리가 남은 숲.'},
- 3:{id:3,name:'주조자의 화덕',sets:['D','F'],realm:'celestial',fights:[['hunter','hound'],['breacher','mimic']],desc:'식지 않는 화덕과 향락의 흔적.'},
+ 1:{id:1,name:'잃어버린 유산의 회랑',sets:['A','B'],realm:'abyss',fights:[['hunter','breacher']],desc:'치명에 기대는 이들의 유물이 잠든 회랑.'},
+ 2:{id:2,name:'바람이 머무는 숲',sets:['C','E'],realm:'abyss',fights:[['mimic','hunter']],desc:'연회의 잔과 메아리가 남은 숲.'},
+ 3:{id:3,name:'주조자의 화덕',sets:['D','F'],realm:'celestial',fights:[['breacher','mimic']],desc:'식지 않는 화덕과 향락의 흔적.'},
 });
 export const DOMAIN_RULES=Object.freeze({dropMin:2,dropMax:3,hp:1.15,damage:1.1});
 export const IDLE_RULES=Object.freeze({per:40,everyMs:30*60*1000,capMs:17*60*60*1000});
@@ -198,7 +198,7 @@ export function starterBonus(growth,hero,stats){
  return {pct:POT_RULES.starterPct+(over?POT_RULES.starterOver:0),over,card:n.card};
 }
 
-/* ---------------- §7 승천 ---------------- */
+/* ---------------- §7 심층 ---------------- */
 export const ASC_MAX=10;
 export const ASCENSION=Object.freeze([
  {lv:0,text:'심화 원정: 적 체력 +20% · 공격력 +15%'},
@@ -214,7 +214,7 @@ export const ASCENSION=Object.freeze([
  {lv:10,text:'마지막에 보스 2연전'},
 ]);
 export const ASC_RULES=Object.freeze({imprint:.04,hpStep:.1,atkStep:.1,shop:.2,heal:10,stress:.25});
-// 누적 조건. lv는 고른 승천 단계(0 = 심화 원정 그대로).
+// 누적 조건. lv는 고른 심층 단계(0 = 심화 원정 그대로).
 export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:r2(1+(lv>=1?ASC_RULES.hpStep:0)+(lv>=9?ASC_RULES.hpStep:0)),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
 export const imprintMul=lv=>1+ASC_RULES.imprint*Math.max(0,lv|0);
 export const ascMatBonus=lv=>Math.floor(Math.max(0,lv|0)/POT_RULES.ascPer);
@@ -243,7 +243,7 @@ export const equippedArts=(gr,hero)=>(gr?.equipped?.[hero]||[]).map(id=>id==null
 export function artOwner(gr,id){for(const [hero,row] of Object.entries(gr?.equipped||{}))if(row.includes(id))return hero;return null;}
 
 /* ---------------- 최종 능력치 ----------------
-   최종 = (기본 × (1 + %합) + 고정) × 승천 각인. 성유물 · 잠재력은 지금 값, 장비 · 각인은 그 원정(세이브)의 값. */
+   최종 = (기본 × (1 + %합) + 고정) × 심층 각인. 성유물 · 잠재력은 지금 값, 장비 · 각인은 그 원정(세이브)의 값. */
 export function finalStats(base,{growth=null,hero=null,equipment=null,gearWins=0,imprint=0}={}){
  const p={atk:0,def:0,hp:0},flat={atk:0,def:0,hp:0};let cr=base.cr||0,cd=base.cd||0;const arts=hero?equippedArts(growth,hero):[],sets=setCounts(arts);
  for(const a of arts){if(!a)continue;const v=artMainValue(a.main);if(a.main==='atkFlat')flat.atk+=v;else if(a.main==='defFlat')flat.def+=v;else if(a.main==='cr')cr+=v/100;else if(a.main==='cd')cd+=v/100;else p[a.main]+=v;

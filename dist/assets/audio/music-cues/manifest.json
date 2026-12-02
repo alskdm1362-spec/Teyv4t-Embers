@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "cues": {
+    "collapse": {
+      "src": "assets/audio/music-cues/collapse.mp3",
+      "source": "bgm.zip(12-02) / 정신 붕괴.mp3",
+      "bytes": 146615,
+      "sha256": "59a17ba0325591fd6864ddba65dbb834e7babe05e14dad515d9f591c9d99feb5",
+      "duration": 5.64,
+      "bitRate": 207964,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -15.5,
+      "truePeakDbTP": -2.9,
+      "loudnessRangeLu": 1.8,
+      "originalPreserved": true
+    }
+  }
+}

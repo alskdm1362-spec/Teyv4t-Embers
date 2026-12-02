@@ -106,7 +106,7 @@ test('v0.47 §3 raid: three phases, health carries between parties, used saves s
 test('v0.47 §3 old raid data is reset to the new structure and the run is restored after a raid',()=>{
  const s=qaFixture('lobby');s.collection.raid={bossKind:'nightmare',bossName:'천공의 사도·케루빔',bossMaxHp:2400,totalDamage:900,clears:4,recordStats:{x:{triesUsed:3,bestDamage:900}}};
  const back=hydrate(serialize(s));assert.equal(back.collection.raid.v,2);assert.equal(back.collection.raid.clears,4);assert.equal(back.collection.raid.bossKind,'cherubim');assert.equal(back.collection.raid.phase,1);assert.equal(back.collection.raid.recordStats,undefined);
- const app=src('app.js');for(const k of ['raidBattleBar','raidPhaseBars','raid-reset-ask','raid-retreat','출격함','이번 파티가 깎은 피해','남은 세이브 데이터'])assert.ok(app.includes(k),k);assert.doesNotMatch(app,/maxTurns|recordStats|bossMaxHp/);
+ const app=src('app.js')+src('record-ui.js');for(const k of ['raidBattleBar','raidPhaseBars','raid-reset-ask','raid-retreat','출격함','이번 파티가 깎은 피해','남은 세이브 데이터'])assert.ok(app.includes(k),k);assert.doesNotMatch(app,/maxTurns|recordStats|bossMaxHp/);
 });
 
 // ---------- §4 수치 · §5 화면 · §6 가이드 ----------

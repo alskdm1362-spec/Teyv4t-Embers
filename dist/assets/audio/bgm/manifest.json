@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "source": "bgm.zip",
+  "source": "bgm.zip · 12-02 bgm.zip(main 교체 · base · battle-2/3 · sky-1/2 · tutorial-battle 추가)",
   "processing": "Copied without transcoding, trimming or normalization; SHA-256 verifies original bytes. Loudness measured, not altered.",
   "tracks": {
     "main": {
       "src": "assets/audio/bgm/main.mp3",
-      "sourceFile": "main.mp3",
-      "bytes": 4266603,
-      "sha256": "d110100c3c5e981e62bbd8eeea316d1d89ebb47608e6d1944a6e2b3d908579e5",
-      "duration": 192.0,
-      "bitRate": 177775,
+      "sourceFile": "bgm.zip(12-02) / main.mp3",
+      "bytes": 4484599,
+      "sha256": "145a5b4b2da56ea39d170881ef4df791a01db1df5de62908454c97633963c5b0",
+      "duration": 198.36,
+      "bitRate": 180867,
       "streams": [
         {
           "codec_name": "mp3",
@@ -20,9 +20,9 @@
           "codec_name": "mjpeg"
         }
       ],
-      "integratedLufs": -16.04,
-      "truePeakDbTP": -4.16,
-      "loudnessRangeLu": 8.1,
+      "integratedLufs": -16.4,
+      "truePeakDbTP": -4.0,
+      "loudnessRangeLu": 9.1,
       "originalPreserved": true
     },
     "stage-a": {
@@ -151,6 +151,138 @@
       "loudnessRangeLu": 3.0,
       "originalPreserved": true,
       "label": "레이드 · 케루빔"
+    },
+    "base": {
+      "src": "assets/audio/bgm/base.mp3",
+      "sourceFile": "bgm.zip(12-02) / 거점.mp3",
+      "bytes": 3809470,
+      "sha256": "6049c18998189a1970f395605f6f16c9bb5f7ad49ddb6cfb41ae4597a27d7d92",
+      "duration": 167.184,
+      "bitRate": 182288,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -16.1,
+      "truePeakDbTP": -3.7,
+      "loudnessRangeLu": 8.0,
+      "originalPreserved": true
+    },
+    "battle-2": {
+      "src": "assets/audio/bgm/battle-2.mp3",
+      "sourceFile": "bgm.zip(12-02) / battle2.mp3",
+      "bytes": 2640048,
+      "sha256": "ed3638a49689fd4cfacafdba3b5f1863c3ed6b269b6fe6e655fdcd50397da164",
+      "duration": 111.912,
+      "bitRate": 188723,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -15.4,
+      "truePeakDbTP": -3.0,
+      "loudnessRangeLu": 5.0,
+      "originalPreserved": true
+    },
+    "battle-3": {
+      "src": "assets/audio/bgm/battle-3.mp3",
+      "sourceFile": "bgm.zip(12-02) / battle3.mp3",
+      "bytes": 3487579,
+      "sha256": "0d9502a55e937810d798ebec8b7876dac87ccef75bd4c8029011c9ce0bcc6448",
+      "duration": 148.44,
+      "bitRate": 187958,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -15.6,
+      "truePeakDbTP": -3.0,
+      "loudnessRangeLu": 8.0,
+      "originalPreserved": true
+    },
+    "sky-1": {
+      "src": "assets/audio/bgm/sky-1.mp3",
+      "sourceFile": "bgm.zip(12-02) / 천공전투1.mp3",
+      "bytes": 2794526,
+      "sha256": "ad97be7f2a8a64a37ed37d498c40bcc9d85ae77cf1c262fff49cad4b0c125380",
+      "duration": 119.76,
+      "bitRate": 186675,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -15.5,
+      "truePeakDbTP": -3.4,
+      "loudnessRangeLu": 5.3,
+      "originalPreserved": true
+    },
+    "sky-2": {
+      "src": "assets/audio/bgm/sky-2.mp3",
+      "sourceFile": "bgm.zip(12-02) / 천공전투2.mp3",
+      "bytes": 3587061,
+      "sha256": "34dbe556e5a06e19043b910bc2d33207fe150e31ff825b74444df21a089888fa",
+      "duration": 152.04,
+      "bitRate": 188743,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -15.5,
+      "truePeakDbTP": -2.6,
+      "loudnessRangeLu": 4.6,
+      "originalPreserved": true
+    },
+    "tutorial-battle": {
+      "src": "assets/audio/bgm/tutorial-battle.mp3",
+      "sourceFile": "bgm.zip(12-02) / 튜토리얼 전투.mp3",
+      "bytes": 2028824,
+      "sha256": "8daffdf06cd0625c8f4ec6a7f2579cbb35844ff293576066b09dab9c31400e84",
+      "duration": 90.0,
+      "bitRate": 180339,
+      "streams": [
+        {
+          "codec_name": "mp3",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "mjpeg"
+        }
+      ],
+      "integratedLufs": -17.9,
+      "truePeakDbTP": -3.6,
+      "loudnessRangeLu": 5.2,
+      "originalPreserved": true
     }
   }
 }
