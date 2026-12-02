@@ -69,7 +69,7 @@ test('v0.36 stage 8: the guide has six categories with the planned items, short 
  assert.equal(new Set(GUIDE_ITEMS.map(i=>guideKey(i.category,i.id))).size,GUIDE_ITEMS.length);
  for(const it of GUIDE_ITEMS){assert.ok(it.pages.length>=1&&it.pages.length<=4,it.title);for(const p of it.pages){assert.ok(/\*\*.+?\*\*/.test(p.text),it.title+': every page marks its key words');if(it.id!=='keywords')assert.ok(p.text.replace(/\*\*|`|<br>/g,'').length<=130,it.title+' stays one or two lines');assert.ok(p.shot,'v0.47: 모든 쪽에 스크린샷이 등록돼 있다');}}
  assert.equal(guideText('**불** & `EMBR` <b>'),'<b>불</b> &amp; <code>EMBR</code> &lt;b&gt;');
- assert.equal(guideMarks([{kind:'ring',x:10,y:20,r:5},{kind:'tap',x:1,y:2}]).split('guide-mark').length-1,2);
+ assert.equal(guideMarks([{kind:'ring',x:10,y:20,r:5},{kind:'tap',x:1,y:2}]),'','12-02: 강조 동그라미는 그리지 않는다');
 });
 
 test('v0.36 stage 8: each guide page opens by itself once, the first time its moment comes after the tutorial',()=>{

@@ -4,7 +4,9 @@ import {NEW_ART} from './condition-ui.js';
 import {icon,sideNavItem} from './presentation-ui.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={codex:'ARCHIVE', 'codex-ally':'PERSONNEL ARCHIVE','codex-enemy':'HOSTILE ARCHIVE','large-art':'ILLUSTRATION',status:'PERSONNEL','lobby-personnel':'COMBATANT & PARTNER ARCHIVE',settings:'PREFERENCES','pause-menu':'EXPEDITION MENU',shop:'KOMANIYA EXPRESS',formation:'FAVONIUS SUPPORT',upgrades:'TACTICAL INSIGHT','upgrade-detail':'TACTICAL INSIGHT',pile:'DECK ARCHIVE',route:'EXPEDITION LOG','care-select':'BY THE EMBERS','care-dialogue':'BY THE EMBERS'};
-const compact=new Set(['confirm','challenge','recruit-notice','import-text','guide-hint']);
+// 12-02 #13: 레이드 재도전 · 철수 · 거점 탈출처럼 묻고 답하는 창은 화면 전체가 아니라 가운데 작은 팝업 상자로.
+const compact=new Set(['confirm','challenge','recruit-notice','import-text','guide-hint','raid-reset','raid-retreat','escape-confirm']);
+export const isCompactSurface=kind=>compact.has(kind);
 export function surfaceMarkup(title,body,kind=''){
  if(kind==='media-viewer')return `<div class="media-shade"><section class="media-viewer" data-surface="media-viewer" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1"><button class="surface-close" data-action="close" aria-label="닫기" title="닫기 (Esc)">×</button>${body}</section></div>`;
  const dialogue=kind==='care-dialogue',showTitle=['pause-menu','route'].includes(kind);

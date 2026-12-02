@@ -1347,3 +1347,14 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 /* 12-02 필살기 컷신: 화면 전체 영상(누르면 넘김). 지원 · 붕괴 · 결손 컷인은 .cutin-shade 그대로 */
 .ult-cutscene{position:fixed;inset:0;z-index:95;background:#000;cursor:pointer;overflow:hidden}
 .ult-cutscene video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* ===== 12-02 (v0.51) ===== */
+/* #15 도감 · 적: 목록이 창 높이에 묶이지 않아 스크롤이 안 먹던 것 — 도감 몸통을 창 높이에 묶고 적 목록만 스크롤 */
+#overlay [data-surface="codex"] .surface-content{display:flex;flex-direction:column;min-height:0}
+#overlay [data-surface="codex"] .codex-ui{flex:1;height:100%;min-height:0;align-items:stretch}
+#overlay [data-surface="codex"] .codex-body{height:100%;min-height:0;overflow:hidden}
+#overlay [data-surface="codex"] .enemy-archive-grid{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+/* #16 도감 · 아군: 위에 붙어 있던 목록을 세로 가운데로 */
+#overlay [data-surface="codex"] .codex-ui[data-tab="allies"] .codex-body{justify-content:center}
+#overlay [data-surface="codex"] .codex-ui[data-tab="allies"] .ally-archive-rail{flex:0 0 auto;height:min(100%,calc(var(--vh)*62));max-height:100%}
+/* #13 겹쳐 띄운 팝업: 뒤 화면이 비치도록 덮개를 옅게 */
+#overlay>.modal-shade+.modal-shade{background:rgba(3,7,12,.62)!important}

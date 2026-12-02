@@ -103,4 +103,6 @@ export const GUIDE_SHOTS=Object.freeze({
  seed:['seed-1','seed-1'],autosave:['autosave-1'],'round-trip':['base-1'],transfer:['autosave-1','seed-1','transfer-3'],
 });
 for(const c of GUIDE)for(const it of c.items)it.pages.forEach((p,i)=>{p.shot=GUIDE_SHOTS[it.id]?.[i]??p.shot;});
-export function guideMarks(marks=[]){return marks.map(m=>m.kind==='tap'?`<i class="guide-mark guide-tap" style="left:${m.x}%;top:${m.y}%"></i>`:`<i class="guide-mark guide-ring" style="left:${m.x}%;top:${m.y}%;width:${m.r*2}%"></i>`).join('');}
+// 12-02 #18: 가이드 그림 위 강조 동그라미 · 누르기 표시는 그리지 않는다(자리 정보는 남겨 둠). 다시 쓰려면 SHOW_GUIDE_MARKS를 켠다.
+export const SHOW_GUIDE_MARKS=false;
+export function guideMarks(marks=[]){if(!SHOW_GUIDE_MARKS)return '';return marks.map(m=>m.kind==='tap'?`<i class="guide-mark guide-tap" style="left:${m.x}%;top:${m.y}%"></i>`:`<i class="guide-mark guide-ring" style="left:${m.x}%;top:${m.y}%;width:${m.r*2}%"></i>`).join('');}
