@@ -6,6 +6,7 @@
 import {HEROES} from './engine.js';
 import {standingArt} from './cast36.js';
 import {faceArt} from './condition-ui.js';
+import {artScore,artIcon,artName} from './growth.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Math.round(n||0).toLocaleString();
@@ -16,13 +17,17 @@ const ATOM='<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="curr
 // 잠재력 재료 아이콘: 전투원 색으로 물든 결정. 그림 자료가 없어 UI 벡터로 그린다(전용 아이콘이 오면 교체).
 export const crystalIcon=color=>`<svg class="cs-crystal" viewBox="0 0 48 48" aria-hidden="true" style="--c:${color}"><path d="M24 3 35 15 30 44H18L13 15z" fill="var(--c)" opacity=".85"/><path d="M24 3 30 44H24z" fill="#fff" opacity=".28"/><path d="M13 15h22L24 3z" fill="#fff" opacity=".42"/><path d="M8 24 13 15 18 44 10 38z" fill="var(--c)" opacity=".55"/><path d="M40 24 35 15 30 44 38 38z" fill="var(--c)" opacity=".45"/></svg>`;
 
+// 비경 돌파 보상 칸: 얻은 성유물(등급 테두리 · 오른쪽 아래 S/A/B), 누르면 data-action="clear-art"(첫 클리어 튜토리얼이 이 칸을 짚는다).
+export function domainClearRewards(arts,{pick=null,dust=0}={}){const tone=a=>{const n=artScore(a);return n>=10?'gold':n>=7?'blue':'gray';};
+ return [...arts.map(a=>({icon:`<img src="${artIcon(a)}" alt="">`,count:{gold:'S',blue:'A',gray:'B'}[tone(a)],tone:tone(a),label:artName(a),action:'clear-art',attrs:`data-id="${a.id}"`,selected:pick?.id===a.id})),...(dust?[{icon:'<span class="cs-dust" aria-hidden="true"></span>',count:dust,tone:'gray',label:'생성 소재'}]:[])];}
+export const DOMAIN_CLEAR_ACTIONS=r=>({primary:{label:'확인',action:'domain-ack'},secondary:{label:'다시하기',action:'domain-again',attrs:`data-id="${r.id}"`}});
 /* rewards: [{icon(html), count, tone('gold'|'blue'|'gray'), label, action, attrs, selected}] */
 export function clearScreenView({kicker='',title='탐사 완료',party=[],stats={},mvp=null,level=null,potential=null,rewards=[],detail='',primary=null,secondary=null}){
  const m=mvp&&HEROES[mvp.id]?mvp:null,h=m?HEROES[m.id]:null;
  const rows=party.map(id=>{const st=stats[id]||{};return `<li class="${m?.id===id?'mvp':''}" style="--accent:${HEROES[id].color}"><img src="${faceArt(id,false)}" alt=""><strong>${HEROES[id].name}</strong>${CLEAR_STATS.map(([k])=>`<span>${num(st[k])}</span>`).join('')}</li>`;}).join('');
  const slots=Array.from({length:Math.max(REWARD_SLOTS,rewards.length)},(_,i)=>{const r=rewards[i];if(!r)return '<i class="cs-slot empty" aria-hidden="true"></i>';
   const tag=r.action?'button':'span';return `<${tag} class="cs-slot tone-${r.tone||'gray'} ${r.selected?'selected':''}" ${r.action?`data-action="${r.action}" ${r.attrs||''} aria-pressed="${!!r.selected}"`:''} title="${esc(r.label||'')}" aria-label="${esc(r.label||'')}${r.count!=null?' '+esc(r.count):''}">${r.icon||''}${r.count!=null?`<b>${esc(r.count)}</b>`:''}</${tag}>`;}).join('');
- const lv=level?`<div class="cs-level"><span class="cs-level-face">${h?`<img src="${faceArt(m.id,false)}" alt="">`:''}</span><strong>LV.${level.lv}</strong><small class="cs-level-xp">${level.max?'MAX':`(${level.xp}/${level.need})`}</small><div class="cs-xp" aria-hidden="true"><i style="width:${level.max?100:Math.round(level.xp/level.need*100)}%"></i></div></div>`:'';
+ const lv=level?`<div class="cs-level"><span class="cs-level-face">${h?`<img src="${faceArt(m.id,false)}" alt="">`:''}</span><strong>LV.${level.lv}</strong><small class="cs-level-xp">${level.max?'MAX':`(${level.xp}/${level.need})`}</small><div class="cs-xp" aria-hidden="true"><i style="width:${level.max?100:Math.max(0,Math.min(100,Math.round(level.xp/level.need*100)))}%"></i></div></div>`:'';
  const pot=potential?`<div class="cs-pot"><span class="cs-pot-icon">${ATOM}</span><span class="cs-pot-copy"><strong>${esc(potential.name)}</strong><small>${esc(potential.sub)}</small></span><span class="cs-pot-value">${crystalIcon(potential.color||'#cdbbff')}<b>${esc(potential.value)}</b></span></div>`:'';
  // 버튼은 잔불 공용 톤: 확인 = 금색 primary, 다시하기 = 일반 버튼.
  const pill=(p,cls)=>p?`<button class="cs-pill ${cls}${cls.includes('cs-ok')?' primary':''}" data-action="${p.action}" ${p.attrs||''}><span>${p.label}</span>${p.note?`<small>${p.note}</small>`:''}</button>`:'';

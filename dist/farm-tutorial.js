@@ -24,8 +24,9 @@ export const FARM_STEPS=[
   done:(s,ui)=>ui.modal==='domain'&&teamFull(s)},
  {id:'enter',title:'진입',text:'세 명이 모였습니다. 「진입」을 누르세요.',target:()=>'#overlay [data-action="domain-start"]',done:s=>s.mode==='domain'},
  {id:'battle',quiet:true,done:(s,ui)=>!!s.lastDomainResult&&ui.modal==='domain-result'},
- {id:'loot',title:'얻은 성유물',text:'비경을 돌파하면 성유물을 얻습니다. 아이콘을 눌러 보세요.',target:()=>'#overlay .cs-arts .art-cell',done:(s,ui)=>ui.clearArtSel!=null},
- {id:'ack',title:'확인',text:'성유물 정보는 이렇게 짧게 볼 수 있습니다. 「다음」을 누르세요.',target:()=>'#overlay [data-action="domain-ack"]',done:(s,ui)=>!s.lastDomainResult&&ui.modal==='domain'},
+ // v0.53 §1-3: 클리어 화면의 성유물 칸은 [data-action="clear-art"]. 아이콘을 누르지 않고 「확인」을 눌러도(결과가 닫히면) 이 단계와 다음 단계를 함께 넘긴다.
+ {id:'loot',title:'얻은 성유물',text:'비경을 돌파하면 성유물을 얻습니다. 아이콘을 눌러 보세요.',target:()=>'#overlay [data-action="clear-art"]',done:(s,ui)=>ui.clearArtSel!=null||!s.lastDomainResult},
+ {id:'ack',title:'확인',text:'성유물 정보는 이렇게 짧게 볼 수 있습니다. 「확인」을 누르세요.',target:()=>'#overlay [data-action="domain-ack"]',done:(s,ui)=>!s.lastDomainResult&&ui.modal!=='domain-result'},
  {id:'leave',title:'로비로',text:'오른쪽 위 ×로 로비에 돌아갑니다.',target:()=>'#overlay .surface-close',done:(s,ui)=>!ui.modal&&s.phase==='lobby'},
  {id:'people',title:'인물',text:'얻은 성유물을 끼워 봅시다. 「인물」을 누르세요.',target:()=>'[data-action="lobby-personnel"]',done:(s,ui)=>ui.modal==='lobby-personnel'},
  {id:'lohen',title:'로엔',text:'로엔을 고르세요.',target:()=>'#overlay [data-action="czn-hero"][data-hero="lohen"]',done:(s,ui)=>ui.modal==='lobby-personnel'&&ui.cznHero==='lohen'&&ui.touched==='czn-hero'},
@@ -38,9 +39,10 @@ export const FARM_STEPS=[
 export const FARM_END_GUIDE=['lobby','artifacts'];
 
 // 첫 클리어로 세이브 기록 화면에 왔을 때 시작한다. 이미 끝냈으면 다시 시작하지 않는다.
-export function farmTutorialStart(s){const c=s.collection;if(c.farmTutorial)return false;if(s.phase!=='saveData'||s.pendingSave?.outcome!=='clear'||(c.clears||0)<1)return false;if(Object.values(c.growth?.domain?.clears||{}).some(n=>n>0))return false; // 비경을 이미 돌아 본 사람에게는 열지 않는다
+// QA 「다시 하게」는 {force:true} 표식만 남긴다: 비경 돌파 기록 검사를 건너뛰고, 시작하면 표식을 지운다(실제 비경 기록은 그대로).
+export function farmTutorialStart(s){const c=s.collection,force=!!c.farmTutorial?.force;if(c.farmTutorial&&!force)return false;if(s.phase!=='saveData'||s.pendingSave?.outcome!=='clear'||(c.clears||0)<1)return false;if(!force&&Object.values(c.growth?.domain?.clears||{}).some(n=>n>0))return false; // 비경을 이미 돌아 본 사람에게는 열지 않는다
 c.farmTutorial={step:0,art:null};return true;}
-export const farmTutorialActive=s=>!!s.collection?.farmTutorial&&!s.collection.farmTutorial.done;
+export const farmTutorialActive=s=>!!s.collection?.farmTutorial&&!s.collection.farmTutorial.done&&!s.collection.farmTutorial.force;
 
 export class FarmCoach{
  constructor({getState,getUi,save,finish}){this.getState=getState;this.getUi=getUi;this.save=save;this.finish=finish;this.root=null;this.raf=0;this.touched=null;
