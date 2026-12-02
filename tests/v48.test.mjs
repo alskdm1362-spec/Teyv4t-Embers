@@ -49,13 +49,12 @@ test('v0.48 §1-2 shield-based effects read the shared pool: 일루가 패시브
 test('v0.48 §1-3 · §1-4 일루가 follows the 100% DEF per AP baseline; ATK-based guards drop to 60%',()=>{
  assert.equal(CARDS.i_guard.text,'방어력 기반 보호막 100%.');assert.match(CARDS.i_counter.text,/^방어력 기반 보호막 200%\. 되비춤/);assert.equal(CARDS.i_watch.text,'방어력 기반 보호막 200%. 보존: 보호막 250%.');
  assert.deepEqual(CARDS.i_watch.keywords,['unique','retain']);assert.ok(!CARDS.i_watch.keywords.includes('finale'));assert.match(CARDS.i_cover.text,/방어력 기반 보호막 50%/);
- for(const k of ['l_guard','d_guard','k_dodge','c_stance'])assert.equal(CARDS[k].text,'공격력 기반 보호막 60%.',k);for(const k of ['j_cache','y_hat'])assert.match(CARDS[k].text,/^방어력 기반 보호막 150%/,k);
+ for(const k of ['l_guard','d_guard','k_dodge','c_stance'])assert.equal(CARDS[k].text,'공격력 기반 보호막 60%.',k);for(const k of ['j_cache','y_hat'])assert.match(CARDS[k].text,/^방어력 기반 보호막 125%/,k); // v0.54 후속: 150 → 125%
  // 등대: 쥐고 있다가 쓰면 250%, 턴은 끝나지 않는다
  const s=arena(['illuga','lohen','durin'],['i_watch']);go(s,{type:'endTurn'});const c=s.battle.hand.find(x=>x.key==='i_watch');assert.ok(c.retained>=1);s.battle.ap=6;const turn=s.battle.turn;go(s,{type:'play',uid:c.uid});assert.equal(s.shield,Math.round(80*2.5*1.12));assert.equal(s.battle.turn,turn);
  // 일루가 1코(80)가 다른 1코 방어 카드(51~72)보다 크다
- const one=id=>Math.round((id==='jahoda'||id==='lyney'?HERO_STATS[id].def*1.5:HERO_STATS[id].atk*.6));for(const id of ['lohen','durin','kinich','cyno','lyney'])assert.ok(one(id)<80&&one(id)>=51,id+' '+one(id));
- // v0.54 §7: 퓨어 서포터 방어력 60 → 야호다 「j_cache」 150% = 90으로 일루가 1코(80)보다 커졌다. 카드 계수는 이번에 바꾸지 않는다(§7-5) — 다음 차수 계수 조정 후보.
- assert.equal(one('jahoda'),90);
+ // v0.54 후속(나모 님 12-03): 야호다 · 리니 방어 카드 150 → 125% — 야호다 75 · 리니 63으로 다시 일루가 1코(80)보다 작다.
+ const one=id=>Math.round((id==='jahoda'||id==='lyney'?HERO_STATS[id].def*1.25:HERO_STATS[id].atk*.6));for(const id of ['lohen','durin','kinich','cyno','jahoda','lyney'])assert.ok(one(id)<80&&one(id)>=51,id+' '+one(id));
 });
 
 test('v0.48 §2 원정 장비: 36 pieces in three slots and three grades, none tied to basic cards, old saves move to three slots',()=>{

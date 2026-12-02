@@ -215,3 +215,19 @@ test('v0.54 §8-3: partner descriptions break at every sentence, add-ons go on t
  for(const p of Object.values(PARTNER_PASSIVES))assert.equal(partnerLines(p.desc).join(' ').replace(/\s+/g,' '),p.desc.replace('. · ','. ').replace(/\s+/g,' '));
  const app=src('app.js');assert.equal((app.match(/partnerDescHTML\(/g)||[]).length,2);assert.doesNotMatch(app,/PARTNER_PASSIVES\[p\]\.desc\}<|partner\.desc:d\.summary/);
 });
+
+// ── v0.54 후속(나모 님 12-03): 계수 조정 2 · 3, 긴 파트너 설명 글자 축소 ──
+import {partnerDescLen} from '../dist/card-text.js';
+test('v0.54 후속 2: 야호다 「은닉 보급품」 · 리니 「모자 인사」 방어력 125% (안정 175%) — 일루가 1코(80)보다 작다',()=>{
+ for(const k of ['j_cache','y_hat'])assert.match(CARDS[k].text,/^방어력 기반 보호막 125%/,k);
+ assert.ok(Math.round(HERO_STATS.jahoda.def*1.25)<80&&Math.round(HERO_STATS.lyney.def*1.25)<80);
+ assert.doesNotMatch(src('cards-v2.js').split('\n').filter(l=>/은닉 보급품|모자 인사/.test(l)).join('\n'),/보호막 150%|SH\(150/);
+});
+test('v0.54 후속 3: 일루가 지원 피해 222 → 250% (글과 엔진이 같다)',()=>{
+ assert.match(SKILL_COPY.support.illuga[1],/^적 하나에게 피해 250%/);assert.match(src('engine.js'),/if\(id==='illuga'\)\{damageEnemy\(s,e,22\.5\*k,/);assert.equal(Math.round(22.5*100/9),250);
+});
+test('v0.54 후속: long partner descriptions get a smaller font tier on both partner views (no scroll on 844×390)',()=>{
+ assert.equal(partnerDescLen(PARTNER_PASSIVES.tighnari.desc),'xlong');assert.equal(partnerDescLen(PARTNER_PASSIVES.albedo.desc),'xlong');assert.equal(partnerDescLen(PARTNER_PASSIVES.flins.desc),'long');assert.equal(partnerDescLen(PARTNER_PASSIVES.mualani.desc),'');
+ const app=src('app.js');assert.equal((app.match(/data-len=\\?"\$\{partnerDescLen\(/g)||[]).length,2);
+ const css=src('feedback-v28.css');for(const k of ['.file-profile>p.partner-desc[data-len="xlong"]{font-size:9.5px','.file-profile>p.partner-desc[data-len="long"]{font-size:10px'])assert.ok(css.includes(k),k);
+});

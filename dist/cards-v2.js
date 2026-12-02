@@ -136,11 +136,12 @@ add(card('jahoda','j_wind','태엽 감기',0,'skill','none',3,'행동력 +1.',[o
  C:br('태엽 감기 · 변형','행동력 +1.',{keywords:['opening','exhaust']}),
  D:br('태엽 감기 · 빌드','행동력 +2. 다음 턴 행동력 -1.',{ops:[op('ap',{n:2}),op('apNext',{n:-1})]}),
 });
-add(card('jahoda','j_cache','은닉 보급품',1,'guard','none',6,'방어력 기반 보호막 150%. 손패에 「여분의 태엽」 생성 (전투당 2회).',[SH(150),op('create',{card:'j_spring',n:1,battleCap:2})]),{
- A:br('은닉 보급품 · 안정','방어력 기반 보호막 200%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(200),op('create',{card:'j_spring',n:1,battleCap:2})]}),
- B:br('은닉 보급품 · 자원','방어력 기반 보호막 150%. 「여분의 태엽」 생성 (전투당 3회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:3})]}),
- C:br('은닉 보급품 · 변형','방어력 기반 보호막 150%. 보존이 붙은 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150),op('create',{card:'j_spring',n:1,battleCap:2,retain:true})]}),
- D:br('은닉 보급품 · 빌드','방어력 기반 보호막 150%, 손패 1장당 +20%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(150,{perHand:20}),op('create',{card:'j_spring',n:1,battleCap:2})]}),
+// v0.54 후속(나모 님 12-03): 퓨어 서포터 방어력 60에서 150%가 일루가 1코(80)를 넘어, 방어력 기반 보호막 150 → 125%(안정 200 → 175%). 「모자 인사」도 같이.
+add(card('jahoda','j_cache','은닉 보급품',1,'guard','none',6,'방어력 기반 보호막 125%. 손패에 「여분의 태엽」 생성 (전투당 2회).',[SH(125),op('create',{card:'j_spring',n:1,battleCap:2})]),{
+ A:br('은닉 보급품 · 안정','방어력 기반 보호막 175%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(175),op('create',{card:'j_spring',n:1,battleCap:2})]}),
+ B:br('은닉 보급품 · 자원','방어력 기반 보호막 125%. 「여분의 태엽」 생성 (전투당 3회).',{ops:[SH(125),op('create',{card:'j_spring',n:1,battleCap:3})]}),
+ C:br('은닉 보급품 · 변형','방어력 기반 보호막 125%. 보존이 붙은 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(125),op('create',{card:'j_spring',n:1,battleCap:2,retain:true})]}),
+ D:br('은닉 보급품 · 빌드','방어력 기반 보호막 125%, 손패 1장당 +20%. 「여분의 태엽」 생성 (전투당 2회).',{ops:[SH(125,{perHand:20}),op('create',{card:'j_spring',n:1,battleCap:2})]}),
 });
 add(card('jahoda','j_energy','행동 지원',1,'skill','none',5,'행동력 +2.',[op('ap',{n:2})],{keywords:['initiative','exhaust']}),{
  A:br('행동 지원 · 안정','행동력 +3.',{ops:[op('ap',{n:3})]}),
@@ -275,11 +276,11 @@ add(card('lyney','y_trick','카드 마술',1,'skill','none',6,'2장 드로우.',
  C:br('카드 마술 · 변형','뽑을 카드 더미에서 1장을 골라 손으로 가져온다.',{ops:[op('pickDraw',{n:1})]}),
  D:br('카드 마술 · 빌드','2장 드로우. 그중 생성 카드가 있으면 1장 더.',{ops:[op('draw',{n:2,bonusIfGenerated:1})]}),
 });
-add(card('lyney','y_hat','모자 인사',1,'guard','none',8,'방어력 기반 보호막 150%. 1장 드로우.',[SH(150),op('draw',{n:1})]),{
- A:br('모자 인사 · 안정','방어력 기반 보호막 200%. 1장 드로우.',{ops:[SH(200),op('draw',{n:1})]}),
- B:br('모자 인사 · 자원','방어력 기반 보호막 150%. 2장 드로우.',{ops:[SH(150),op('draw',{n:2})]}),
- C:br('모자 인사 · 변형','방어력 기반 보호막 150%. 1장 드로우. 「마술 모자」 1장 생성.',{ops:[SH(150),op('draw',{n:1}),op('create',{card:'y_tophat',n:1})]}),
- D:br('모자 인사 · 빌드','방어력 기반 보호막 150%, 손패 1장당 +15%. 1장 드로우.',{ops:[SH(150,{perHand:15}),op('draw',{n:1})]}),
+add(card('lyney','y_hat','모자 인사',1,'guard','none',8,'방어력 기반 보호막 125%. 1장 드로우.',[SH(125),op('draw',{n:1})]),{
+ A:br('모자 인사 · 안정','방어력 기반 보호막 175%. 1장 드로우.',{ops:[SH(175),op('draw',{n:1})]}),
+ B:br('모자 인사 · 자원','방어력 기반 보호막 125%. 2장 드로우.',{ops:[SH(125),op('draw',{n:2})]}),
+ C:br('모자 인사 · 변형','방어력 기반 보호막 125%. 1장 드로우. 「마술 모자」 1장 생성.',{ops:[SH(125),op('draw',{n:1}),op('create',{card:'y_tophat',n:1})]}),
+ D:br('모자 인사 · 빌드','방어력 기반 보호막 125%, 손패 1장당 +15%. 1장 드로우.',{ops:[SH(125,{perHand:15}),op('draw',{n:1})]}),
 });
 add(card('lyney','y_cane','지팡이 묘기',1,'attack','enemy',4,'피해 120%. 손패에 「마술 모자」 생성.',[D(120),op('create',{card:'y_tophat',n:1})]),{
  A:br('지팡이 묘기 · 안정','피해 150%. 손패에 「마술 모자」 생성.',{ops:[D(150),op('create',{card:'y_tophat',n:1})]}),

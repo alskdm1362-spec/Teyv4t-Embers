@@ -6,7 +6,7 @@
 - 본편 http://127.0.0.1:8080/ · QA http://127.0.0.1:8080/qa
 - 이펙트만 볼 때는 QA 화면의 「이펙트 시험장」 탭 (qa.html#lab, docs/V037-VFX-LAB.md).
 - 배치 편집 모드: QA 화면의 「배치 편집」 탭(http://127.0.0.1:8080/qa#edit, 직접 열면 ?qa=1&edit=1) (스프라이트 · 결손 표현(눈 패치 · 팔다리 마스크와 절단면 띠) · 컷인 그림을 끌어 맞추고 복사 · 파일로 보냄, docs/V049-GLITCH-EDIT.md §2). 받은 수정은 node tools/apply-layout.mjs <파일>로 같은 키에 그대로 반영합니다.
-- npm test로 검사합니다. 별도의 npm install 없이 실행됩니다. 인계 시점에 384개 모두 통과했습니다(Actions: Windows · Ubuntu 테스트 + 브라우저 튜토리얼 검사). 판 번호는 dist/version.js 한 곳에서 올립니다.
+- npm test로 검사합니다. 별도의 npm install 없이 실행됩니다. 인계 시점에 387개 모두 통과했습니다(Actions: Windows · Ubuntu 테스트 + 브라우저 튜토리얼 검사). 판 번호는 dist/version.js 한 곳에서 올립니다.
 - dist/가 직접 편집하는 게임 소스와 리소스입니다. tests/에는 자동 테스트가 있습니다.
 
 ## 먼저 읽을 문서

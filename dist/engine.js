@@ -1014,7 +1014,7 @@ function support(s,a,events){
  const k=ps(s,id); // v0.48 §4-4: 파트너 강화 Lv1·3 — 지원 스킬의 피해 · 보호막 · 치유
  if(id==='lohen'){const enemies=[...livingEnemies(s)];for(const x of enemies)damageEnemy(s,x,(enemies.length===1?24:16)*k,id,events,enemies.length===1?6:0);if(livingEnemies(s).length){drawN(s,1,events);b.frostBoost=(b.frostBoost||0)+30;}}
  if(id==='durin'){giveShield(s,id,ALBEDO_SHIELD*k,events,'알베도의 보호막','def',true);const mine=c=>c.owner==='durin'&&cardInfo(s,c)?.type==='attack',got=drawWhere(s,mine,events);if(got&&cardInfo(s,got).cost===0)drawWhere(s,mine,events);}
- if(id==='illuga'){damageEnemy(s,e,20*k,id,events);s.heroes.illuga.buffs.flins=7;giveShield(s,id,100*k/(1+(FLINS_SHIELD-1)*pp(s,'illuga')),events,'플린스 · 보호막');}
+ if(id==='illuga'){damageEnemy(s,e,22.5*k,id,events); /* v0.54 후속: 일루가 공격력 75 → 65를 지원으로 메움 222 → 250% */s.heroes.illuga.buffs.flins=7;giveShield(s,id,100*k/(1+(FLINS_SHIELD-1)*pp(s,'illuga')),events,'플린스 · 보호막');}
  if(id==='jahoda'){damageEnemy(s,e,17*k,id,events);if(e.hp>0)addCrack(e,2,events);if(livingEnemies(s).length){drawN(s,2,events);b.neferFog=10*Math.min(5,b.hand.filter(c=>c.owner==='jahoda').length);if(b.neferFog)emit(events,'partnerBuff',`네페르 · 이번 턴 아군 공격 카드 피해 +${b.neferFog}%`,{hero:'jahoda'});}}
  if(partner==='mualani'){for(const x of [...livingEnemies(s)])damageEnemy(s,x,120*k*PT,id,events,0,{inc:levelInc(s.heroes[id])});addTracks(s,3,events);if(livingEnemies(s).length)createCard(s,'kinich','k_shot',events);}
  if(partner==='kachina'){if(e.ward||e.hitWard){e.ward=0;e.hitWard=0;e.stun=1;emit(events,'break',`${e.name}의 장막이 부서집니다.`,{enemy:e.id});}addCrack(e,2,events);b.basicFree=true;emit(events,'partnerBuff','카치나 · 이번 턴 기본 공격 카드 비용 0',{hero:'kinich'});}

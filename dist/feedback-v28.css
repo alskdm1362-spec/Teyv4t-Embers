@@ -1639,3 +1639,14 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 @media (max-height:500px){.file-profile .partner-desc,.file-profile .partner-boost{margin-right:36%}.file-profile .file-support{width:33%!important}
  .file-profile>p.partner-desc{font-size:10.5px;line-height:1.45;margin:6px 36% 4px 0}.file-profile .partner-desc .pd-line+.pd-line{margin-top:.15em}
  .file-profile:has(.partner-desc){overflow-y:auto;overscroll-behavior:contain}}
+/* v0.54 후속(나모 님 12-03): 긴 파트너 설명은 글자를 줄여 스크롤 없이 한 화면에. 길이 기준은 card-text.js partnerDescLen(120자 long · 145자 xlong).
+   줄이는 폭: 큰 화면 −6% · −10%, 휴대전화 가로 10.5 → 10 · 9.5px(게임 안 작은 글자의 최소 크기와 같음). 파트너 강화 줄은 지원 스킬 카드 옆으로만. */
+.file-profile>p.partner-desc[data-len="long"]{font-size:clamp(10.5px,calc(1.03 * var(--vw)),19.5px)}
+.file-profile>p.partner-desc[data-len="xlong"]{font-size:clamp(10px,calc(.99 * var(--vw)),19px);line-height:1.55}
+.partner-passive-box .partner-desc[data-len="xlong"]{font-size:.94em}
+.file-profile .partner-boost{margin-right:44%}
+@media (max-height:500px){
+ .file-profile>p.partner-desc[data-len="long"]{font-size:10px}
+ .file-profile>p.partner-desc[data-len="xlong"]{font-size:9.5px;line-height:1.4;margin-top:4px}
+ .file-profile .partner-boost{margin-right:36%;margin-top:4px}.file-profile .partner-boost strong{font-size:11px}.file-profile .partner-boost span{font-size:10px}.file-profile .partner-boost small{font-size:9.5px}
+}
