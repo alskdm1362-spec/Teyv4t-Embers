@@ -231,3 +231,30 @@ test('v0.54 후속: long partner descriptions get a smaller font tier on both pa
  const app=src('app.js');assert.equal((app.match(/data-len=\\?"\$\{partnerDescLen\(/g)||[]).length,2);
  const css=src('feedback-v28.css');for(const k of ['.file-profile>p.partner-desc[data-len="xlong"]{font-size:9.5px','.file-profile>p.partner-desc[data-len="long"]{font-size:10px'])assert.ok(css.includes(k),k);
 });
+
+// ── §12 방치 보상: 기기 시계가 거꾸로 가면 0 ──
+import {idleStatus,IDLE_RULES} from '../dist/growth.js';
+test('v0.54 §12: idle reward — 30분 40개, 시계를 1시간 뒤로 돌리면 0이고 기준 시각이 지금으로, 그 뒤 30분 40개, 20시간은 17시간분 1,360개',()=>{
+ const T0=1_800_000_000_000,H=3600e3,s=qaFixture('growth'),gr=s.collection.growth;gr.domain.idleAt=T0;
+ assert.equal(idleStatus(T0,T0+H/2).amount,40,'(가) 30분');
+ const back=T0-H,st=idleStatus(T0,back);assert.equal(st.amount,0);assert.equal(st.rewind,true);
+ go(s,{type:'idleSync',now:back});assert.equal(s.collection.growth.domain.idleAt,back,'(나) 기준 시각이 지금으로');
+ assert.equal(idleStatus(s.collection.growth.domain.idleAt,back+H/2).amount,40,'(나) 그 뒤 30분 40개');
+ const t=qaFixture('growth');t.collection.growth.domain.idleAt=T0;const dust=t.collection.growth.dust;go(t,{type:'claimIdle',now:T0-H});assert.equal(t.collection.growth.dust,dust,'거꾸로 간 시계로 받기: 0개');assert.equal(t.collection.growth.domain.idleAt,T0-H);
+ assert.equal(idleStatus(T0,T0+20*H).amount,1360,'(다) 20시간 → 17시간분');assert.equal(IDLE_RULES.capMs,17*H);
+ const u=qaFixture('growth');u.collection.growth.domain.idleAt=T0;const r=act(u,{type:'idleSync',now:T0+H});assert.ok(r.ok);assert.equal(u.collection.growth.domain.idleAt,T0,'정상 시계면 idleSync는 아무것도 바꾸지 않는다');
+ assert.match(src('growth.js'),/시계가 거꾸로 갔으면\(now < last\) 쌓인 양 0/);assert.doesNotMatch(src('growth.js'),/시계가 거꾸로 갔거나 17시간을 넘겼으면 17시간으로 자른다/);
+});
+
+// ── §11 심층 적 체력 ──
+import {ascMods,ASC_RULES,ASCENSION,ascMulLine} from '../dist/growth.js';
+import {ascensionPicker} from '../dist/growth-ui.js';
+test('v0.54 §11: enemy HP grows (1 + r)^level, level 9 adds attack (total +20%), the table and the picker say so',()=>{
+ const r=ASC_RULES.hpGrowth;assert.ok([.08,.1,.12].includes(r),'r is one of the measured candidates');
+ for(let lv=0;lv<=10;lv++)assert.ok(Math.abs(ascMods(lv).hp-Math.pow(1+r,lv))<1e-12,`level ${lv}`);
+ assert.deepEqual([3,4,8,9,10].map(l=>ascMods(l).damage),[1,1.1,1.1,1.2,1.2]);
+ assert.equal(ASCENSION[1].text,`적 체력이 단계마다 ${Math.round(r*100)}% 늘어난다(누적)`);assert.equal(ASCENSION[9].text,'적 공격력 +10% (누적 +20%)');
+ assert.equal(ascMulLine(10),`적 체력 ×${(Math.round(Math.pow(1+r,10)*100)/100).toFixed(2)} · 공격력 ×1.2`);
+ const s=qaFixture('growth');s.collection.growth.ascension.unlocked=10;assert.match(ascensionPicker(s,10),new RegExp(`<p class="asc-mul">적 체력 ×[0-9.]+ · 공격력 ×1\\.2</p>`));
+ assert.equal(ASC_RULES.imprint,.04,'imprint unchanged');assert.ok(!('hpStep' in ASC_RULES));
+});

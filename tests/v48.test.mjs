@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {domainUnlocked,createGame,act,hydrate,serialize,cardInfo,CARDS,HEROES,HERO_STATS,ROUTE,heroStats,heroStatsWith,baseStats,handLimit,trackCap,scarLimit,gearOffer,gearPrice,canEscape,runMaterials,isVeteran,lohenFixed,expeditionCleared,baseHeal,removalCost,runAscension,idleNow,STATE_VERSION,LOHEN_ULT_PCT,ALBEDO_SHIELD,ILLUGA_ULT_SHIELD,FLINS_GLOW,BOSS_GIMMICK,BOSS_GIMMICK_PLUS,RAID_RULES,EQUIPMENT} from '../dist/engine.js';
-import {GEAR,GEAR_KEYS,GEAR_SLOTS,GEAR_GRADES,gearUsable,rollGearOffer,migrateEquipment,gearFx,ART_SETS,ART_RULES,ART_SUB_RANGE,ART_MAIN_POOL,rollArtifact,validArtifact,subGrade,artScore,dismantleValue,POT_NODES,POT_TOTAL,POT_HERO,POT_RULES,potOpen,partnerBoost,specBonus,starterBonus,ASCENSION,ASC_MAX,ascMods,imprintMul,ascMatBonus,IDLE_RULES,idleStatus,DOMAINS,finalStats,normalizeGrowth,newGrowth} from '../dist/growth.js';
+import {GEAR,GEAR_KEYS,GEAR_SLOTS,GEAR_GRADES,gearUsable,rollGearOffer,migrateEquipment,gearFx,ART_SETS,ART_RULES,ART_SUB_RANGE,ART_MAIN_POOL,rollArtifact,validArtifact,subGrade,artScore,dismantleValue,POT_NODES,POT_TOTAL,ASC_RULES,POT_HERO,POT_RULES,potOpen,partnerBoost,specBonus,starterBonus,ASCENSION,ASC_MAX,ascMods,imprintMul,ascMatBonus,IDLE_RULES,idleStatus,DOMAINS,finalStats,normalizeGrowth,newGrowth} from '../dist/growth.js';
 import {V2_CARDS,V2_BRANCHES,V2_NO_AWAKEN,V2_PASSIVES,V2_PARTNERS} from '../dist/cards-v2.js';
 import {depthScale,generateMap,VETERAN_SCALE} from '../dist/map.js';
 import {SAVE_FORMAT} from '../dist/save-seed.js';
@@ -189,7 +189,7 @@ test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops fro
  assert.equal(s.phase,'lobby');assert.equal(s.mode,'route');const r=s.lastDomainResult;assert.equal(r.cleared,true);assert.ok(r.drops.length>=2&&r.drops.length<=3);for(const id of r.drops)assert.ok(['C','E'].includes(gr.artifacts.find(a=>a.id===id).set));
  assert.equal(gr.domain.clears[2],1);assert.equal(gr.domain.idleAt,t0,'the idle clock starts at the first manual clear');assert.deepEqual(s.party,['lohen'],'the lobby state is back');
  // 30분에 40개, 최대 17시간(1,360개). 시계가 거꾸로 가거나 17시간을 넘기면 17시간으로 자른다
- const H=3600e3;assert.equal(IDLE_RULES.per,40);assert.equal(idleStatus(t0,t0+29*60e3).amount,0);assert.equal(idleStatus(t0,t0+30*60e3).amount,40);assert.equal(idleStatus(t0,t0+5.6*H).amount,440);assert.equal(idleStatus(t0,t0+17*H).amount,1360);assert.equal(idleStatus(t0,t0+90*H).amount,1360);assert.equal(idleStatus(t0,t0-5*H).amount,1360);assert.equal(idleStatus(0,t0).active,false);
+ const H=3600e3;assert.equal(IDLE_RULES.per,40);assert.equal(idleStatus(t0,t0+29*60e3).amount,0);assert.equal(idleStatus(t0,t0+30*60e3).amount,40);assert.equal(idleStatus(t0,t0+5.6*H).amount,440);assert.equal(idleStatus(t0,t0+17*H).amount,1360);assert.equal(idleStatus(t0,t0+90*H).amount,1360);assert.equal(idleStatus(t0,t0-5*H).amount,0); /* v0.54 §12: 시계가 거꾸로 가면 0(전에는 17시간분) */assert.equal(idleStatus(0,t0).active,false);
  assert.equal(idleNow(s,t0+2.25*H).amount,160);go(s,{type:'claimIdle',now:t0+2.25*H});assert.equal(gr.dust,160);assert.equal(gr.domain.idleAt,t0+2*H,'the unfinished half hour is kept');no(s,{type:'claimIdle',now:t0+2.3*H});
  go(s,{type:'claimIdle',now:t0+40*H});assert.equal(gr.dust,160+1360);assert.equal(gr.domain.idleAt,t0+40*H);
  // 저장 파일에 실려 간다
@@ -201,13 +201,13 @@ test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops fro
 
 test('v0.48 §7 심층: cumulative conditions, picked at the start, unlocked by a full clear, kept on the save as an imprint',()=>{
  assert.equal(ASC_MAX,10);assert.equal(ASCENSION.length,11);assert.match(ASCENSION[0].text,/심화 원정/);
- const m=lv=>ascMods(lv);assert.deepEqual([m(0).hp,m(1).hp,m(8).hp,m(9).hp],[1,1.1,1.1,1.2]);assert.deepEqual([m(1).extraElite,m(2).extraElite],[0,1]);assert.deepEqual([m(2).shop,m(3).shop],[1,1.2]);assert.deepEqual([m(3).damage,m(4).damage],[1,1.1]);
+ const m=lv=>ascMods(lv);/* v0.54 §11: 체력은 (1+r)^단계 — tests/v54가 본다 */assert.equal(m(0).hp,1);assert.ok(m(9).hp>m(8).hp&&m(8).hp>m(1).hp);assert.deepEqual([m(1).extraElite,m(2).extraElite],[0,1]);assert.deepEqual([m(2).shop,m(3).shop],[1,1.2]);assert.deepEqual([m(3).damage,m(4).damage],[1,1.1]);
  assert.deepEqual([m(4).healCut,m(5).healCut],[0,10]);assert.deepEqual([m(5).bossPlus,m(6).bossPlus],[false,true]);assert.deepEqual([m(6).hitStress,m(7).hitStress],[1,1.25]);assert.deepEqual([m(7).startInjury,m(8).startInjury],[false,true]);assert.deepEqual([m(9).doubleBoss,m(10).doubleBoss],[false,true]);
  assert.deepEqual([0,2,3,6,9,10].map(ascMatBonus),[0,0,1,2,3,3]);assert.equal(imprintMul(5),1.2);assert.ok(BOSS_GIMMICK_PLUS.mimicCut>BOSS_GIMMICK.mimicCut&&BOSS_GIMMICK_PLUS.stars>BOSS_GIMMICK.stars);assert.equal(RAID_RULES.maxTier,3);
  // 열린 단계 안에서만 고른다. 첫 원정(심화 전)에는 걸리지 않는다
  const first=lobby(3);first.collection.growth.ascension.unlocked=5;go(first,{type:'newExpedition',party:['lohen','durin','illuga'],seed:3,ascension:5});assert.equal(first.veteran,false);assert.equal(first.ascension,0);assert.equal(runAscension(first).lv,0);
  const s=vet(3),gr=live(s);gr.ascension.unlocked=9;go(s,{type:'newExpedition',party:['lohen','durin','illuga'],seed:3,ascension:10});assert.equal(s.ascension,9);assert.equal(gr.ascension.picked,9);
- const a=runAscension(s);assert.equal(a.lv,9);s.node=12;s.mode='route';const d=depthScale(s),b=depthScale({...s,ascension:0});assert.ok(Math.abs(d.hp/b.hp-1.2)<1e-9);assert.ok(Math.abs(d.damage/b.damage-1.1)<1e-9);
+ const a=runAscension(s);assert.equal(a.lv,9);s.node=12;s.mode='route';const d=depthScale(s),b=depthScale({...s,ascension:0});/* v0.54 §11: 체력 (1+r)^9, 공격력 9단계 누적 +20% */assert.ok(Math.abs(d.hp/b.hp-Math.pow(1+ASC_RULES.hpGrowth,9))<1e-9);assert.ok(Math.abs(d.damage/b.damage-1.2)<1e-9);
  assert.equal(baseHeal(s),20);assert.equal(removalCost(s),Math.round(25*1.2));assert.equal(gearPrice(s,'plainSpear'),36);assert.equal(runMaterials(s,'clear'),6);assert.equal(runMaterials(s,'escape',18),5);
  assert.ok(s.ascInjury&&s.heroes[s.ascInjury.hero].body[s.ascInjury.part]===1,'stage 8: one light injury at the start');
  const count=map=>Object.values(map.columns).flat().filter(n=>n.type==='elite').length;assert.equal(count(generateMap(3,ROUTE,{extraElite:1})),count(generateMap(3,ROUTE))+1);assert.equal(s.map.x,1);

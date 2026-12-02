@@ -1496,8 +1496,10 @@ function perform(s,a,events){
    try{startDomainRun(s,{id,saves,now:a.now},events);}catch(err){s.collection.domainTeam=[0,1,2].map(i=>saves[i]||null);emit(events,'domainRetryBlocked',err.message,{id,to:'team'});}break;}
   case 'finishDomain':{if(s.mode!=='domain'||!s.domainRun)reject('진행 중인 비경이 없습니다.');if(farmTutorialInDomain(s))reject('튜토리얼 중에는 철수할 수 없습니다.');settleDomain(s,events,'retreat');break;}
   case 'ackDomain':{s.lastDomainResult=null;break;}
+  // v0.54 §12: 기기 시계가 거꾸로 갔으면 수령 기준 시각을 지금으로 다시 잡는다(화면에 이유를 띄우지 않는다). 그대로면 아무것도 바꾸지 않는다.
+  case 'idleSync':{const gr=s.collection.growth,now=Number(a.now);if(Number.isFinite(now)&&idleStatus(gr.domain.idleAt,now).rewind){gr.domain.idleAt=now;emit(events,'idleSync','',{});}break;}
   case 'claimIdle':{
-   const gr=s.collection.growth,now=Number(a.now);if(!Number.isFinite(now))reject('시각을 확인하세요.');const st=idleStatus(gr.domain.idleAt,now);if(!st.active)reject('비경을 한 번 직접 돌파하면 잔불 탐사대가 출발합니다.');if(st.amount<=0)reject('아직 모인 소재가 없습니다.');
+   const gr=s.collection.growth,now=Number(a.now);if(!Number.isFinite(now))reject('시각을 확인하세요.');const st=idleStatus(gr.domain.idleAt,now);if(!st.active)reject('비경을 한 번 직접 돌파하면 잔불 탐사대가 출발합니다.');if(st.rewind){gr.domain.idleAt=now;emit(events,'idleSync','',{});break;} /* v0.54 §12: 시계가 거꾸로 — 받을 것 없이 기준 시각만 지금으로 */if(st.amount<=0)reject('아직 모인 소재가 없습니다.');
    gr.dust+=st.amount;gr.domain.claimed=(gr.domain.claimed||0)+st.amount;gr.domain.idleAt=st.full?now:now-st.elapsed%IDLE_RULES.everyMs;emit(events,'idleClaim',`잔불 탐사대 · 생성 소재 +${st.amount}`,{dust:st.amount});break;
   }
   case 'finishRaid':{

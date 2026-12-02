@@ -54,7 +54,7 @@ export function shopGearView(state,picked){
 
 /* ---------------- §3 거점 탈출 · 원정 결과 ---------------- */
 import {runMaterials,canEscape,runAscension,routeOf,shopSold,farmTutorialInDomain} from './engine.js';
-import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES} from './growth.js';
+import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES,ascMulLine} from './growth.js';
 export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="심층 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
 export function escapeConfirmView(state){
  const base=routeOf(state)[state.node]?.name||'거점',mats=runMaterials(state,'escape'),full=runMaterials(state,'clear'),asc=state.veteran?state.ascension||0:0;
@@ -206,5 +206,5 @@ export function domainNextPage(state){const run=state.domainRun,d=DOMAINS[run?.i
 export function ascensionPicker(state,picked){
  const gr=state.collection.growth,max=gr.ascension.unlocked,lv=Math.max(0,Math.min(max,picked));
  const lines=ASCENSION.filter(x=>x.lv<=lv).map(x=>`<li class="${x.lv===lv?'new':''}"><b>${x.lv}</b>${esc(x.text)}</li>`).join('');
- return `<section class="asc-picker"><header><small>심층 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="심층 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="심층 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>심층 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
+ return `<section class="asc-picker"><header><small>심층 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="심층 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="심층 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><p class="asc-mul">${ascMulLine(lv)}</p><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>심층 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
 }

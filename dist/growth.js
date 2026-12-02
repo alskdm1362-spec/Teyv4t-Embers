@@ -128,12 +128,13 @@ export const DOMAINS=Object.freeze({
 });
 export const DOMAIN_RULES=Object.freeze({dropMin:2,dropMax:3,hp:1.15,damage:1.1});
 export const IDLE_RULES=Object.freeze({per:40,everyMs:30*60*1000,capMs:17*60*60*1000});
-/* 방치 보상. last: 마지막 수령 시각(ms), now: 지금. 시계가 거꾸로 갔거나 17시간을 넘겼으면 17시간으로 자른다. */
+/* 방치 보상. last: 마지막 수령 시각(ms), now: 지금. 17시간을 넘겼으면 17시간에서 멈춘다.
+   v0.54 §12: 기기 시계가 거꾸로 갔으면(now < last) 쌓인 양 0 — rewind:true를 돌려주고, 엔진(idleSync · claimIdle)이 수령 기준 시각을 지금으로 다시 잡는다. */
 export function idleStatus(last,now){
  if(!Number.isFinite(last)||last<=0)return {active:false,elapsed:0,amount:0,full:false,nextMs:IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs};
- let elapsed=now-last;if(!Number.isFinite(elapsed)||elapsed<0||elapsed>IDLE_RULES.capMs)elapsed=IDLE_RULES.capMs;
+ let elapsed=now-last;const rewind=Number.isFinite(elapsed)&&elapsed<0;if(rewind)elapsed=0;else if(!Number.isFinite(elapsed)||elapsed>IDLE_RULES.capMs)elapsed=IDLE_RULES.capMs;
  const ticks=Math.floor(elapsed/IDLE_RULES.everyMs),full=elapsed>=IDLE_RULES.capMs;
- return {active:true,elapsed,amount:ticks*IDLE_RULES.per,full,nextMs:full?0:IDLE_RULES.everyMs-elapsed%IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs-elapsed,max:Math.floor(IDLE_RULES.capMs/IDLE_RULES.everyMs)*IDLE_RULES.per};
+ return {active:true,rewind,elapsed,amount:ticks*IDLE_RULES.per,full,nextMs:full?0:IDLE_RULES.everyMs-elapsed%IDLE_RULES.everyMs,leftMs:IDLE_RULES.capMs-elapsed,max:Math.floor(IDLE_RULES.capMs/IDLE_RULES.everyMs)*IDLE_RULES.per};
 }
 
 /* ---------------- §4 잠재력 ---------------- */
@@ -201,9 +202,13 @@ export function starterBonus(growth,hero,stats){
 
 /* ---------------- §7 심층 ---------------- */
 export const ASC_MAX=10;
+/* v0.54 §11: 적 체력은 심층 단계마다 곱으로 늘어난다 — 배율 (1 + hpGrowth)^단계. 심화 원정 기본(체력 +20% · 공격력 +15%)은 그대로 두고 그 위에 곱한다.
+   옛 1단계 · 9단계 「적 체력 +10%」는 이 규칙으로 흡수, 9단계 자리는 「적 공격력 +10%(누적 +20%)」. hpGrowth는 §7 뒤 봇 측정으로 정함(8 · 10 · 12% 후보). */
+export const ASC_RULES=Object.freeze({imprint:.04,hpGrowth:.12,atkStep:.1,shop:.2,heal:10,stress:.25});
+const ascPct=x=>Math.round(x*100);
 export const ASCENSION=Object.freeze([
  {lv:0,text:'심화 원정: 적 체력 +20% · 공격력 +15%'},
- {lv:1,text:'적 체력 +10%'},
+ {lv:1,text:`적 체력이 단계마다 ${ascPct(ASC_RULES.hpGrowth)}% 늘어난다(누적)`},
  {lv:2,text:'정예 출현 +1'},
  {lv:3,text:'상점 가격 +20%'},
  {lv:4,text:'적 공격력 +10%'},
@@ -211,12 +216,13 @@ export const ASCENSION=Object.freeze([
  {lv:6,text:'원정 보스가 고유 기믹을 강화판으로 사용'},
  {lv:7,text:'막지 못한 피격의 정신부담 +25%'},
  {lv:8,text:'시작 시 무작위 전투원 1명 경상 1곳'},
- {lv:9,text:'적 체력 +10% (누적 +20%)'},
+ {lv:9,text:'적 공격력 +10% (누적 +20%)'},
  {lv:10,text:'마지막에 보스 2연전'},
 ]);
-export const ASC_RULES=Object.freeze({imprint:.04,hpStep:.1,atkStep:.1,shop:.2,heal:10,stress:.25});
-// 누적 조건. lv는 고른 심층 단계(0 = 심화 원정 그대로).
-export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:r2(1+(lv>=1?ASC_RULES.hpStep:0)+(lv>=9?ASC_RULES.hpStep:0)),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
+// 누적 조건. lv는 고른 심층 단계(0 = 심화 원정 그대로). hp는 (1 + hpGrowth)^lv 그대로(반올림하지 않음 — 적 체력에서 반올림).
+export function ascMods(lv=0){lv=Math.max(0,Math.min(ASC_MAX,lv|0));const r2=x=>Math.round(x*100)/100;return {lv,hp:Math.pow(1+ASC_RULES.hpGrowth,lv),damage:r2(1+(lv>=4?ASC_RULES.atkStep:0)+(lv>=9?ASC_RULES.atkStep:0)),extraElite:lv>=2?1:0,shop:1+(lv>=3?ASC_RULES.shop:0),healCut:lv>=5?ASC_RULES.heal:0,bossPlus:lv>=6,hitStress:1+(lv>=7?ASC_RULES.stress:0),startInjury:lv>=8,doubleBoss:lv>=10};}
+// 심층 선택 화면의 누적 배율 한 줄(예: 「적 체력 ×2.59 · 공격력 ×1.2」).
+export const ascMulLine=lv=>{const m=ascMods(lv);return `적 체력 ×${(Math.round(m.hp*100)/100).toFixed(2)} · 공격력 ×${m.damage}`;};
 export const imprintMul=lv=>1+ASC_RULES.imprint*Math.max(0,lv|0);
 export const ascMatBonus=lv=>Math.floor(Math.max(0,lv|0)/POT_RULES.ascPer);
 

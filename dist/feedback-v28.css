@@ -1650,3 +1650,13 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
  .file-profile>p.partner-desc[data-len="xlong"]{font-size:9.5px;line-height:1.4;margin-top:4px}
  .file-profile .partner-boost{margin-right:36%;margin-top:4px}.file-profile .partner-boost strong{font-size:11px}.file-profile .partner-boost span{font-size:10px}.file-profile .partner-boost small{font-size:9.5px}
 }
+/* v0.54 §11: 심층 선택 화면 — 지금 단계의 적 체력 · 공격력 누적 배율 한 줄 */
+.asc-picker .asc-mul{margin:.2em 0 .5em;font-size:.86em;color:var(--ui-gold,#e3cc97);letter-spacing:.02em}
+/* v0.54 §11: 휴대전화 가로에서 심층이 높으면(목록 11줄 + 배율 줄) 단계 상자가 출발 버튼을 덮었다 — 상자를 제목 줄까지 올리고 글자를 줄인다. 그래도 넘치면 그 상자만 스크롤. */
+@media (max-height:500px){
+ .deploy-v51{grid-template-areas:"title depth" "slots depth" "roster start"}
+ .deploy-v51 .dv-depth{align-self:start;max-height:calc(var(--vh) * 58);overflow:auto;overscroll-behavior:contain}
+ .deploy-v51 .asc-step .button,.deploy-v51 .asc-step button{min-height:26px!important;min-width:26px!important;height:26px;padding:0 6px!important}.deploy-v51 .asc-picker header{gap:4px}
+ .deploy-v51 .asc-picker{padding:.35em .7em}.deploy-v51 .asc-picker header small{font-size:9.5px}.deploy-v51 .asc-step strong{font-size:18px}
+ .deploy-v51 .asc-mul{font-size:10px;margin:1px 0 3px}.deploy-v51 .asc-list li{font-size:10px;line-height:1.2}.deploy-v51 .asc-note{font-size:9.5px;line-height:1.3;margin:3px 0 0}
+}

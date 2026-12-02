@@ -43,7 +43,7 @@ import {FarmCoach,farmTutorialStart,farmTutorialActive,FARM_END_GUIDE} from './f
 import {artCell,artDetail} from './growth-ui.js';
 import {DOMAINS,artIcon,artName} from './growth.js';
 import {recordRow,recordFace,recordIcon,teamSlot,presetChips,recordPickerView,sortRecords} from './record-ui.js';
-import {domainUnlocked,teamEntries,teamLost,takeSaveIdFixes,findSave,PRESET_COUNT,routeOf,mvpOf,levelCap,XP_PER_LEVEL,ULT_COST} from './engine.js';
+import {domainUnlocked,teamEntries,teamLost,takeSaveIdFixes,idleNow,findSave,PRESET_COUNT,routeOf,mvpOf,levelCap,XP_PER_LEVEL,ULT_COST} from './engine.js';
 import {VETERAN_SCALE} from './map.js';
 import {GEAR_SLOTS,GEAR_SLOT_NAME,gearIcon,gearUsable,artScore} from './growth.js';
 import {trackCap,handLimit,gearPrice,canEscape,baseHeal,runMaterials,runAscension} from './engine.js';
@@ -91,7 +91,9 @@ function seedStart(){const seed=normalizeSeed($('#seed-input')?.value);if(seed==
  if(env){modalOpen('이어받기',`<div class="seed-entry"><h3>${seed}의 기록이 있습니다</h3><p>이 기기에 같은 시드로 저장한 기록이 있습니다. 이어받을까요?</p>${summaryRows(slotSummary(env))}<div class="seed-actions">${button('이어받기','seed-take','','primary')}${button('다른 시드 입력','new','','small')}</div></div>`,'confirm');return;}
  modalOpen('기록 없음',`<div class="seed-entry"><h3>이 시드의 기록이 없습니다</h3><p><b>${seed}</b>로 저장한 기록이 이 기기에 없습니다. 다른 기기에서 쓰던 시드라면 저장 파일을 불러올까요?</p><div class="seed-actions">${button('저장 파일 불러오기','import','','primary')}${button('코드 붙여넣기','import-text','','small')}${button('이 시드로 새로 시작','seed-fresh','','small')}</div></div>`,'confirm');}
 function beginWithSeed(seed){close();state=createGame(expeditionSeed(seed,1),{tutorial:true,short:true});state.collection.seed=seed;state.collection.runs=1;pendingSeed='';run({type:'start',prologue:true});}
-function adoptSave(env,{applyPrefs=false}={}){state=hydrate(serialize(env.state));state.collection.seed=env.seed;if(applyPrefs&&env.prefs){prefs={...prefs,...env.prefs,audioVersion:2};try{localStorage.setItem(PREF,JSON.stringify(prefs));}catch{}sounds.update();music.setEnabled(prefs.volume>0&&prefs.music>0);}pendingSeed='';pendingImport=null;close();save();titleEntered=true;render();toast(`${env.seed}의 기록을 불러왔습니다.`);}
+// v0.54 §12: 기기 시계가 거꾸로 갔으면 방치 수령 기준 시각을 지금으로 다시 잡아 저장한다(엔진 idleSync, 화면 알림 없음). 불러올 때와 비경 창을 열 때.
+function syncIdleClock(){const now=Date.now();if(state.collection?.growth&&idleNow(state,now).rewind&&act(state,{type:'idleSync',now}).ok)save();}
+function adoptSave(env,{applyPrefs=false}={}){state=hydrate(serialize(env.state));state.collection.seed=env.seed;syncIdleClock();if(applyPrefs&&env.prefs){prefs={...prefs,...env.prefs,audioVersion:2};try{localStorage.setItem(PREF,JSON.stringify(prefs));}catch{}sounds.update();music.setEnabled(prefs.volume>0&&prefs.music>0);}pendingSeed='';pendingImport=null;close();save();titleEntered=true;render();toast(`${env.seed}의 기록을 불러왔습니다.`);}
 function pickSaveFile(){let input=$('#import-file');if(!input){input=document.createElement('input');input.type='file';input.id='import-file';input.accept='.embers,.json,application/json';input.hidden=true;document.body.append(input);}input.value='';input.click();}
 async function receiveSave(text){const r=await parseSave(text);if(!r.ok){const el=$('#save-error');if(el)el.textContent=r.reason;else modalOpen('불러올 수 없습니다',`<div class="seed-entry"><h3>불러올 수 없습니다</h3><p>${esc(r.reason)}</p><p class="fineprint">이 기기의 기록은 그대로입니다.</p></div>`,'confirm');return false;}
  const env=r.envelope;if(!env.seed)env.seed=env.state.collection.seed=freshSeed();pendingImport=env;const mine=store.read(env.seed),incoming=slotSummary(env),typed=pendingSeed&&pendingSeed!==env.seed?pendingSeed:'',other=!mine&&saved?.collection?.seed&&saved.collection.seed!==env.seed?saved.collection.seed:'';
@@ -487,7 +489,7 @@ function recordDetail(e){if(!e)return `<section class="record-detail empty"><p>�
  <footer class="rd-actions">${button(`${recordIcon('star')}<span>${e.fav?'즐겨찾기 해제':'즐겨찾기'}</span>`,'record-flag',`${ids} data-flag="fav" aria-pressed="${!!e.fav}"`,`rd-flag ${e.fav?'on':''}`)}${button(`${recordIcon('lock')}<span>${e.locked?'잠금 해제':'잠금'}</span>`,'record-flag',`${ids} data-flag="lock" aria-pressed="${!!e.locked}"`,`rd-flag ${e.locked?'on':''}`)}${button(`${recordIcon('trash')}<span>버리기</span><small>잠재력 재료 +1</small>`,'record-discard-ask',`${ids} ${e.locked||!lobby?'disabled':''}`,'rd-discard danger')}</footer></section>`;}
 function recordRoom(list){const sorted=sortRecords(list);let e=sorted.find(x=>x.id===recordSel)||sorted[0]||null;recordSel=e?.id||null;
  return `<div class="record-room"><div class="record-list">${sorted.map(x=>recordRow(x,{selected:x.id===recordSel})).join('')||'<p class="empty">아직 세이브 데이터가 없습니다. 원정을 마치면 참여한 전투원의 빌드를 남길 수 있습니다.</p>'}</div>${recordDetail(e)}</div>`;}
-function domainModal(tab=domainTab){if(state.phase!=='lobby'){toast('비경은 로비에서 들어갑니다.');return;}if(!domainUnlocked(state)){toast('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');return;}domainTab=tab==='team'?'domains':tab;
+function domainModal(tab=domainTab){syncIdleClock();if(state.phase!=='lobby'){toast('비경은 로비에서 들어갑니다.');return;}if(!domainUnlocked(state)){toast('첫 원정을 마치고 세이브 데이터를 남기면 비경이 열립니다.');return;}domainTab=tab==='team'?'domains':tab;
  const team=teamEntries(state,state.collection.domainTeam);modalOpen(tab==='team'?'팀 편성':'비경',domainView(state,{tab,pick:domainPick,now:Date.now(),team:{slots:team.map((e,i)=>teamSlot(e,i,'domain',{lost:teamLost(state,state.collection.domainTeam)[i]})).join(''),presets:presetChips(state.collection.presets,'domain')}}),'domain');}
 let clearArtSel=null;
 function domainResultModal(){const r=state.lastDomainResult;if(!r)return;if(!r.cleared){modalOpen('비경 결과',domainResultView(state),'domain-result');return;}
