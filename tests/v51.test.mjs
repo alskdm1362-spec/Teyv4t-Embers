@@ -58,3 +58,13 @@ test('v0.51 UI: 심층 rename, popups, guide marks off, centred layouts',()=>{
  const css=src('feedback-v28.css');for(const k of ['[data-surface="pause-menu"] .expedition-menu{align-items:center}','.enemy-archive-grid{flex:1 1 0','.raid-battle .enemy.boss .enemy-head','.clear-page'])assert.ok(css.includes(k),k);
  assert.doesNotMatch(src('record-ui.js')+src('clear-screen.js'),/\b\d+(\.\d+)?v[wh]\b/);
 });
+
+test('v0.51 #2-1: the first clear starts the save → domain → artifact tutorial once, with no guide windows until the end',async()=>{
+ const {FARM_STEPS,FARM_END_GUIDE,farmTutorialStart,farmTutorialActive}=await import('../dist/farm-tutorial.js');
+ assert.deepEqual(FARM_STEPS.map(x=>x.id),['save','lobby','domain','pick','fill','enter','battle','loot','ack','leave','people','lohen','tab','slot','item','subs','equip']);assert.deepEqual(FARM_END_GUIDE,['lobby','artifacts']);
+ const s={phase:'saveData',pendingSave:{outcome:'clear'},collection:{clears:1,growth:{domain:{clears:{}}}}};assert.equal(farmTutorialStart(s),true);assert.equal(farmTutorialActive(s),true);assert.equal(farmTutorialStart(s),false,'only once');
+ assert.equal(farmTutorialStart({phase:'saveData',pendingSave:{outcome:'escape'},collection:{clears:1,growth:{domain:{clears:{}}}}}),false);
+ assert.equal(farmTutorialStart({phase:'saveData',pendingSave:{outcome:'clear'},collection:{clears:2,growth:{domain:{clears:{1:2}}}}}),false,'players who already used domains skip it');
+ assert.ok(FARM_STEPS.find(x=>x.id==='battle').quiet,'no prompts during the domain battle');
+ assert.match(src('app.js'),/if\(farmTutorialActive\(state\)\)\{markGuideSeen\(key\);return;\}guideHint\(key\);/);
+});

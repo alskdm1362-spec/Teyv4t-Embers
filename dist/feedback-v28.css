@@ -1497,3 +1497,12 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 #overlay .clear-screen .cs-head h2{font-size:46px}
 #game:has(.clear-page) #header{display:none}
 @media (max-height:500px){.clear-screen .cs-party{display:none}.clear-screen .cs-side{justify-content:flex-end;gap:8px}}
+/* ===== v0.51 #2-1 첫 클리어 튜토리얼 코치 ===== */
+#farm-coach{position:fixed;inset:0;z-index:65;pointer-events:none}
+#farm-coach .fc-mask{position:absolute;inset:0;overflow:visible}
+#farm-coach .fc-mask path{fill:#030812c4;pointer-events:fill}
+#farm-coach .fc-ring{fill:none;stroke:#e3cc97;stroke-width:2;filter:drop-shadow(0 0 8px #e3cc97aa)}
+#farm-coach .fc-callout{position:absolute;width:300px;padding:12px 14px;border-radius:10px;background:#0f1d2af2;border:1px solid #e3cc9788;box-shadow:0 10px 30px #000a;color:#e8eef0;pointer-events:auto}
+#farm-coach .fc-callout small{font-size:11px;color:#9fb0b8}#farm-coach .fc-callout strong{display:block;font-size:16px;color:#f3e2b8;margin:2px 0 4px}#farm-coach .fc-callout p{margin:0;font-size:13px;line-height:1.55}
+#farm-coach .fc-next{margin-top:10px;min-height:32px;padding:4px 18px;border-radius:6px;background:#e3cc97;color:#141008;border:0;font-weight:700;cursor:pointer}
+@media (max-height:500px){#farm-coach .fc-callout{width:250px;padding:8px 10px}#farm-coach .fc-callout p{font-size:12px}}
