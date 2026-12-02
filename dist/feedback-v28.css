@@ -1209,7 +1209,7 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .idle-meter{height:6px;background:#ffffff1c;overflow:hidden}.idle-meter i{display:block;height:100%;background:#7fe3d0}.domain-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}.domain-hero{display:grid;justify-items:center;gap:.1em;padding:.3em .1em!important;border:0!important;border-bottom:2px solid transparent!important;background:#0a121c99!important;color:#93a1b4;border-radius:0!important;opacity:.55;cursor:pointer}.domain-hero.on{opacity:1;color:#f3ead8;border-bottom-color:var(--accent)!important;background:#152536!important}.domain-hero:disabled{opacity:.25;cursor:default}.domain-hero img{width:2.5em;height:2.5em;border-radius:50%;object-fit:cover}.domain-hero span{font-size:.72em}.dust{display:inline-grid;grid-template-columns:auto auto;gap:.5em;align-items:baseline;padding:.25em .8em;border-left:3px solid #7fe3d0;background:#0a121c99}.dust small{font-size:.74em;color:#a9b6c6}.dust b{font-size:1.2em;color:#f3ead8;font-variant-numeric:tabular-nums}.storage-note{margin:0;font-size:.76em;color:#93a1b4;line-height:1.45}
 .domain-result{display:grid;gap:.8em;width:min(100%,900px);margin:0 auto}.domain-result header{display:block!important;text-align:center;border:0!important}.domain-result header small{color:#93a1b4;font-size:.8em}.domain-result h2{margin:.1em 0 0;color:#f6efe0}.domain-result.lose h2{color:#ffb0a8}.domain-result footer{display:flex;gap:.7em;justify-content:center}
 .domain-bar .raid-bar-text strong{color:#f3ead8}
-/* 승천 */
+/* 심층 */
 .asc-picker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3em 1.2em;align-items:start;padding:.5em .9em;border-left:3px solid #c9a0ff;background:#12101e99;margin:.5em 0 0}.asc-picker header{display:grid!important;gap:.3em;border:0!important;padding:0!important}.asc-picker header small{color:#c9a0ff;font-size:.72em;letter-spacing:.06em;white-space:nowrap}
 .asc-step{display:inline-flex;align-items:center;gap:.5em}.asc-step strong{font-size:1.5em;color:#f3ead8;min-width:2.6em;text-align:center}.asc-step strong small{font-size:.5em;color:#a9b6c6;margin-left:.15em}.asc-step button{width:2em;height:2em;padding:0!important;font-size:1.1em!important}
 .asc-list{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.2em .9em;max-height:4.6em;overflow:auto}.asc-list li{font-size:.76em;color:#b9c4d2;white-space:nowrap}.asc-list li b{color:#c9a0ff;margin-right:.35em}.asc-list li.new{color:#fff}
@@ -1358,3 +1358,16 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 #overlay [data-surface="codex"] .codex-ui[data-tab="allies"] .ally-archive-rail{flex:0 0 auto;height:min(100%,calc(var(--vh)*62));max-height:100%}
 /* #13 겹쳐 띄운 팝업: 뒤 화면이 비치도록 덮개를 옅게 */
 #overlay>.modal-shade+.modal-shade{background:rgba(3,7,12,.62)!important}
+/* #6 상세 정보 전투원 목록: 선택 테두리는 둥근 모서리로 그림 앞에 */
+.personnel-file .file-roster button,.personnel-file .file-roster img{clip-path:none;border-radius:12px}
+.personnel-file .file-roster button{overflow:visible}
+.personnel-file .file-roster button.current{box-shadow:none}
+.personnel-file .file-roster button.current:before{content:"";position:absolute;inset:0;z-index:2;border-radius:12px;border:2px solid var(--ui-gold);box-shadow:0 0 10px #e3cc9766,inset 0 0 8px #e3cc9744;pointer-events:none}
+/* #10 비경 메뉴: 「잔불 탐사대」는 「성유물」 아래 하위 분류 */
+.domain-nav-item.dn-sub{margin-left:1.4em;width:calc(100% - 1.4em);padding-top:.35em;padding-bottom:.35em}
+.domain-nav-item.dn-sub .dn-icon{transform:scale(.82)}
+.domain-ui.domain-idle{grid-template-columns:auto 1fr}
+.domain-ui.domain-idle .domain-stage{justify-content:center}
+.domain-ui.domain-idle .idle-box{position:relative;inset:auto;margin:auto;max-width:72%}
+/* #12 레이드 보스: 이름 · 체력 · 의도 · 기믹 칸을 그림 왼쪽 아래로 옮겨 보스를 가리지 않게 */
+.in-battle .raid-battle .enemy.boss .enemy-head{position:absolute;right:calc(100% - 24px);left:auto;top:auto;bottom:34px;width:235px;z-index:4}

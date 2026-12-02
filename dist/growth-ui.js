@@ -1,4 +1,4 @@
-/* v0.48 성장 화면 조각: 원정 장비(3택 1 · 비교 창 · 상점), 성유물, 잠재력, 비경, 승천.
+/* v0.48 성장 화면 조각: 원정 장비(3택 1 · 비교 창 · 상점), 성유물, 잠재력, 비경, 심층.
    글자와 구조만 만든다. 누르는 일은 app.js가 data-action으로 받는다. */
 import {HEROES,EQUIPMENT,heroStats,heroStatsWith,baseStats,gearPrice,saveEntries,scarLimit} from './engine.js';
 import {GEAR_SLOTS,GEAR_SLOT_NAME,GEAR_GRADES,gearIcon,gearMainText,gearUsable} from './growth.js';
@@ -55,20 +55,20 @@ export function shopGearView(state,picked){
 /* ---------------- §3 거점 탈출 · 원정 결과 ---------------- */
 import {runMaterials,canEscape,runAscension,ROUTE} from './engine.js';
 import {ASCENSION,ASC_MAX,POT_RULES,ascMatBonus,ASC_RULES} from './growth.js';
-export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="승천 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
+export const saveMarks=e=>`${e?.outcome==='escape'?'<i class="save-mark escape" title="거점에서 탈출한 기록">탈출</i>':''}${e?.ascension?`<i class="save-mark imprint" title="심층 각인 ${e.ascension} · 레이드에서 공격력 · 방어력 · 체력 +${Math.round(e.ascension*ASC_RULES.imprint*100)}%">각인 ${e.ascension}</i>`:''}`;
 export function escapeConfirmView(state){
  const base=ROUTE[state.node]?.name||'거점',mats=runMaterials(state,'escape'),full=runMaterials(state,'clear'),asc=state.veteran?state.ascension||0:0;
  return `<section class="escape-confirm"><p class="escape-lead">원정을 여기서 끝내고 기록을 남깁니다. <b>되돌릴 수 없습니다.</b></p>
- <div class="escape-cols"><section><h3>받는 것</h3><ul><li>세이브 기록 <b>「탈출 · ${esc(base)}」</b></li><li>잠재력 전용 재료 <b>${mats}개</b> <small>편성한 전투원 각자</small></li><li>승천 각인 <b>${asc}</b> <small>이 원정의 승천 단계 그대로</small></li><li>첫 클리어 해금 <small>로엔 고정 해제 · 심화 원정</small></li></ul></section>
- <section class="escape-miss"><h3>완주와 다른 점</h3><ul><li>잠재력 재료 ${full}개 → <b>${mats}개</b></li><li><b>다음 승천 단계가 열리지 않습니다</b></li><li>엔딩 · 도감의 엔딩 기록이 남지 않습니다</li></ul></section></div>
+ <div class="escape-cols"><section><h3>받는 것</h3><ul><li>세이브 기록 <b>「탈출 · ${esc(base)}」</b></li><li>잠재력 전용 재료 <b>${mats}개</b> <small>편성한 전투원 각자</small></li><li>심층 각인 <b>${asc}</b> <small>이 원정의 심층 단계 그대로</small></li><li>첫 클리어 해금 <small>로엔 고정 해제 · 심화 원정</small></li></ul></section>
+ <section class="escape-miss"><h3>완주와 다른 점</h3><ul><li>잠재력 재료 ${full}개 → <b>${mats}개</b></li><li><b>다음 심층 단계가 열리지 않습니다</b></li><li>엔딩 · 도감의 엔딩 기록이 남지 않습니다</li></ul></section></div>
  <footer>${button('탈출하고 기록 남기기','escape-go','','primary')}${button('원정을 계속한다','close','','flat')}</footer></section>`;
 }
 // 원정을 닫은 뒤 로비에서 한 번 보여 주는 결과.
 export function runGainView(state){
  const g=state.collection.growth?.lastGain;if(!g)return '';const ids=Object.keys(g.mats||{}),label=g.outcome==='clear'?'원정 완주':g.outcome==='escape'?`탈출 · ${esc(g.escape?.name||'거점')}`:g.outcome==='defeat'?'원정 실패':'원정 귀환';
- return `<section class="run-gain"><header><small>${g.date||''}${g.ascension?` · 승천 ${g.ascension}단계`:''}</small><h2>${label}</h2></header>
+ return `<section class="run-gain"><header><small>${g.date||''}${g.ascension?` · 심층 ${g.ascension}단계`:''}</small><h2>${label}</h2></header>
  ${ids.length?`<div class="run-gain-mats">${ids.map(id=>`<div style="--accent:${HEROES[id].color}"><img src="${faceArt(id,false)}" alt=""><span><strong>${HEROES[id].name}</strong><small>잠재력 재료</small></span><b>+${g.mats[id]}</b></div>`).join('')}</div>`:'<p class="empty">이번에는 잠재력 재료를 얻지 못했습니다. 완주 · 탈출 · 전멸로 끝난 원정만 재료를 남깁니다.</p>'}
- ${g.unlocked!=null?`<p class="run-gain-asc">승천 <b>${g.unlocked}단계</b>가 열렸습니다 — ${esc(ASCENSION[g.unlocked]?.text||'')}</p>`:g.outcome==='escape'?'<p class="run-gain-note">탈출은 다음 승천 단계를 열지 않습니다.</p>':''}
+ ${g.unlocked!=null?`<p class="run-gain-asc">심층 <b>${g.unlocked}단계</b>가 열렸습니다 — ${esc(ASCENSION[g.unlocked]?.text||'')}</p>`:g.outcome==='escape'?'<p class="run-gain-note">탈출은 다음 심층 단계를 열지 않습니다.</p>':''}
  <footer>${button('인물 · 잠재력으로','gain-potential',ids[0]?`data-hero="${ids[0]}"`:'','primary')}${button('확인','gain-close','','flat')}</footer></section>`;
 }
 
@@ -161,7 +161,7 @@ export function potentialTabView(state,hero,sel='n1',{art=''}={}){
  const nodes=POT_NODES.map(n=>{const l=potLevel(gr,hero,n.id),op=potOpen(gr,hero,n.id),[x,y]=POT_POS[n.id];return `<button class="pot-node ${n.big?'big':''} ${l>=n.max?'max':l>0?'on':op?'open':'locked'} ${n.id===cur.id?'current':''}" style="left:${x}%;top:${y}%" data-action="pot-node" data-node="${n.id}" aria-pressed="${n.id===cur.id}" aria-label="${n.no}번 ${esc(n.name)} ${l}/${n.max}"><span class="pn-disc">${potGlyph(n.id)}</span>${n.max>1?`<em class="pn-lv">${l}/${n.max}</em>`:''}<small class="pn-no">${potNo(n.no)}</small><span class="pn-name">${esc(n.name)}</span></button>`;}).join('');
  const stat=potNodeText(hero,cur.id),bar=`<div class="pot-bar"><span class="pot-mat" style="--accent:${HEROES[hero].color}"><img src="${faceArt(hero,false)}" alt=""><small>${HEROES[hero].name} 전용 재료</small><b>${own}</b></span><span class="pot-mat common"><small>공용 재화</small><b>${gr.common}</b></span>${button('전용 3 → 공용 1','pot-exchange',`data-hero="${hero}" ${own>=3?'':'disabled'}`,'small')}</div>`;
  const act=maxed?'<p class="pot-done">최대 레벨입니다.</p>':!open?'<p class="pot-lock">앞 노드를 Lv1까지 열면 열립니다.</p>':`${button(`강화 · 재료 ${cur.cost}`,'pot-up',`data-hero="${hero}" data-node="${cur.id}" ${short?'disabled':''}`,'primary')}${short?button(`공용 재화로 채우기 · ${short}개`,'pot-up',`data-hero="${hero}" data-node="${cur.id}" data-common="1" ${gr.common>=short?'':'disabled'}`,'small'):''}`;
- return `<div class="pot-tab"><div class="pot-web" role="list"><svg class="pot-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links}</svg>${nodes}<span class="pot-total">잠재력 <b>${total}</b> / ${POT_TOTAL.levels}</span></div><aside class="pot-side">${art?`<img class="pot-standing" src="${art}" alt="">`:''}${bar}<section class="pot-detail"><header><small>노드 ${potNo(cur.no)}${cur.big?' · 큰 노드':''}</small><h3>${esc(cur.name)} <em>Lv.${lv} / ${cur.max}</em></h3></header><p>${esc(stat)}</p><footer>${act}</footer><small class="pot-note">재료: 원정 완주 3 · 탈출 1~2 · 전멸 1, 승천 3단계마다 +1. 원정과 레이드 모두에 적용됩니다.</small></section></aside></div>`;
+ return `<div class="pot-tab"><div class="pot-web" role="list"><svg class="pot-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${links}</svg>${nodes}<span class="pot-total">잠재력 <b>${total}</b> / ${POT_TOTAL.levels}</span></div><aside class="pot-side">${art?`<img class="pot-standing" src="${art}" alt="">`:''}${bar}<section class="pot-detail"><header><small>노드 ${potNo(cur.no)}${cur.big?' · 큰 노드':''}</small><h3>${esc(cur.name)} <em>Lv.${lv} / ${cur.max}</em></h3></header><p>${esc(stat)}</p><footer>${act}</footer><small class="pot-note">재료: 원정 완주 3 · 탈출 1~2 · 전멸 1, 심층 3단계마다 +1. 원정과 레이드 모두에 적용됩니다.</small></section></aside></div>`;
 }
 // 파트너 탭에 붙는 8번 노드 요약.
 export function partnerBoostLine(state,hero){const b=partnerBoost(state.collection.growth,hero);return `<div class="partner-boost ${b.lv?'on':''}"><strong>파트너 강화 Lv.${b.lv}/3</strong><span>지원 스킬 ×${b.support.toFixed(2)} · 패시브 수치 ×${b.passive.toFixed(2)}</span><small>인물 「잠재력」 탭의 8번 노드에서 올립니다.</small></div>`;}
@@ -178,9 +178,13 @@ export function idleBox(state,now){
 export function domainView(state,{tab='domains',pick=1,party=[],now=0}={}){
  const gr=state.collection.growth,d=DOMAINS[pick]||DOMAINS[1];
  if(tab==='team')return domainTeamView(state,d,party);
- const nav=[['domain-tab','비경','event',`돌파 ${Object.values(gr.domain.clears).reduce((a,n)=>a+n,0)}회`,true],['open-craft','제작','fire',`소재 ${gr.dust} · 1개에 ${ART_RULES.craftCost}`,false],['open-melt','분해','cards',`보관함 ${gr.artifacts.length} / ${ART_RULES.storage}`,false]].map(([action,name,ic,sub,on])=>`<button class="domain-nav-item ${on?'current':''}" data-action="${action}" data-tab="domains" aria-pressed="${on}"><span class="dn-icon">${icon(ic)}</span><span class="dn-text"><strong>${name}</strong><small>${sub}</small></span></button>`).join('');
+ // v0.51 #10: 제작 · 분해 탭은 성유물 장착 화면으로만. 비경 탭 이름은 「성유물」, 그 아래 「잔불 탐사대」를 하위 분류로.
+ const idleSt=idleStatus(gr.domain.idleAt,now),idleTab=tab==='idle';
+ const navItem=(name,ic,sub,on,sub2='')=>`<button class="domain-nav-item ${on?'current':''} ${sub2}" data-action="domain-tab" data-tab="${sub2?'idle':'domains'}" aria-pressed="${on}"><span class="dn-icon">${icon(ic)}</span><span class="dn-text"><strong>${name}</strong><small>${sub}</small></span></button>`;
+ const nav=navItem('성유물','event',`돌파 ${Object.values(gr.domain.clears).reduce((a,n)=>a+n,0)}회`,!idleTab)+navItem('잔불 탐사대','fire',idleSt.active?`소재 ${idleSt.amount} / ${idleSt.max}`:'출발 전',idleTab,'dn-sub');
+ if(idleTab)return `<section class="domain-ui domain-idle" data-tab="idle"><nav class="domain-nav" aria-label="비경 메뉴"><h2>비경</h2>${nav}</nav><div class="domain-stage"><div class="domain-gate" aria-hidden="true"><i></i><i></i><i></i></div>${idleBox(state,now)}</div></section>`;
  const cards=Object.values(DOMAINS).map(x=>`<button class="domain-card" data-action="domain-pick" data-id="${x.id}" aria-label="${esc(x.name)} 편성으로"><span class="dc-top"><i class="dc-dot" aria-hidden="true"></i><span class="dc-loot">${x.sets.map(k=>`<span class="dc-icon set-${k}"><img src="./assets/artifacts/${k}-1.webp" alt=""></span>`).join('')}<span class="dc-icon dc-dust" title="성유물 2~3개">${icon('cards')}</span></span></span><span class="dc-bottom"><strong>${esc(x.name)}</strong><small>${x.sets.map(k=>ART_SETS[k].name).join(' · ')}</small><em>돌파 ${gr.domain.clears[x.id]||0}</em></span></button>`).join('');
- return `<section class="domain-ui" data-tab="domains"><nav class="domain-nav" aria-label="비경 메뉴"><h2>비경</h2>${nav}</nav><div class="domain-stage"><div class="domain-gate" aria-hidden="true"><i></i><i></i><i></i></div>${idleBox(state,now)}<p class="domain-hint">비경을 고르면 팀 편성으로 넘어갑니다. 짧은 전투 두 번, 이기면 성유물 2~3개.</p></div><div class="domain-list">${cards}</div></section>`;
+ return `<section class="domain-ui" data-tab="domains"><nav class="domain-nav" aria-label="비경 메뉴"><h2>비경</h2>${nav}</nav><div class="domain-stage"><div class="domain-gate" aria-hidden="true"><i></i><i></i><i></i></div><p class="domain-hint">비경을 고르면 팀 편성으로 넘어갑니다. 전투 한 번, 이기면 성유물 2~3개.</p></div><div class="domain-list">${cards}</div></section>`;
 }
 // 진입 전 팀 편성.
 export function domainTeamView(state,d,party=[]){
@@ -200,9 +204,9 @@ export function domainResultView(state){
 export function domainBar(state){const run=state.domainRun,d=DOMAINS[run?.id];if(!d)return '';return `<div class="raid-bar domain-bar" role="status"><b class="raid-tier">비경 ${d.id}</b><span class="raid-bar-text"><strong>${esc(d.name)}</strong><small>전투 ${Math.min(d.fights.length,run.stage+1)} / ${d.fights.length} · ${state.battle?.turn||1}턴</small></span>${button('철수','domain-retreat','aria-label="비경에서 철수"','small raid-retreat')}</div>`;}
 export function domainNextPage(state){const run=state.domainRun,d=DOMAINS[run?.id];return `<section class="center-page domain-next"><div class="content-card"><div class="eyebrow">DOMAIN · ${run.stage} / ${d.fights.length}</div><h2>${esc(d.name)}</h2><p>첫 무리를 넘었습니다. 체력과 정신부담은 그대로 이어집니다.<br>공용 체력 ${state.hp} / ${state.maxHp}</p><div class="action-stack">${button('다음 전투','domain-advance','','primary')}${button('철수','domain-retreat','','flat')}</div></div></section>`;}
 
-/* ---------------- §7 승천 ---------------- */
+/* ---------------- §7 심층 ---------------- */
 export function ascensionPicker(state,picked){
  const gr=state.collection.growth,max=gr.ascension.unlocked,lv=Math.max(0,Math.min(max,picked));
  const lines=ASCENSION.filter(x=>x.lv<=lv).map(x=>`<li class="${x.lv===lv?'new':''}"><b>${x.lv}</b>${esc(x.text)}</li>`).join('');
- return `<section class="asc-picker"><header><small>승천 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="승천 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="승천 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>승천 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
+ return `<section class="asc-picker"><header><small>심층 · 열린 단계 ${max} / ${ASC_MAX}</small><div class="asc-step">${button('−','asc-step','data-d="-1" aria-label="심층 단계 낮추기" '+(lv<=0?'disabled':''),'small')}<strong>${lv}<small>단계</small></strong>${button('+','asc-step','data-d="1" aria-label="심층 단계 높이기" '+(lv>=max?'disabled':''),'small')}</div></header><ul class="asc-list">${lines}</ul><p class="asc-note">세이브 기록에 <b>심층 각인 ${lv}</b>이 남습니다${lv?` · 레이드에서 공격력 · 방어력 · 체력 +${Math.round((imprintMul(lv)-1)*100)}%`:''}. 완주하면 다음 단계가 열리고, 3단계마다 잠재력 재료 +1.</p></section>`;
 }

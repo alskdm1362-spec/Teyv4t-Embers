@@ -105,7 +105,7 @@ test('v0.48 §3 거점 탈출: three bases only, a clear-judged save record, few
  for(const e of s.pendingSave.entries){assert.equal(saveOutcomeLabel(e.entry),'탈출 · 바람막이 거점');go(s,{type:'keepSaveData',hero:e.hero});}go(s,{type:'closeExpedition'});
  assert.equal(s.phase,'lobby');const c=s.collection,gr=live(s);for(const id of party){assert.equal(gr.mats[id],1,id);assert.equal(c.saveData[id][0].outcome,'escape');assert.equal(c.saveData[id][0].escape.name,'바람막이 거점');}
  assert.equal(c.escapes,1);assert.equal(c.endings.length,0,'no ending record');assert.equal(c.clears||0,0);assert.equal(expeditionCleared(s),true);assert.equal(lohenFixed(s),false);assert.equal(isVeteran(c),true);assert.equal(gr.ascension.unlocked,0);assert.equal(gr.lastGain.outcome,'escape');
- assert.equal(SAVE_OUTCOMES.escape,'탈출');const app=src('app.js'),ui=src('growth-ui.js');assert.match(app,/hub-escape/);assert.match(ui,/되돌릴 수 없습니다/);assert.match(ui,/다음 승천 단계가 열리지 않습니다/);assert.match(ui,/save-mark escape/);
+ assert.equal(SAVE_OUTCOMES.escape,'탈출');const app=src('app.js'),ui=src('growth-ui.js');assert.match(app,/hub-escape/);assert.match(ui,/되돌릴 수 없습니다/);assert.match(ui,/다음 심층 단계가 열리지 않습니다/);assert.match(ui,/save-mark escape/);
  const css=src('feedback-v28.css');assert.match(css,/\.hub-escape\{position:absolute;right:[^}]*top:/,'탈출은 오른쪽 위 — 오른쪽 아래의 「임시 저장 후 로비로」와 떨어져 있다');
 });
 
@@ -173,12 +173,13 @@ test('v0.48 §5 set effects: two-piece stats, four-piece conditions that only ad
  assert.ok(Math.abs(hitWith('D',s=>{s.battle.multiStacks={lohen:2};})-(1.12+.2))<.02,'D: 2세트 +12% · 4세트 +10% × 2');
  for(const k of 'ABCDEF'){assert.ok(ART_RULES.set2[k]&&ART_RULES.set4[k]);assert.doesNotMatch(ART_SETS[k].four,/기본 카드/);}
 });
-test('v0.48 §5-5 비경 · §6 방치: two short fights, two or three drops from the two sets, then the idle expedition starts',()=>{
+test('v0.48 §5-5 비경 · §6 방치: one wave (v0.51), two or three drops from the two sets, then the idle expedition starts',()=>{
  assert.deepEqual(Object.values(DOMAINS).map(d=>d.sets.join('')),['AB','CE','DF']);const s=vet(),gr=live(s);no(s,{type:'claimIdle',now:1e6});
  no(s,{type:'startDomain',id:1,party:['lohen','durin']});const t0=1_700_000_000_000;go(s,{type:'startDomain',id:2,party:['lohen','durin','illuga'],now:t0});assert.equal(s.mode,'domain');assert.equal(s.phase,'battle');no(s,{type:'returnToLobby'});
  assert.deepEqual(runAscension(s),ascMods(0));for(const id of s.party)assert.equal(s.heroes[id].level,1);
  let wn=0;const win=()=>{for(let i=0;i<9&&s.phase==='battle';i++){const e=s.battle.enemies.find(x=>x.hp>0);if(!e)break;const c={uid:'w'+(wn++),owner:'lohen',key:'l_strike'};e.hp=1;e.ward=0;e.hitWard=0;e.echo=false;s.battle.hand.push(c);s.battle.ap=6;s.battle.noCrit=true;go(s,{type:'play',uid:c.uid,target:e.id});}};
- win();assert.equal(s.phase,'domainNext');assert.equal(s.domainRun.stage,1);go(s,{type:'domainAdvance'});assert.equal(s.phase,'battle');win();
+ // v0.51 #11: 비경은 한 웨이브
+ assert.ok(Object.values(DOMAINS).every(d=>d.fights.length===1));win();
  assert.equal(s.phase,'lobby');assert.equal(s.mode,'route');const r=s.lastDomainResult;assert.equal(r.cleared,true);assert.ok(r.drops.length>=2&&r.drops.length<=3);for(const id of r.drops)assert.ok(['C','E'].includes(gr.artifacts.find(a=>a.id===id).set));
  assert.equal(gr.domain.clears[2],1);assert.equal(gr.domain.idleAt,t0,'the idle clock starts at the first manual clear');assert.deepEqual(s.party,['lohen'],'the lobby state is back');
  // 30분에 40개, 최대 17시간(1,360개). 시계가 거꾸로 가거나 17시간을 넘기면 17시간으로 자른다
@@ -192,7 +193,7 @@ test('v0.48 §5-5 비경 · §6 방치: two short fights, two or three drops fro
  const app=src('app.js');assert.match(app,/row\('event','비경',idleLine\(state,Date\.now\(\)\),'open-domain'/);assert.match(src('growth-ui.js'),/잔불 탐사대/);
 });
 
-test('v0.48 §7 승천: cumulative conditions, picked at the start, unlocked by a full clear, kept on the save as an imprint',()=>{
+test('v0.48 §7 심층: cumulative conditions, picked at the start, unlocked by a full clear, kept on the save as an imprint',()=>{
  assert.equal(ASC_MAX,10);assert.equal(ASCENSION.length,11);assert.match(ASCENSION[0].text,/심화 원정/);
  const m=lv=>ascMods(lv);assert.deepEqual([m(0).hp,m(1).hp,m(8).hp,m(9).hp],[1,1.1,1.1,1.2]);assert.deepEqual([m(1).extraElite,m(2).extraElite],[0,1]);assert.deepEqual([m(2).shop,m(3).shop],[1,1.2]);assert.deepEqual([m(3).damage,m(4).damage],[1,1.1]);
  assert.deepEqual([m(4).healCut,m(5).healCut],[0,10]);assert.deepEqual([m(5).bossPlus,m(6).bossPlus],[false,true]);assert.deepEqual([m(6).hitStress,m(7).hitStress],[1,1.25]);assert.deepEqual([m(7).startInjury,m(8).startInjury],[false,true]);assert.deepEqual([m(9).doubleBoss,m(10).doubleBoss],[false,true]);
@@ -220,7 +221,7 @@ test('v0.48 §7 an escape never unlocks the next stage, and stage 10 ends with t
 
 test('v0.48 §8 · §10: version, guide items with screenshots, QA scenes, and the 로엔 ultimate on basic-card numbers',()=>{
  assert.match(VERSION,/^0\.(4[89]|[5-9]\d)$/);assert.equal(LOHEN_ULT_PCT,460);
- const titles=id=>GUIDE.find(c=>c.id===id).items.map(i=>i.title);assert.ok(titles('battle').includes('통합 보호막'));for(const t of ['원정 장비','거점 탈출'])assert.ok(titles('expedition').includes(t),t);for(const t of ['성유물','비경과 탐사대','잠재력','승천'])assert.ok(titles('lobby').includes(t),t);
+ const titles=id=>GUIDE.find(c=>c.id===id).items.map(i=>i.title);assert.ok(titles('battle').includes('통합 보호막'));for(const t of ['원정 장비','거점 탈출'])assert.ok(titles('expedition').includes(t),t);for(const t of ['성유물','비경과 탐사대','잠재력','심층'])assert.ok(titles('lobby').includes(t),t);
  for(const id of ['gear','escape','artifacts','domain','potential','ascension'])for(const shot of GUIDE_SHOTS[id])assert.ok(fs.existsSync(new URL(`../dist/assets/guide/${shot}.webp`,import.meta.url)),shot);
  const shield=GUIDE.flatMap(c=>c.items).find(i=>i.id==='shield').pages.map(p=>p.text).join(' ');assert.match(shield,/파티 공용 하나/);assert.doesNotMatch(shield,/전투원 개인/);
  for(const k of ['gearOffer','growth','domainBattle','domainResult'])assert.ok(QA_SCENARIOS[k],k);const g=qaFixture('growth');assert.equal(g.phase,'lobby');assert.ok(g.collection.growth.artifacts.length>=30);assert.equal(qaFixture('domainBattle').mode,'domain');assert.equal(qaFixture('domainResult').lastDomainResult.cleared,true);

@@ -71,7 +71,7 @@ export const RAID_BOSS_DEFAULT=Object.freeze({bossKind:RAID_RULES.bossKind,bossN
 export const AIM_REPEAT_WEIGHT=.5;
 // v0.47 §2-2: 원정 보스 고유 기믹.
 export const BOSS_GIMMICK=Object.freeze({mimicCut:.4,starBase:7,starPer:7,stars:2});
-// v0.48 §7 승천 6단계: 고유 기믹 강화판 — 의태 감쇄 55%, 「관측된 결말」 피해 +30%, 별 3개.
+// v0.48 §7 심층 6단계: 고유 기믹 강화판 — 의태 감쇄 55%, 「관측된 결말」 피해 +30%, 별 3개.
 export const BOSS_GIMMICK_PLUS=Object.freeze({mimicCut:.55,observe:1.3,stars:3});
 const gimmick=s=>runAscension(s).bossPlus?{...BOSS_GIMMICK,...BOSS_GIMMICK_PLUS}:{...BOSS_GIMMICK,observe:1};
 export const BREAKDOWNS={
@@ -127,7 +127,7 @@ export const ATK_PER_POINT=1/9,SHIELD_PER_POINT=2/7,PARTY_SHIELD_SHARE=1/3,ENEMY
 // v0.44: 카드·파트너 계수가 오른 만큼 적 체력을 올린다(훈련용 점액은 제외). 봇 원정의 클리어 실패 수를 v0.42에 맞춘 값.
 export const ENEMY_HP_TUNE=11/9;
 export function baseStats(id){return HERO_STATS[id]||{hp:400,atk:100,def:45,cr:.1,cd:1.4};}
-/* v0.48: 최종 능력치 = 기본 + 성유물 · 잠재력(지금 값) + 원정 장비 + 승천 각인(레이드에서 그 세이브의 값).
+/* v0.48: 최종 능력치 = 기본 + 성유물 · 잠재력(지금 값) + 원정 장비 + 심층 각인(레이드에서 그 세이브의 값).
    s 없이 부르면 기본 능력치. 튜토리얼 원정은 성장 없이 정해진 대로 흐른다. */
 export function heroStats(id,s){const base=baseStats(id);if(!s||!HERO_STATS[id]||!s.heroes?.[id])return base;const h=s.heroes[id],plain=!!s.tutorial?.active;
  return finalStats(base,{growth:plain?null:s.collection?.growth,hero:id,equipment:h.equipment,gearWins:h.gearWins||0,imprint:s.mode==='raid'?(h.imprint||0):0});}
@@ -165,7 +165,7 @@ function choose(s,items){return items[Math.floor(random(s)*items.length)];}
 function shuffle(s,items){for(let i=items.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items;}
 function reject(message){throw new Error(message);}
 function heroState(){return {level:1,xp:0,stress:0,lost:0,scar:0,breakdown:null,body:Object.fromEntries(PARTS.map(p=>[p,0])),retired:false,acquired:[],removedCards:[],upgrades:{},sparks:{},equipment:{weapon:null,armor:null,accessory:null},gearWins:0,buffs:{}};}
-// v0.48: 상태 형식 4 — 장비 세 칸(무기 · 방어구 · 장신구), collection.growth(성유물 · 잠재력 · 소재 · 승천). 3 이하는 normalizeSave가 옮긴다.
+// v0.48: 상태 형식 4 — 장비 세 칸(무기 · 방어구 · 장신구), collection.growth(성유물 · 잠재력 · 소재 · 심층). 3 이하는 normalizeSave가 옮긴다.
 export const STATE_VERSION=4;
 export function createGame(seed=20261115,{tutorial=true}={}){
  const s={version:STATE_VERSION,tutorial:{active:!!tutorial,completed:!tutorial,chapter:1,step:'cost'},removalCount:0,phase:'title',seed:Number(seed)>>>0,rng:Number(seed)>>>0,party:['lohen'],heroes:Object.fromEntries(Object.keys(HEROES).map(id=>[id,heroState()])),hp:100,maxHp:100,hpScaled:false,shield:0,gold:30,support:2,retries:0,temporal:0,node:0,mode:'route',challengeStage:0,checkpoint:null,collection:{unlocked:['lohen'],codex:[],cutins:[],endings:[],records:[],raid:newRaid()},battle:null,history:[],eventResult:null,battlesWon:0,claimedEnding:false,farmCount:0};
@@ -505,7 +505,7 @@ function deploy(s,party){
  s.maxHp=partyMaxHp(s);s.hp=s.maxHp;s.hpScaled=true;s.shield=0;s.collection.unlocked=Object.keys(HEROES);s.collection.lastParty=[...s.party];
  // v0.48 §4 잠재력 1번: 전술 각성이 붙은 그 전투원의 고유 카드 1장을 얻고 시작한다.
  for(const id of s.party){if(!pot(s,id,'n1'))continue;const pool=v2Pool(id).filter(k=>awakenable(k)&&!CARDS[k].debuff);if(!pool.length)continue;const key=choose(s,pool),h=s.heroes[id];h.acquired.push(key);if(!h.upgrades[key])h.upgrades[key]=choose(s,branchesOf(key));s.flashGift={...(s.flashGift||{}),[id]:key};}
- // §7 승천 8단계: 무작위 전투원 1명이 경상 1곳을 안고 시작한다.
+ // §7 심층 8단계: 무작위 전투원 1명이 경상 1곳을 안고 시작한다.
  if(runAscension(s).startInjury){const id=choose(s,s.party),part=choose(s,PARTS);s.heroes[id].body[part]=1;s.ascInjury={hero:id,part};}
  s.checkpoint=snapshot(s);
 }
@@ -1071,7 +1071,7 @@ function rewardAdvance(s,events){
  if(s.phase!=='reward')reject('다음 경로로 이동할 수 없습니다.');settleReward(s,false,events);s.selectedStage=null;
  if(s.mode==='farm'){returnFromFarm(s);saveCheckpoint(s,false);emit(events,'base','보급을 정산하고 거점으로 돌아왔습니다. 회복하려면 생명의 불꽃을 선택하세요.');return;}
  if(s.mode==='challenge'){
-  s.challengeStage++;if(s.challengeStage===3&&runAscension(s).doubleBoss){beginBattle(s,['nightmare'],events);emit(events,'doubleBoss','승천 10 · 숨 돌릴 틈 없이 다음 보스가 깨어납니다.');return;}
+  s.challengeStage++;if(s.challengeStage===3&&runAscension(s).doubleBoss){beginBattle(s,['nightmare'],events);emit(events,'doubleBoss','심층 10 · 숨 돌릴 틈 없이 다음 보스가 깨어납니다.');return;}
   if(s.challengeStage>=3){s.phase='ending';s.battle=null;if(!s.collection.endings.includes('first-front'))s.collection.endings.push('first-front');if(!s.claimedEnding)s.collection.clears=(s.collection.clears||0)+1;s.claimedEnding=true;emit(events,'ending','첫 전선에 다시 바람이 흐릅니다. 개발판 도전 완료.');return;}
   s.hp=Math.min(s.maxHp,s.hp+hpPts(s,25));beginBattle(s,s.challengeStage===1?['keeper']:['sentinel'],events);return;
  }
@@ -1332,7 +1332,7 @@ function perform(s,a,events){
    s.pendingSave={outcome,mats:runMaterials(s,outcome),entries:s.party.map(hero=>({hero,entry:makeSaveEntry(s,hero,outcome,{cards:CARDS,equipment:EQUIPMENT,ownedDeck}),decision:null,replace:null}))};
    s.phase='saveData';emit(events,'saveData','원정을 마칩니다. 전투원별 세이브 데이터를 기록하세요.');break;
   }
-  // v0.48 §3 거점 탈출: 클리어 판정 + 세이브 기록을 남기고 로비로. 승천 해금과 엔딩 기록은 없다.
+  // v0.48 §3 거점 탈출: 클리어 판정 + 세이브 기록을 남기고 로비로. 심층 해금과 엔딩 기록은 없다.
   case 'escapeExpedition':{
    if(s.phase!=='base'||!s.runActive)reject('거점에서 탈출할 수 있습니다.');if(s.tutorial?.active||s.node===7)reject('첫 번째 생명의 거점에서는 탈출할 수 없습니다.');if(!canEscape(s))reject('이 거점에서는 탈출할 수 없습니다.');
    const base=ROUTE[s.node].name,esc={node:s.node,name:base};
@@ -1349,7 +1349,7 @@ function perform(s,a,events){
    const p=s.pendingSave;if(s.phase!=='saveData'||!p)reject('끝낼 원정이 없습니다.');if(p.entries.some(x=>!x.decision))reject('모든 전투원의 세이브 데이터를 기록하거나 버려 주세요.');
    for(const x of p.entries){if(x.decision!=='keep')continue;const list=s.collection.saveData[x.hero]??=[];if(x.replace){const i=list.findIndex(e=>e.id===x.replace);if(i>=0)list.splice(i,1);}list.unshift(x.entry);}
    const kept=p.entries.filter(x=>x.decision==='keep').length;s.collection.tutorialDone=true;
-   // v0.48: 원정이 끝나면 남는 것 — 잠재력 재료, 탈출의 클리어 판정, 완주의 승천 해금.
+   // v0.48: 원정이 끝나면 남는 것 — 잠재력 재료, 탈출의 클리어 판정, 완주의 심층 해금.
    {const gr=s.collection.growth,asc=s.veteran?s.ascension||0:0,gain={outcome:p.outcome,escape:p.escape||null,ascension:asc,mats:{},unlocked:null,date:localDate()};
     for(const x of p.entries){const n=p.mats??runMaterials(s,p.outcome);if(n>0){gr.mats[x.hero]=(gr.mats[x.hero]||0)+n;gain.mats[x.hero]=n;}}
     if(p.outcome==='escape')s.collection.escapes=(s.collection.escapes||0)+1;
@@ -1366,7 +1366,7 @@ function perform(s,a,events){
    const tutorial=!s.collection.tutorialDone,runs=(s.collection.runs||0)+1;
    if(!tutorial){const error=formationError(s,a.party);if(error)reject(error);}
    // 원정 난수 = 시드 + 원정 회차. 같은 시드의 같은 회차는 같은 지도와 같은 난수로 시작한다.
-   freshRun(s,{tutorial,seed:Number.isFinite(a.seed)?a.seed:isSeed(s.collection.seed)?expeditionSeed(s.collection.seed,runs):undefined});s.collection.runs=runs;s.veteran=!tutorial&&isVeteran(s.collection);{const gr=s.collection.growth,want=Number.isInteger(a.ascension)?a.ascension:gr.ascension.picked||0;s.ascension=s.veteran?Math.max(0,Math.min(gr.ascension.unlocked,want)):0;if(s.veteran)gr.ascension.picked=s.ascension;s.map=null;ensureMap(s,ROUTE);}if(!tutorial)deploy(s,a.party);s.runActive=true;if(tutorial&&a.prologue){s.phase='prologue';s.prologueLine=0;}else enterNode(s,events);emit(events,'newExpedition',tutorial?'새 원정을 시작합니다.':`${s.party.map(id=>HEROES[id].name).join(' · ')} 출전. ${s.veteran?(s.ascension?`승천 ${s.ascension}단계 원정을 시작합니다.`:'심화 원정을 시작합니다. 적이 더 단단하고 매섭습니다.'):'새 원정을 시작합니다.'}`,{ascension:s.ascension});break;
+   freshRun(s,{tutorial,seed:Number.isFinite(a.seed)?a.seed:isSeed(s.collection.seed)?expeditionSeed(s.collection.seed,runs):undefined});s.collection.runs=runs;s.veteran=!tutorial&&isVeteran(s.collection);{const gr=s.collection.growth,want=Number.isInteger(a.ascension)?a.ascension:gr.ascension.picked||0;s.ascension=s.veteran?Math.max(0,Math.min(gr.ascension.unlocked,want)):0;if(s.veteran)gr.ascension.picked=s.ascension;s.map=null;ensureMap(s,ROUTE);}if(!tutorial)deploy(s,a.party);s.runActive=true;if(tutorial&&a.prologue){s.phase='prologue';s.prologueLine=0;}else enterNode(s,events);emit(events,'newExpedition',tutorial?'새 원정을 시작합니다.':`${s.party.map(id=>HEROES[id].name).join(' · ')} 출전. ${s.veteran?(s.ascension?`심층 ${s.ascension}단계 원정을 시작합니다.`:'심화 원정을 시작합니다. 적이 더 단단하고 매섭습니다.'):'새 원정을 시작합니다.'}`,{ascension:s.ascension});break;
   }
   case 'resumeExpedition':{
    if(s.phase!=='lobby')reject('로비에서 원정으로 출발할 수 있습니다.');if(!s.runActive)reject('진행 중인 원정이 없습니다. 새 원정을 시작하세요.');

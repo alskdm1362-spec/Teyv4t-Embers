@@ -2,7 +2,7 @@
 // 서버가 없으므로 시드만으로는 다른 기기의 기록을 가져올 수 없다. 파일(.embers)이나 코드를 직접 옮긴다.
 import {hydrate,serialize,HEROES,currentNode} from './engine.js';
 import {normalizeSeed,randomSeed,isSeed,seedNumber} from './seed.js';
-export const SAVE_APP='teyvat-embers',SAVE_FORMAT=2, /* v0.48: 2 = 장비 세 칸 · 성유물 · 잠재력 · 승천(상태 version 4). 1번 형식 파일은 읽을 때 새 형식으로 옮긴다. */ SAVE_EXTENSION='.embers',CODE_PLAIN='EMBR1:',CODE_PACKED='EMBR2:';
+export const SAVE_APP='teyvat-embers',SAVE_FORMAT=2, /* v0.48: 2 = 장비 세 칸 · 성유물 · 잠재력 · 심층(상태 version 4). 1번 형식 파일은 읽을 때 새 형식으로 옮긴다. */ SAVE_EXTENSION='.embers',CODE_PLAIN='EMBR1:',CODE_PACKED='EMBR2:';
 export const SAVE_REASONS={
  empty:'내용이 비어 있습니다.',
  broken:'저장 파일을 읽을 수 없습니다. 파일이 손상되었거나 잔불의 저장 파일이 아닙니다.',
