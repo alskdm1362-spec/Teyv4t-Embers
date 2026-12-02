@@ -24,7 +24,7 @@ export const HEROES = {
  durin:{id:'durin',name:'두린',role:'서브딜 · 광역',statRole:'subDealer',partner:'albedo',partnerName:'알베도',color:'#bb91ef',weakness:'관측',summary:'광역 공격과 협공. 동료의 공격에 맞춰 적 전체를 태운다.'},
  illuga:{id:'illuga',name:'일루가',role:'파티 보호막',statRole:'shielder',partner:'flins',partnerName:'플린스',color:'#f0ce65',weakness:'침식',summary:'등불로 공용 보호막을 가장 두껍게 쌓고, 남은 보호막을 다음 턴의 공격력으로 바꾼다.'},
  jahoda:{id:'jahoda',name:'야호다',role:'행동력 보충',statRole:'pureSupport',partner:'nefer',partnerName:'네페르',color:'#ee99bf',weakness:'추적',summary:'0코스트 태엽 카드로 행동력을 채워 동료의 큰 카드를 돕는다.'},
- kinich:{id:'kinich',name:'키니치',role:'모드 전환 연타',statRole:'dealer',partner:'mualani',partnerName:'말라니',partners:['mualani','kachina'],partnerNames:{mualani:'말라니',kachina:'카치나'},color:'#58c98a',weakness:'침식',summary:'「추적」 모드의 연타로 추적흔을 쌓고 「분쇄」 모드에서 터뜨린다. 필살기 버튼이 모드 전환이다.'},
+ kinich:{id:'kinich',name:'키니치',role:'모드 전환 연타',statRole:'dealer',partner:'mualani',partnerName:'말라니',partners:['mualani','kachina'],partnerNames:{mualani:'말라니',kachina:'카치나'},color:'#58c98a',weakness:'침식',summary:'「추적」 모드의 연타로 추적흔을 쌓고 「분쇄」 모드에서 터뜨린다. 필살기 버튼이 「전환」이다.'},
  lyney:{id:'lyney',name:'리니',role:'드로우 보충',statRole:'utility',partner:'lynette',partnerName:'리넷',color:'#e2607c',weakness:'관측',summary:'카드를 빠르게 뽑는다. 손패 10장에 막히기 전에 버리는 마술로 푼다.'},
  cyno:{id:'cyno',name:'사이노',role:'명암 결합 한방',statRole:'dealer',partner:'tighnari',partnerName:'타이나리',color:'#9d86f5',weakness:'의태',summary:'「심판」이 턴마다 죄·명계·의식으로 나뉘고, 손을 비우면 다시 하나로 합쳐 판정만큼 커진 한 방을 낸다.'},
 };

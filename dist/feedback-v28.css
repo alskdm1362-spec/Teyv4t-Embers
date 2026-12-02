@@ -1634,3 +1634,8 @@ body:has(.modal-shade :is([data-surface="settings"],[data-surface="lobby-personn
 .team-slot.empty.lost{border-style:dashed;border-color:#8a5a52}.team-slot.empty.lost small{color:#d9a59a}.team-slot.empty.lost .ts-plus{color:#d9a59a}
 /* v0.54 §8-3: 파트너 설명 — 문장마다 한 줄, 덧붙임은 마지막 한 줄 */
 .partner-desc .pd-line{display:block}.partner-desc .pd-line+.pd-line{margin-top:.25em}
+/* v0.54 §8-3: 휴대전화 가로(높이 500px 이하)에서는 파트너 설명이 줄마다 나뉘어 길어지므로, 오른쪽 아래 지원 스킬 카드와 겹치지 않게
+   글 영역 오른쪽을 비우고 카드를 조금 줄인다(v0.53까지도 겹쳤던 곳). */
+@media (max-height:500px){.file-profile .partner-desc,.file-profile .partner-boost{margin-right:36%}.file-profile .file-support{width:33%!important}
+ .file-profile>p.partner-desc{font-size:10.5px;line-height:1.45;margin:6px 36% 4px 0}.file-profile .partner-desc .pd-line+.pd-line{margin-top:.15em}
+ .file-profile:has(.partner-desc){overflow-y:auto;overscroll-behavior:contain}}
