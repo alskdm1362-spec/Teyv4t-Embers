@@ -100,6 +100,7 @@ function impact(cols,{r=46,sparks=14,ring:rg=true,shards=false}={}){let done=fal
 import {castFX,castPlan} from './cast-vfx.js';
 import {durinFX} from './toon-fire.js';
 import {castFX2} from './cast-vfx2.js';
+import {castFX3,castPlan3} from './cast-vfx3.js';
 const FX={
  // Lohen: a spear thrust — a long tapered streak that snaps to the target, then a frost flash and ice shards.
  thrust(cols,{from,len=180}){let hit=false;return {dur:.7,spawn(sys,t,R,s){if(!hit&&t>=.09){hit=true;burst(sys,0,0,cols,R,{n:16,speed:560*s,size:6*s,spread:1.6,dir:0});burst(sys,0,0,cols,R,{n:8,speed:320*s,size:9*s,shard:true});motes(sys,0,0,{...cols,main:'#dff6ff'},R,{n:8,r:30*s,rise:30*s,life:.9,size:12*s,kind:'smoke'});}},
@@ -172,11 +173,11 @@ const FX={
   draw(c,t,s){flash(c,0,0,110*s,'#ff9a3a',.4*bell(t/1.4));ring(c,0,40*s,20*s+80*s*out3(t/.8),8*s,'#ffd27a',(1-t/.8)*.8,.3);}};},
 };
 
-{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));Object.assign(FX,castFX2(H));}
+{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));Object.assign(FX,castFX2(H));Object.assign(FX,castFX3(H));}
 export const FX_NAMES=()=>Object.keys(FX);
 /** Steps for a game effect kind, or null when this module does not draw it. */
 export function vfxPlan(kind,o={}){
- const C=VFX_COLORS,ult=!!o.ultimate;{const p=castPlan(kind,o,C);if(p)return p;}
+ const C=VFX_COLORS,ult=!!o.ultimate;{const p=castPlan3(kind,o)||castPlan(kind,o,C);if(p)return p;} // v0.55 신규 3인 먼저
  if(['spear','counter','feint','arcane-wave','frost-finisher'].includes(kind)){
   if(o.hero==='durin')return [{fx:'hellfire',at:'center',cols:C.hellfire,opts:{big:ult}}];
   if(o.hero==='illuga')return [{fx:'slash',at:'center',cols:C.lantern,opts:ult?{r:92,w:34,big:true}:{}}];

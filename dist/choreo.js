@@ -54,6 +54,25 @@ export const CHOREO=Object.freeze({
   ult:R({melee:false,start:'guard'}),
   sin:R({start:'attack1'}),dark:R({start:'guard'}),
  },
+ // v0.55: 나모 님 PSD 자세(2026-12-04) — 시틀라리 attack1(던지기) · buff(이츠파파 휘두르기) · buff2/guard(큰 이츠파파) · guard2(안기) · buff3(들어 올리기)
+ citlali:{
+  ct_shard:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),ct_rain:R({melee:false,start:'buff'}),
+  ct_ward:R({start:'guard2'}),ct_bless:R({start:'buff3'}),ct_lullaby:R({start:'buff3'}),ct_song:R({start:'buff2'}),ct_divine:R({start:'buff3'}),ct_lamp:R({start:'buff3'}),ct_fest:R({start:'buff2'}),
+  ult:R({melee:false,start:'guard'}),
+ },
+ // 감우 attack1(모아 쏘기) · attack2(쏘기) · buff(서리 구슬) · buff2(구슬 화살) · guard(활 들고 서기)
+ ganyu:{
+  g_arrow:R({melee:false,start:'attack2',steps:[[0,null,'recoil']]}),g_repay:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),g_bloom:R({melee:false,start:'buff2'}),
+  g_veil:R({start:'guard'}),g_qilin:R({start:'guard'}),g_snow:R({start:'guard'}),g_guardian:R({start:'guard'}),g_omen:R({start:'buff'}),g_lotus:R({start:'buff'}),
+  ult:R({melee:false,start:'buff'}),
+ },
+ // 콜레이 attack1(쏘기) · attack2(휘감아 쏘기) · buff(잎 소용돌이) · buff2(부메랑 던지기) · guard(활 들고 서기)
+ collei:{
+  co_shot:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),co_thorn:R({melee:false,start:'attack1'}),co_weak:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),
+  co_boomerang:R({melee:false,start:'buff2'}),co_volley:R({melee:false,start:'attack2'}),
+  co_hide:R({start:'guard'}),co_vine:R({start:'buff'}),co_snare:R({start:'buff'}),co_mark:R({start:'buff'}),co_quiver:R({start:'attack2'}),
+  ult:R({melee:false,start:'buff2'}),
+ },
 });
 
 /** 한 행동의 움직임. key는 카드 키, 필살기는 'ult'. 없으면 예전 규칙(피해가 있으면 공격 포즈)으로 만든다. */

@@ -19,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist' / 'impact-times.js'
 URL = 'http://127.0.0.1:8080/?qa=1'
 PROBE = (ROOT / 'tools' / 'impact-probe.js').read_text(encoding='utf8')
-HEROES = ['lohen', 'durin', 'illuga', 'jahoda', 'kinich', 'lyney', 'cyno']
+HEROES = ['lohen', 'durin', 'illuga', 'jahoda', 'kinich', 'lyney', 'cyno', 'citlali', 'ganyu', 'collei']
 FILL = ['lohen', 'durin', 'illuga', 'jahoda']
 
 def fx_keys(page):

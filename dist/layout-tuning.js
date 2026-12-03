@@ -49,10 +49,35 @@ export const SPRITE_TUNE={
   attack1:{"foot":0.566,"scale":1.713,"y":0},
   attack2:{"foot":0.561,"scale":1.8072,"y":0},
   guard:{"foot":0.735,"scale":1.3902,"y":0},
-  collapse:{"foot":0.525,"scale":1.1077,"y":0}}
+  collapse:{"foot":0.525,"scale":1.1077,"y":0}},
+ citlali:{
+  idle:{"foot":0.422,"scale":1.6786,"y":0},
+  attack1:{"foot":0.422,"scale":1.6786,"y":0},
+  guard:{"foot":0.422,"scale":1.6786,"y":0},
+  guard2:{"foot":0.422,"scale":1.6786,"y":0},
+  buff:{"foot":0.422,"scale":1.6786,"y":0},
+  buff2:{"foot":0.422,"scale":1.6786,"y":0},
+  buff3:{"foot":0.422,"scale":1.6786,"y":0},
+  collapse:{"foot":0.422,"scale":1.6786,"y":0}},
+ ganyu:{
+  idle:{"foot":0.421,"scale":1.6786,"y":0},
+  attack1:{"foot":0.421,"scale":1.6786,"y":0},
+  attack2:{"foot":0.421,"scale":1.6786,"y":0},
+  guard:{"foot":0.421,"scale":1.6786,"y":0},
+  buff:{"foot":0.421,"scale":1.6786,"y":0},
+  buff2:{"foot":0.421,"scale":1.6786,"y":0},
+  collapse:{"foot":0.421,"scale":1.6786,"y":0}},
+ collei:{
+  idle:{"foot":0.394,"scale":1.6786,"y":0},
+  attack1:{"foot":0.394,"scale":1.6786,"y":0},
+  attack2:{"foot":0.394,"scale":1.6786,"y":0},
+  guard:{"foot":0.394,"scale":1.6786,"y":0},
+  buff:{"foot":0.394,"scale":1.6786,"y":0},
+  buff2:{"foot":0.394,"scale":1.6786,"y":0},
+  collapse:{"foot":0.394,"scale":1.6786,"y":0}}
 };
 // 자리 좌우 보정(전투원 칸 너비 대비). 나모 님 지시(2026-11-28): 야호다 오른쪽, 리니 · 사이노 왼쪽.
-export const SPRITE_NUDGE={"lohen":0,"durin":0,"illuga":0,"jahoda":0.07,"kinich":0,"lyney":-0.07,"cyno":-0.07};
+export const SPRITE_NUDGE={"lohen":0,"durin":0,"illuga":0,"jahoda":0.07,"kinich":0,"lyney":-0.07,"cyno":-0.07,"citlali":0,"ganyu":0,"collei":0};
 // 결손 표현: [전투원][자세][부위]. x · y는 사각형 중심, 모두 "그려진 그림" 기준 %, r은 회전(도).
 //  눈 = 글리치 패치 {x,y,w,h,r}. 팔다리 = 마스크로 비우는 사각형 + 절단면 띠 {x,y,w,h,r, joint, alpha, feather, band, gap, frags}
 //  (joint: 몸과 이어지는 짧은 변 — a 위쪽 / b 아래쪽(회전 전 기준) · alpha 0~0.5 · feather/band/gap은 % · frags 0~3개).
@@ -103,7 +128,33 @@ export const LOSS_BOXES={
   attack1:{eyes:{"x":74.5,"y":51.5,"w":6,"h":3,"r":10},leftArm:{"x":73.8,"y":64.2,"w":5,"h":14.6,"r":-31,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":1},rightArm:{"x":55.8,"y":54,"w":5,"h":10.4,"r":54.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":1},leftLeg:{"x":72.5,"y":73.5,"w":8,"h":10.3,"r":-60.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":2},rightLeg:{"x":60.5,"y":85,"w":7,"h":26.9,"r":15.1,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3}},
   attack2:{eyes:{"x":81.5,"y":54.5,"w":6,"h":3,"r":5},leftArm:{"x":74.5,"y":63.5,"w":4,"h":7.6,"r":-23.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":67.5,"y":61.4,"w":5,"h":10.3,"r":50.9,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":1},leftLeg:{"x":80.6,"y":80.3,"w":15.6,"h":11.2,"r":-45,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":2},rightLeg:{"x":61.5,"y":89.4,"w":7.4,"h":29.6,"r":31.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3}},
   guard:{eyes:{"x":73,"y":41.5,"w":9,"h":4,"r":0},leftArm:{"x":80.2,"y":57,"w":6,"h":15.9,"r":-41.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":1},rightArm:{"x":56.9,"y":55.8,"w":6,"h":14,"r":34.8,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":1},leftLeg:{"x":78.9,"y":79.7,"w":7,"h":16.1,"r":5.4,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":70.7,"y":83.5,"w":8.4,"h":32,"r":-11.3,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3}},
-  collapse:{eyes:{"x":44.5,"y":56,"w":10,"h":5,"r":10},leftArm:{"x":48.5,"y":59,"w":4.5,"h":12,"r":175.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":26.5,"y":69.5,"w":6.5,"h":27,"r":2.1,"joint":"a","alpha":0.25,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":49.6,"y":82.5,"w":11,"h":19,"r":-71.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3},rightLeg:{"x":32.1,"y":88.1,"w":16.8,"h":13.4,"r":-19.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3}}}
+  collapse:{eyes:{"x":44.5,"y":56,"w":10,"h":5,"r":10},leftArm:{"x":48.5,"y":59,"w":4.5,"h":12,"r":175.2,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":26.5,"y":69.5,"w":6.5,"h":27,"r":2.1,"joint":"a","alpha":0.25,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":49.6,"y":82.5,"w":11,"h":19,"r":-71.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3},rightLeg:{"x":32.1,"y":88.1,"w":16.8,"h":13.4,"r":-19.6,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":3}}},
+ // v0.55: 신규 3인 — 눈은 자세마다, 팔다리는 대기 자세 값을 임시로(다른 자세는 idle 임시값). 나모 님 검수 대기.
+ citlali:{
+  idle:{eyes:{"x":43.6,"y":46.8,"w":5,"h":2.5,"r":0},leftArm:{"x":52.1,"y":57.6,"w":4,"h":11,"r":-44,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":36.4,"y":57.4,"w":4,"h":10,"r":43,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":50.7,"y":79,"w":6,"h":28,"r":-18,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":35.6,"y":79,"w":6,"h":29,"r":27,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":46.5,"y":41.6,"w":5,"h":2.5,"r":0}},
+  buff:{eyes:{"x":40.4,"y":43.6,"w":5,"h":2.5,"r":0}},
+  buff2:{eyes:{"x":48.8,"y":45.2,"w":5,"h":2.5,"r":0}},
+  buff3:{eyes:{"x":61.5,"y":42.4,"w":5.5,"h":2.5,"r":0}},
+  guard:{eyes:{"x":44.1,"y":45.2,"w":5,"h":2.5,"r":0}},
+  guard2:{eyes:{"x":52.6,"y":47.2,"w":5,"h":2.5,"r":0}},
+  collapse:{eyes:{"x":44,"y":64.6,"w":5,"h":2.5,"r":0}}},
+ ganyu:{
+  idle:{eyes:{"x":43.8,"y":49.0,"w":5,"h":2.5,"r":0},leftArm:{"x":50.4,"y":60.9,"w":5,"h":14,"r":-35,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":33.8,"y":61,"w":5,"h":15,"r":40,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":50.7,"y":86.2,"w":5.5,"h":24,"r":-20,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":35.7,"y":86.2,"w":5.5,"h":25,"r":28,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":56.5,"y":45.9,"w":5,"h":2.5,"r":0}},
+  attack2:{eyes:{"x":42.5,"y":47.9,"w":5,"h":2.5,"r":0}},
+  buff:{eyes:{"x":58.6,"y":45.7,"w":5,"h":2.5,"r":0}},
+  buff2:{eyes:{"x":45.2,"y":47.4,"w":5,"h":2.5,"r":0}},
+  guard:{eyes:{"x":40.2,"y":48.3,"w":5,"h":2.5,"r":0}},
+  collapse:{eyes:{"x":38.8,"y":50.4,"w":5,"h":2.5,"r":0}}},
+ collei:{
+  idle:{eyes:{"x":54.7,"y":49,"w":5,"h":2.5,"r":0},leftArm:{"x":59.8,"y":61,"w":4.5,"h":12,"r":-29,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightArm:{"x":43.3,"y":61,"w":4.5,"h":11,"r":26,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},leftLeg:{"x":58,"y":83.5,"w":6,"h":26,"r":-11,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0},rightLeg:{"x":44,"y":84.2,"w":6,"h":28,"r":19,"joint":"a","alpha":0,"feather":2,"band":10,"gap":0,"frags":0}},
+  attack1:{eyes:{"x":45,"y":48.3,"w":5,"h":2.5,"r":0}},
+  attack2:{eyes:{"x":45.5,"y":47.5,"w":5,"h":2.5,"r":0}},
+  buff:{eyes:{"x":41.7,"y":46,"w":5,"h":2.5,"r":0}},
+  buff2:{eyes:{"x":59.7,"y":50,"w":5,"h":2.5,"r":0}},
+  guard:{eyes:{"x":50.8,"y":48.8,"w":5,"h":2.5,"r":0}},
+  collapse:{eyes:{"x":51.1,"y":51.1,"w":5,"h":2.5,"r":0}}}
 };
 // 컷인 그림: [전투원][컷인 종류] = {x,y,zoom}. x · y는 그림 상자 대비 %, 없으면 CSS 기본 위치(0 · 0 · 1).
 export const CUTIN_ART={
@@ -113,7 +164,10 @@ export const CUTIN_ART={
  jahoda:{},
  kinich:{},
  lyney:{},
- cyno:{}
+ cyno:{},
+ citlali:{},
+ ganyu:{},
+ collei:{}
 };
 // v0.50 §1 필살기 카메라 트랙: [전투원] = {curve, keys:[{at, ms, zoom, focus, dx, dy, ease, follow}]} (ult-camera.js 참고). 통째로 한 값이다.
 export const CAMERA_TRACKS={
@@ -182,6 +236,9 @@ export const CAMERA_TRACKS={
 // v0.50 §3-4 이펙트 시작 위치: [카드키 | 전투원_ult | 전투원_support] = {at?, dx?, dy?}. 비어 있으면 원래 자리. dx · dy는 게임 px(카메라 이전).
 export const FX_TUNE={};
 /* </layout-data> */
+// v0.55: 나모 님 PSD(2026-12-04, 600×533)로 받은 전투 스프라이트는 캔버스를 바꾸지 않았다. 같은 PSD 안의 기존 6명은 게임 그림이 PSD보다
+// 평균 1.2477배 크므로(대기 그림 높이 비, 표준편차 0.04), 새 전투원은 캔버스 너비/446에 이 배율을 곱해 같은 크기로 보인다.
+export const PSD_GAME_SCALE=Object.freeze({citlali:1.2477,ganyu:1.2477,collei:1.2477});
 
 import {DEFAULT_TRACK,copyTrack,roundTrack,trackProblems,trackChangeLine} from './ult-camera.js';
 for(const id of Object.keys(CAMERA_TRACKS))if(!CAMERA_TRACKS[id])CAMERA_TRACKS[id]=copyTrack(DEFAULT_TRACK);
@@ -195,9 +252,12 @@ export const FX_KEYS=Object.freeze({
  kinich:['k_shot','k_loop','k_dash','k_cannon','k_fist','kinich_ult','kinich_support'],
  lyney:['y_arrow','y_cane','y_show','y_curtain','lyney_ult','lyney_support'],
  cyno:['c_thrust','c_claw','cyno_ult','cyno_support'],
+ citlali:['ct_shard','ct_rain','citlali_ult','citlali_support'],
+ ganyu:['g_arrow','g_repay','g_bloom','ganyu_ult','ganyu_support'],
+ collei:['co_shot','co_thorn','co_boomerang','co_weak','co_volley','collei_ult','collei_support'],
 });
 export const FX_AT=Object.freeze(['body','center','feet']);
-const FX_DEFAULT_AT=Object.freeze({d_wave:'feet',d_comet:'feet',d_resonance:'feet',d_furnace:'feet',d_hand:'feet',durin_ult:'feet',illuga_ult:'body',kinich_ult:'body'});
+const FX_DEFAULT_AT=Object.freeze({citlali_ult:'body',ganyu_ult:'body',d_wave:'feet',d_comet:'feet',d_resonance:'feet',d_furnace:'feet',d_hand:'feet',durin_ult:'feet',illuga_ult:'body',kinich_ult:'body'});
 export const fxDefaultAt=key=>FX_DEFAULT_AT[key]||'center';
 /** 이펙트 한 번의 위치 보정. at은 고친 경우만(아니면 null = 계획 그대로). */
 export function fxTune(key){const t=key&&FX_TUNE[key];return {at:t?.at||null,dx:+t?.dx||0,dy:+t?.dy||0};}

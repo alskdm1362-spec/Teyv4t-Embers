@@ -16,11 +16,11 @@ function arena(party,hand,{enemies=1}={}){
 const dmg=r=>r.events.filter(e=>e.type==='damage').map(e=>e.amount);
 const foe=s=>s.battle.enemies[0];
 
-test('v0.36 stage 4 (v0.37 사이노 명암): seven fighters, 64 cards (54 with four branches, 10 special) and the plan stats',()=>{
- assert.deepEqual(Object.keys(HEROES),['lohen','durin','illuga','jahoda','kinich','lyney','cyno']);assert.deepEqual(CAST_IDS,Object.keys(HEROES));
+test('v0.36 stage 4 (v0.37 사이노 명암): ten fighters (v0.55), 92 cards (75 with branches, 11 special) and the plan stats',()=>{
+ assert.deepEqual(Object.keys(HEROES),['lohen','durin','illuga','jahoda','kinich','lyney','cyno','citlali','ganyu','collei']);assert.deepEqual(CAST_IDS,Object.keys(HEROES));
  /* v0.54 §7: 역할별 능력치 */assert.deepEqual(HERO_STATS.kinich,{hp:400,atk:115,def:40,cr:.25,cd:1.5});assert.deepEqual(HERO_STATS.cyno,{hp:400,atk:115,def:40,cr:.25,cd:1.5});assert.equal(HERO_STATS.lyney.atk,85);
- const count=id=>Object.values(V2_CARDS).filter(c=>c.owner===id).length;assert.deepEqual(CAST_IDS.map(count),[9,9,7,8,10,10,11]);
- assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(SPECIAL_CARDS.length,10);for(const k of SPECIAL_CARDS)assert.ok(!INSIGHTS[k]&&CARDS[k].generated);
+ const count=id=>Object.values(V2_CARDS).filter(c=>c.owner===id).length;assert.deepEqual(CAST_IDS.map(count),[9,9,7,8,10,10,11,9,9,10]);
+ assert.equal(Object.keys(INSIGHTS).length,75);assert.equal(SPECIAL_CARDS.length,11);for(const k of SPECIAL_CARDS)assert.ok(!INSIGHTS[k]&&CARDS[k].generated);
  for(const id of CAST_IDS){assert.equal(V2_STARTERS[id].length,4);for(const k of V2_STARTERS[id])assert.equal(CARDS[k].owner,id);}
  for(const p of ['mualani','kachina','lynette','tighnari'])assert.ok(PARTNER_PASSIVES[p].desc.length>10);assert.deepEqual(HEROES.kinich.partners,['mualani','kachina']);
 });

@@ -3,7 +3,7 @@ import {isNewCast,standingArt,supportCutinArt,injuryArt,skillArt,collapseCardArt
 import {collapseArt} from './collapse-art.js';
 import {SPRITE_TUNE,SPRITE_NUDGE,spriteTune} from './layout-tuning.js';
 // Every visual role resolves to the supplied archive, never a battle sprite fallback.
-export const CAST_IDS=Object.freeze(['lohen','durin','illuga','jahoda','kinich','lyney','cyno']);
+export const CAST_IDS=Object.freeze(['lohen','durin','illuga','jahoda','kinich','lyney','cyno','citlali','ganyu','collei']);
 // v0.49 §2-0: 발 위치 · 좌우 보정 · 그림 배율은 dist/layout-tuning.js(SPRITE_TUNE · SPRITE_NUDGE)에 있다. 아래 셋은 예전 모양 그대로 읽어 주는 창이다.
 // v0.39: 발 위치(그림 너비 대비 0~1) — 그림마다 몸이 캔버스 가운데에 있지 않아서, 맨 아래 몇 줄의 발 너비로 잰 값. 화면에서는 이 점이 전투원 자리(발판 고리)의 가운데에 온다(docs/V039-BATTLE-LAYOUT.md).
 // 배율: base = 대기 캔버스 너비 / 446 (나모 님이 맞춘 그림 크기 그대로), poses[x] = 그 포즈 배율 / base.
@@ -22,7 +22,7 @@ export const castPose=(id,pose)=>`assets/${isNewCast(id)?'cast36':'cast'}/${id}/
 export function preloadPoses(){if(typeof Image==='undefined')return;for(const [id,sp] of Object.entries(CAST_SPRITES))for(const pose of Object.keys(sp.poses))if(pose!=='collapse'){const im=new Image();im.src=castPose(id,pose);}}
 export const ART_ROLES=Object.freeze({battle:'전투',portrait:'초상화',ultimate:'필살기',breakdown:'붕괴 컷인',breakdownPortrait:'붕괴 초상',partner:'파트너 초상',support:'지원 컷인',portraitCutin:'첫 컷인 그림',partnerCutin:'첫 지원 그림',battleCollapsed:'붕괴 전투'});
 const FILES=Object.freeze({battle:'battle',portrait:'cutin-1',ultimate:'cutin-2',breakdown:'breakdown-1',breakdownPortrait:'breakdown-2',partner:'partner-1',support:'partner-2',portraitCutin:'cutin-1',partnerCutin:'partner-1'});
-const PARTNER_OF={lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari'};
+const PARTNER_OF={lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari',citlali:'ororon',ganyu:'keqing',collei:'amber'};
 export function castArt(id,role='portrait',stage=1){
  if(!CAST_IDS.includes(id)||(!FILES[role]&&role!=='battleCollapsed'))throw new Error('Unknown cast artwork: '+id+'/'+role);
  if(role==='breakdown')return collapseArt(id,stage);
@@ -36,7 +36,7 @@ export function castArt(id,role='portrait',stage=1){
 }
 // Source numbers refer to the supplied image filenames, not new cards or levels.
 export const CARD_ART_MAP=Object.freeze(Object.fromEntries(Object.values(V2_CARDS).map(c=>[c.key,{base:c.art,upgraded:c.art}])));
-export const ULTIMATE_CARD_ART=Object.freeze({lohen:7,durin:7,illuga:7,jahoda:4,kinich:7,lyney:7,cyno:7});
+export const ULTIMATE_CARD_ART=Object.freeze({lohen:7,durin:7,illuga:7,jahoda:4,kinich:7,lyney:7,cyno:7,citlali:9,ganyu:9,collei:3});
 export const ultimateCardArtwork=id=>castArt(id,'ultimate');
 export const COLLAPSE_ART_MAP=Object.freeze({despair:1,panic:1,distrust:2,frenzy:2});
 export function cardArtwork(id,info,key){

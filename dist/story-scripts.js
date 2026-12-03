@@ -24,6 +24,10 @@ Object.assign(CARE_SCRIPT,{
  kinich:[line('mualani','키니치, 잠깐 앉자. 파도도 쉬었다 가야 다시 밀려오는 거야.'),line('kinich','…아직 움직일 수 있어.'),line('kachina','무리하지 마세요! 저희가 옆에 있잖아요.'),line('kinich','……그래. 조금만 쉴게.',{normal:true})],
  lyney:[line('lynette','오빠. 숨.'),line('lyney','…하하, 들켰네. 웃는 얼굴이 잘 안 만들어져서.'),line('lynette','지금은 무대가 아니야. 안 웃어도 돼.'),line('lyney','…고마워, 리넷.',{normal:true})],
  cyno:[line('tighnari','사이노, 내 말 들려? 숫자 세면서 숨 쉬어.'),line('cyno','…셋. 넷.'),line('tighnari','그래, 그 정도면 됐어. 이번엔 농담도 들어 줄게.'),line('cyno','…그 약속, 기억해 두지.',{normal:true})],
+ // v0.55: 신규 3인의 거점 대화(임시 문안 — 나모 님 검수 전). 튜토리얼 합류 대화는 이번 차수에 없다(§14).
+ citlali:[line('ororon','할머니. …아니, 시틀라리. 오늘은 내가 별 볼게.'),line('citlali','…누가 할머니래. 괜찮아, 조금 어지러울 뿐이야.'),line('ororon','밤바람이 그러는데, 지금은 쉬어도 된대.'),line('citlali','……그래. 별이 그렇다면야.',{normal:true})],
+ ganyu:[line('keqing','감우, 서류는 내가 넘겨받았어. 오늘 몫은 끝이야.'),line('ganyu','하지만 제가 막지 않으면, 다들…'),line('keqing','다 같이 버티라고 진형을 짜는 거야. 혼자 다 맞으라고 짠 게 아니고.'),line('ganyu','…네. 잠시만, 기대어도 될까요.',{normal:true})],
+ collei:[line('amber','콜레이! 숨 천천히. 내 목소리만 들어.'),line('collei','…또 그때처럼, 아무것도 못 하게 될까 봐.'),line('amber','아니야. 넌 오늘도 표식을 남겼잖아. 다들 그걸 보고 쐈어.'),line('collei','…응. 다음 화살, 같이 쏘자.',{normal:true})],
 });
 
 // v0.36 8단계: 프롤로그 대본(나모 님 원문). scene 은 화면, speaker 가 없으면 이름을 띄우지 않는다.

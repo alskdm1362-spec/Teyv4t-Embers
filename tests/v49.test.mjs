@@ -27,7 +27,7 @@ test('v0.49 §2-0 위치값 한곳: sprite numbers live in layout-tuning.js and 
 
 test('v0.49 §2-0 등록부: every draggable value has a fixed key, a kind, a unit and a place it applies to',()=>{
  const keys=[...TUNABLES.keys()],count=p=>keys.filter(k=>k.startsWith(p)).length;
- assert.equal(count('sprite.'),39*3+7);assert.equal(count('loss.'),39+39*4,'눈 39 + 팔다리는 모든 자세(2판)');assert.equal(count('cutin.'),7*7);assert.equal(TUNABLES.size-[...TUNABLES.keys()].filter(k=>/^(camera|fx)\./.test(k)).length,368,'v0.49 칸 수(v0.50의 camera · fx 칸 제외)');
+ assert.equal(count('sprite.'),61*3+10);assert.equal(count('loss.'),61+61*4,'눈 61 + 팔다리는 모든 자세(2판) — v0.55 신규 3인 22자세 포함');assert.equal(count('cutin.'),10*7);assert.equal(TUNABLES.size-[...TUNABLES.keys()].filter(k=>/^(camera|fx)\./.test(k)).length,568,'칸 수(camera · fx 제외) — v0.49 368 + v0.55 신규 3인 200');
  for(const k of ['sprite.lohen.guard.foot','sprite.lohen.guard.y','sprite.lohen.guard.scale','sprite.jahoda.nudge','loss.lyney.idle.eyes','loss.cyno.collapse.leftLeg','cutin.cyno.injury-eye','cutin.kinich.injury-arm','cutin.durin.breakdown-2'])assert.ok(tunable(k),k);
  assert.equal(tunable('loss.lohen.attack1.leftArm').kind,'lossbox','2판: 공격 자세의 팔다리도 등록부에 있다');assert.equal(TUNABLE_KINDS.lossbox,'결손 상자');
  for(const d of TUNABLES.values()){assert.ok(TUNABLE_KINDS[d.kind],d.key);assert.ok(d.unit&&d.applies,d.key);if(['camera','fx'].includes(d.group))continue;assert.ok(['sprite','loss','cutin'].includes(d.group));assert.ok(Object.keys(d.fields).length>=1);const v=d.get();assert.ok(isSingle(d)?typeof v==='number':Object.entries(d.fields).every(([f,spec])=>spec.enum?spec.enum.includes(v[f]):typeof v[f]==='number'),d.key);}

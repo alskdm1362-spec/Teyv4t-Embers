@@ -1,5 +1,5 @@
 /* v0.36 stage 4: card lists from the planning docs (4차 §5·§1, 11-28 전술 각성 분기).
-   Coefficients are percentages: damage of ATK, shields of DEF, healing of max HP.
+   Coefficients are percentages: damage of ATK, shields of DEF, healing of DEF (v0.55 §2-1).
    Every card is data: `ops` run in order when the card is played; branches A-D replace parts of it.
    Branch lines follow the doc: A 안정(수치) / B 자원 / C 변형 / D 빌드. */
 
@@ -193,11 +193,11 @@ add(card('illuga','i_cover','길잡이 불빛',0,'skill','ally',2,'선택한 동
  C:br('길잡이 불빛 · 변형','파티 전원이 다음에 받을 정신부담 10 감소, 보호막 50%.',{cost:1,target:'none',ops:[op('cover',{stress:10,shieldPct:50,all:true})]}),
  D:br('길잡이 불빛 · 빌드','선택한 동료가 다음에 받을 정신부담 10 감소, 보호막 50%. 그 동료의 다음 공격 피해 +40%.',{ops:[op('cover',{stress:10,shieldPct:50,buff:40})]}),
 });
-add(card('illuga','i_lantern','등불의 온기',1,'skill','none',1,'최대 체력 기반 회복 6%. 상흔도 같은 양 감소.',[op('heal',{pct:6})]),{
- A:br('등불의 온기 · 안정','최대 체력 기반 회복 9%. 상흔도 같은 양 감소.',{ops:[op('heal',{pct:9})]}),
- B:br('등불의 온기 · 자원','최대 체력 기반 회복 6%. 상흔도 같은 양 감소.',{cost:0,keywords:['exhaust']}),
- C:br('등불의 온기 · 변형','최대 체력 기반 회복 6%. 파티 전원의 상흔이 같은 양 감소.',{ops:[op('heal',{pct:6,scarAll:true})]}),
- D:br('등불의 온기 · 빌드','최대 체력 기반 회복 6%. 넘친 회복량만큼 보호막.',{ops:[op('heal',{pct:6,overShield:true})]}),
+add(card('illuga','i_lantern','등불의 온기',1,'skill','none',1,'방어력 기반 회복 100%. 상흔도 같은 양 감소.',[op('heal',{pct:100,scar:'self'})]),{
+ A:br('등불의 온기 · 안정','방어력 기반 회복 150%. 상흔도 같은 양 감소.',{ops:[op('heal',{pct:150,scar:'self'})]}),
+ B:br('등불의 온기 · 자원','방어력 기반 회복 100%. 상흔도 같은 양 감소.',{cost:0,keywords:['exhaust']}),
+ C:br('등불의 온기 · 변형','방어력 기반 회복 100%. 파티 전원의 상흔이 같은 양 감소.',{ops:[op('heal',{pct:100,scarAll:true})]}),
+ D:br('등불의 온기 · 빌드','방어력 기반 회복 100%. 넘친 회복량만큼 보호막.',{ops:[op('heal',{pct:100,scar:'self',overShield:true})]}),
 });
 add(card('illuga','i_riposte','빛의 응수',1,'attack','enemy',5,'보호막을 소모해 그 80%만큼 피해.',[D(80,{basis:'shield'})]),{
  A:br('빛의 응수 · 안정','보호막을 소모해 그 110%만큼 피해.',{ops:[D(110,{basis:'shield'})]}),
@@ -402,7 +402,7 @@ SP('j_dart','피해 110%. 균열 2. 처치 시 행동력 +1.',{ops:[D(110,{crack
 // 일루가 (마그나 · 나인: 방어력으로 때리고, 반격을 쥔다)
 SP('i_counter','방어력 기반 보호막 200%. 되비춤 100%. 보존.',{keywords:['retain']});
 SP('i_cover','선택한 동료가 다음에 받을 정신부담 10 감소, 방어력 기반 보호막 50%. 보존.',{keywords:['retain','exhaust']});
-SP('i_lantern','최대 체력 기반 회복 6%. 상흔도 같은 양 감소. 방어력 기반 보호막 60%.',{ops:[op('heal',{pct:6}),SH(60)]});
+SP('i_lantern','방어력 기반 회복 100%. 상흔도 같은 양 감소. 방어력 기반 보호막 60%.',{ops:[op('heal',{pct:100,scar:'self'}),SH(60)]});
 SP('i_riposte','방어력 기반 피해 220%. 보호막을 소모하지 않는다.',{ops:[D(220,{basis:'def'})]});
 SP('i_watch','방어력 기반 보호막 200%. 보존: 보호막 250%. 되비춤 80%.',{ops:[SH(200,{retainPct:50}),op('reflect',{pct:80})]});
 // 키니치 (테네브리아: 생성되는 특수 카드를 늘린다)
@@ -426,8 +426,179 @@ SP('c_gaze','의식의 판정 +3. 다음 사이노 공격 피해 +30%.',{ops:[op
 SP('c_low','「심판」 카드가 아닌 손패 1장을 버리고 1장 드로우. 의식의 판정 +1.',{ops:[op('discard',{n:1,filter:'nonShard',then:[op('draw',{n:1}),op('verdict',{n:1})]})]});
 SP('c_authority','2장 드로우. 행동력 +1. 이번 전투에서 의식이 판정 2로 시작한다.',{ops:[op('draw',{n:2}),op('ap',{n:1}),op('verdictStart',{n:1})]});
 SP('c_summon','2장 뽑고 2장 버린다. 소멸하지 않는다 (턴당 1회).',{keywords:[],perTurnUse:1});
+/* ---------------- v0.55 시틀라리 — 퓨어 서포터 · 별가루 (작업지시서 §3 · §11) ----------------
+   회복은 모두 방어력 기반(§2-1): 회복량 = 쓴 전투원의 방어력 × N%. 상흔 대상이 필요하면 「상흔이 가장 많은 동료」. */
+const HEAL=(pct,o={})=>op('heal',{pct,...o});
+const STAR=(n=1)=>op('star',{n});
+const E5=(title,text,o={})=>br(title+' · 특화',text,o);
+add(card('citlali','ct_shard','흑요석 파편',1,'attack','enemy',1,'피해 100%.',[D(100)]));
+add(card('citlali','ct_ward','밤하늘 결계',1,'guard','none',2,'방어력 기반 보호막 125%.',[SH(125)]));
+add(card('citlali','ct_bless','별빛 축원',1,'skill','none',3,'방어력 기반 회복 140%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 별가루 1.',[HEAL(140,{scar:'most'}),STAR(1)]),{
+ A:br('별빛 축원 · 안정','방어력 기반 회복 180%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 별가루 1.',{ops:[HEAL(180,{scar:'most'}),STAR(1)]}),
+ B:br('별빛 축원 · 자원','방어력 기반 회복 140%. 별가루 1.',{cost:0,keywords:['exhaust'],ops:[HEAL(140),STAR(1)]}),
+ C:br('별빛 축원 · 변형','방어력 기반 회복 90%. 방어력 기반 보호막 60%. 별가루 1.',{ops:[HEAL(90),SH(60),STAR(1)]}),
+ D:br('별빛 축원 · 빌드','방어력 기반 회복 140%. 별가루 2.',{ops:[HEAL(140),STAR(2)]}),
+ E:E5('별빛 축원','방어력 기반 회복 140%. 별가루 1. 이번 턴 별가루가 이미 발동했으면 1장 드로우.',{ops:[HEAL(140),STAR(1),op('if',{cond:'starFired',ops:[op('draw',{n:1})]})]}),
+});
+add(card('citlali','ct_lullaby','밤하늘의 자장가',0,'skill','ally',4,'선택한 동료의 정신부담 12 감소. 별가루 1.',[op('calm',{n:12}),STAR(1)],{keywords:['exhaust']}),{
+ A:br('밤하늘의 자장가 · 안정','선택한 동료의 정신부담 16 감소. 별가루 1.',{ops:[op('calm',{n:16}),STAR(1)]}),
+ B:br('밤하늘의 자장가 · 자원','선택한 동료의 정신부담 12 감소. 별가루 1. 1장 드로우.',{ops:[op('calm',{n:12}),STAR(1),op('draw',{n:1})]}),
+ C:br('밤하늘의 자장가 · 변형','정신부담이 가장 높은 동료 둘을 각각 8 감소. 별가루 1.',{target:'none',ops:[op('calm',{n:8,top:2}),STAR(1)]}),
+ D:br('밤하늘의 자장가 · 빌드','선택한 동료의 정신부담 12 감소. 별가루 2.',{ops:[op('calm',{n:12}),STAR(2)]}),
+ E:E5('밤하늘의 자장가','선택한 동료의 정신부담 12 감소. 별가루 1. 보존: 감소 20.',{keywords:['retain','exhaust'],ops:[op('calm',{n:12,retainN:8}),STAR(1)]}),
+});
+add(card('citlali','ct_song','이츠파파의 노래',2,'skill','none',5,'방어력 기반 회복 180%. 이번 턴에 앞서 쓴 행동력 1당 +45%p.',[HEAL(180,{perAp:45})]),{
+ A:br('이츠파파의 노래 · 안정','방어력 기반 회복 220%. 이번 턴에 앞서 쓴 행동력 1당 +45%p.',{ops:[HEAL(220,{perAp:45})]}),
+ B:br('이츠파파의 노래 · 자원','방어력 기반 회복 140%. 이번 턴에 앞서 쓴 행동력 1당 +45%p.',{cost:1,ops:[HEAL(140,{perAp:45})]}),
+ C:br('이츠파파의 노래 · 변형','방어력 기반 회복 180%, 앞서 쓴 행동력 1당 +45%p. 파티 전원의 상흔도 같은 양 감소.',{ops:[HEAL(180,{perAp:45,scar:'all'})]}),
+ D:br('이츠파파의 노래 · 빌드','방어력 기반 회복 180%, 앞서 쓴 행동력 1당 +45%p. 별가루 1.',{ops:[HEAL(180,{perAp:45}),STAR(1)]}),
+ E:E5('이츠파파의 노래','방어력 기반 회복 180%, 앞서 쓴 행동력 1당 +45%p. 넘친 회복량을 모두 보호막으로.',{ops:[HEAL(180,{perAp:45,over:1})]}),
+});
+add(card('citlali','ct_rain','흑요석 비',1,'attack','all',6,'모든 적에게 피해 60%. 맞힌 적 1명당 방어력 기반 회복 25%.',[ALL(60),HEAL(0,{perHit:25})]),{
+ A:br('흑요석 비 · 안정','모든 적에게 피해 80%. 맞힌 적 1명당 방어력 기반 회복 25%.',{ops:[ALL(80),HEAL(0,{perHit:25})]}),
+ B:br('흑요석 비 · 자원','모든 적에게 피해 60%. 맞힌 적 1명당 방어력 기반 회복 25%.',{cost:0,keywords:['exhaust']}),
+ C:br('흑요석 비 · 변형','적 하나에게 피해 150%. 방어력 기반 회복 70%.',{target:'enemy',ops:[D(150),HEAL(70)]}),
+ D:br('흑요석 비 · 빌드','모든 적에게 피해 60%. 맞힌 적 1명당 방어력 기반 회복 25%. 별가루 1.',{ops:[ALL(60),HEAL(0,{perHit:25}),STAR(1)]}),
+ E:E5('흑요석 비','모든 적에게 피해 60%. 맞힌 적 1명당 방어력 기반 회복 25%. 이번 턴 다음 회복 카드를 쓰면 무작위 적에게 피해 60%.',{ops:[ALL(60),HEAL(0,{perHit:25}),op('rainEcho',{pct:60})]}),
+});
+add(card('citlali','ct_divine','별 점치기',0,'skill','none',7,'1장 드로우. 뽑은 카드가 회복 카드면 별가루 1.',[op('draw',{n:1,starPerHeal:1})],{keywords:['exhaust']}),{
+ A:br('별 점치기 · 안정','2장 드로우. 뽑은 회복 카드 1장당 별가루 1.',{ops:[op('draw',{n:2,starPerHeal:1})]}),
+ B:br('별 점치기 · 자원','1장 드로우. 뽑은 카드가 회복 카드면 별가루 1. 소멸하지 않는다 (턴당 1회).',{keywords:[],perTurnUse:1}),
+ C:br('별 점치기 · 변형','뽑을 카드 더미에서 회복 카드 1장을 골라 손으로 가져온다.',{ops:[op('pickDraw',{n:1,filter:'heal'})]}),
+ D:br('별 점치기 · 빌드','1장 드로우. 뽑은 카드가 회복 카드면 별가루 2.',{ops:[op('draw',{n:1,starPerHeal:2})]}),
+ E:E5('별 점치기','뽑을 카드 더미 위 3장을 보고 1장을 손으로 가져온다. 남은 카드는 원하는 순서로 되돌린다.',{ops:[op('pickDraw',{n:1,top:3,order:true})]}),
+});
+add(card('citlali','ct_lamp','꿈길의 등불',1,'skill','none',8,'턴 종료 시 방어력 기반 회복 90%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 보존: 160%.',[op('endHeal',{pct:90,retainPct:70,scar:'most'})],{keywords:['retain']}),{
+ A:br('꿈길의 등불 · 안정','턴 종료 시 방어력 기반 회복 110%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 보존: 200%.',{ops:[op('endHeal',{pct:110,retainPct:90,scar:'most'})]}),
+ B:br('꿈길의 등불 · 자원','턴 종료 시 방어력 기반 회복 90%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 보존: 160%. 1장 드로우.',{ops:[op('endHeal',{pct:90,retainPct:70,scar:'most'}),op('draw',{n:1})]}),
+ C:br('꿈길의 등불 · 변형','턴 종료 시 방어력 기반 회복 60%. 파티 전원의 상흔도 같은 양 감소. 보존: 110%.',{ops:[op('endHeal',{pct:60,retainPct:50,scar:'all'})]}),
+ D:br('꿈길의 등불 · 빌드','턴 종료 시 방어력 기반 회복 90%. 상흔이 가장 많은 동료의 상흔도 같은 양 감소. 보존: 160%. 보존되면 별가루 1.',{onRetain:[STAR(1)]}),
+ E:E5('꿈길의 등불','지속: 턴 종료 시 방어력 기반 회복 70%.',{keywords:[],ops:[op('persist',{when:'end',ops:[HEAL(70)]})]}),
+});
+add(card('citlali','ct_fest','별무리 축제',2,'skill','none',9,'별가루 3. 이번 턴 회복량 +50%.',[op('healBoost',{pct:50}),STAR(3)],{keywords:['unique']}),{
+ A:br('별무리 축제 · 안정','별가루 3. 이번 턴 회복량 +70%.',{ops:[op('healBoost',{pct:70}),STAR(3)]}),
+ B:br('별무리 축제 · 자원','별가루 3. 이번 턴 회복량 +50%.',{cost:1}),
+ C:br('별무리 축제 · 변형','별가루 3. 이번 턴 회복량 +50%, 보호막 +50%.',{ops:[op('healBoost',{pct:50,shield:50}),STAR(3)]}),
+ D:br('별무리 축제 · 빌드','별가루 3. 이번 턴 별가루가 발동할 때 행동력 +1 → +2.',{ops:[op('starAp',{n:2}),STAR(3)]}),
+ E:E5('별무리 축제','별가루 3. 1장 드로우. 이번 턴 회복량 +50%.',{ops:[op('healBoost',{pct:50}),STAR(3),op('draw',{n:1})]}),
+});
+
+/* ---------------- v0.55 감우 — 쉴더 · 대신 맞기 · 반격 · 서리꽃 (§4 · §11) ----------------
+   대신 맞기는 다음 적 행동이 끝날 때까지. 반격 · 서리꽃은 감우가 공격을 받을 때마다(패시브). */
+const BLOOM=(n=1)=>op('bloom',{n});
+const GD=(pct,o={})=>D(pct,{basis:'def',...o});
+add(card('ganyu','g_arrow','서리 화살',1,'attack','enemy',1,'방어력 기반 피해 100%.',[GD(100)]));
+add(card('ganyu','g_veil','한기 장막',1,'guard','none',2,'방어력 기반 보호막 80%.',[SH(80)]));
+add(card('ganyu','g_qilin','기린의 수호',1,'guard','ally',3,'선택한 동료를 대신 맞는다. 방어력 기반 보호막 60%.',[op('guardAlly'),SH(60)]),{
+ A:br('기린의 수호 · 안정','선택한 동료를 대신 맞는다. 방어력 기반 보호막 80%.',{ops:[op('guardAlly'),SH(80)]}),
+ B:br('기린의 수호 · 자원','선택한 동료를 대신 맞는다. 방어력 기반 보호막 60%.',{cost:0,keywords:['exhaust']}),
+ C:br('기린의 수호 · 변형','다른 동료 둘을 대신 맞는다. 방어력 기반 보호막 40%.',{target:'none',ops:[op('guardAlly',{others:true}),SH(40)]}),
+ D:br('기린의 수호 · 빌드','선택한 동료를 대신 맞는다. 방어력 기반 보호막 60%. 서리꽃 1.',{ops:[op('guardAlly'),SH(60),BLOOM(1)]}),
+ E:E5('기린의 수호','선택한 동료를 대신 맞는다. 방어력 기반 보호막 60%. 이번 턴 반격 피해 +30%.',{ops:[op('guardAlly'),SH(60),op('counterUp',{pct:30})]}),
+});
+add(card('ganyu','g_omen','상서로운 한기',0,'skill','none',4,'서리꽃 1. 이번 턴 반격 피해 +50%.',[BLOOM(1),op('counterUp',{pct:50})],{keywords:['exhaust']}),{
+ A:br('상서로운 한기 · 안정','서리꽃 1. 이번 턴 반격 피해 +80%.',{ops:[BLOOM(1),op('counterUp',{pct:80})]}),
+ B:br('상서로운 한기 · 자원','서리꽃 1. 이번 턴 반격 피해 +50%. 1장 드로우.',{ops:[BLOOM(1),op('counterUp',{pct:50}),op('draw',{n:1})]}),
+ C:br('상서로운 한기 · 변형','서리꽃 2.',{ops:[BLOOM(2)]}),
+ D:br('상서로운 한기 · 빌드','서리꽃 1. 이번 턴 반격 피해 +50%. 이번 턴 대신 맞는 중이면 서리꽃 1 더.',{ops:[BLOOM(1),op('counterUp',{pct:50}),op('if',{cond:'guarding',ops:[BLOOM(1)]})]}),
+ E:E5('상서로운 한기','서리꽃 1. 이번 턴 서리꽃이 터지면 피해 +50%.',{ops:[BLOOM(1),op('burstUp',{pct:50})]}),
+});
+add(card('ganyu','g_snow','눈꽃 장막',2,'guard','none',5,'방어력 기반 보호막 160%. 이번 턴 대신 맞은 공격을 보호막으로 모두 막으면 서리꽃 1.',[SH(160),op('snowVeil',{n:1})]),{
+ A:br('눈꽃 장막 · 안정','방어력 기반 보호막 200%. 대신 맞은 공격을 보호막으로 모두 막으면 서리꽃 1.',{ops:[SH(200),op('snowVeil',{n:1})]}),
+ B:br('눈꽃 장막 · 자원','방어력 기반 보호막 110%. 대신 맞은 공격을 보호막으로 모두 막으면 서리꽃 1.',{cost:1,ops:[SH(110),op('snowVeil',{n:1})]}),
+ C:br('눈꽃 장막 · 변형','방어력 기반 보호막 100%. 다음 턴 시작 시 보호막 100% 한 번 더.',{ops:[SH(100),op('nextShield',{pct:100})]}),
+ D:br('눈꽃 장막 · 빌드','방어력 기반 보호막 160%. 대신 맞은 공격을 보호막으로 모두 막으면 서리꽃 2.',{ops:[SH(160),op('snowVeil',{n:2})]}),
+ E:E5('눈꽃 장막','방어력 기반 보호막 160%. 대신 맞은 공격을 보호막으로 모두 막으면 서리꽃 1, 다음 반격 피해 2배.',{ops:[SH(160),op('snowVeil',{n:1,double:true})]}),
+});
+add(card('ganyu','g_bloom','서리꽃 개화',2,'attack','all',6,'모든 적에게 방어력 기반 피해 150%. 서리꽃을 모두 소모하고 1당 +50%.',[ALL(150,{basis:'def',perBloom:50,useBloom:true})]),{
+ A:br('서리꽃 개화 · 안정','모든 적에게 방어력 기반 피해 180%. 서리꽃을 모두 소모하고 1당 +50%.',{ops:[ALL(180,{basis:'def',perBloom:50,useBloom:true})]}),
+ B:br('서리꽃 개화 · 자원','모든 적에게 방어력 기반 피해 100%. 서리꽃을 모두 소모하고 1당 +50%.',{cost:1,ops:[ALL(100,{basis:'def',perBloom:50,useBloom:true})]}),
+ C:br('서리꽃 개화 · 변형','적 하나에게 방어력 기반 피해 260%. 서리꽃을 모두 소모하고 1당 +80%.',{target:'enemy',ops:[GD(260,{perBloom:80,useBloom:true})]}),
+ D:br('서리꽃 개화 · 빌드','모든 적에게 방어력 기반 피해 150%, 서리꽃 1당 +30%. 서리꽃을 소모하지 않는다.',{ops:[ALL(150,{basis:'def',perBloom:30})]}),
+ E:E5('서리꽃 개화','모든 적에게 방어력 기반 피해 150%. 서리꽃을 모두 소모하고 1당 +50%. 소모한 서리꽃이 2 이상이면 서리꽃 폭발(300%)도 함께 일으킨다.',{ops:[ALL(150,{basis:'def',perBloom:50,useBloom:true,bloomBurst:2})]}),
+});
+add(card('ganyu','g_lotus','빙련',1,'guard','none',7,'다음 적 턴 동안 반격 피해 +100%. 보존: 방어력 기반 보호막 60%도 얻는다.',[op('counterUp',{pct:100}),SH(0,{retainPct:60})],{keywords:['retain']}),{
+ A:br('빙련 · 안정','다음 적 턴 동안 반격 피해 +130%. 보존: 방어력 기반 보호막 80%도 얻는다.',{ops:[op('counterUp',{pct:130}),SH(0,{retainPct:80})]}),
+ B:br('빙련 · 자원','다음 적 턴 동안 반격 피해 +100%. 보존: 방어력 기반 보호막 60%도 얻는다.',{cost:0}),
+ C:br('빙련 · 변형','다음 적 턴 동안 감우가 받는 피해 -30%. 보존: 방어력 기반 보호막 60%도 얻는다.',{ops:[op('ganyuCut',{pct:30}),SH(0,{retainPct:60})]}),
+ D:br('빙련 · 빌드','다음 적 턴 동안 반격 피해 +100%. 보존: 방어력 기반 보호막 60%도 얻는다. 보존되면 서리꽃 1.',{onRetain:[BLOOM(1)]}),
+ E:E5('빙련','지속: 반격 피해 +30%.',{keywords:[],ops:[op('persist',{watch:'ganyuCounter'})]}),
+});
+add(card('ganyu','g_repay','되갚는 화살',1,'attack','enemy',8,'방어력 기반 피해 80%. 지난 적 턴에 감우가 공격을 받았다면 +80%.',[GD(80,{ifHit:80})]),{
+ A:br('되갚는 화살 · 안정','방어력 기반 피해 100%. 지난 적 턴에 감우가 공격을 받았다면 +100%.',{ops:[GD(100,{ifHit:100})]}),
+ B:br('되갚는 화살 · 자원','방어력 기반 피해 80%. 지난 적 턴에 감우가 공격을 받았다면 +80%.',{cost:0,keywords:['exhaust']}),
+ C:br('되갚는 화살 · 변형','모든 적에게 방어력 기반 피해 50%. 지난 적 턴에 감우가 공격을 받았다면 +50%.',{target:'all',ops:[ALL(50,{basis:'def',ifHit:50})]}),
+ D:br('되갚는 화살 · 빌드','방어력 기반 피해 80%. 지난 적 턴에 감우가 받은 공격 1회당 +30% (최대 +150%).',{ops:[GD(80,{perHitTaken:30,perHitMax:150})]}),
+ E:E5('되갚는 화살','방어력 기반 피해 80%. 지난 적 턴에 감우가 공격을 받았다면 +80%. 서리꽃 1당 +20%.',{ops:[GD(80,{ifHit:80,perBloom:20})]}),
+});
+add(card('ganyu','g_guardian','천지의 수호자',2,'guard','none',9,'이번 턴 모든 동료를 대신 맞는다. 방어력 기반 보호막 120%. 서리꽃 1.',[op('guardAlly',{all:true}),SH(120),BLOOM(1)],{keywords:['unique']}),{
+ A:br('천지의 수호자 · 안정','이번 턴 모든 동료를 대신 맞는다. 방어력 기반 보호막 150%. 서리꽃 1.',{ops:[op('guardAlly',{all:true}),SH(150),BLOOM(1)]}),
+ B:br('천지의 수호자 · 자원','이번 턴 모든 동료를 대신 맞는다. 방어력 기반 보호막 80%. 서리꽃 1.',{cost:1,ops:[op('guardAlly',{all:true}),SH(80),BLOOM(1)]}),
+ C:br('천지의 수호자 · 변형','2턴 동안 모든 동료를 대신 맞는다. 방어력 기반 보호막 80%.',{ops:[op('guardAlly',{all:true,turns:2}),SH(80)]}),
+ D:br('천지의 수호자 · 빌드','이번 턴 모든 동료를 대신 맞는다. 방어력 기반 보호막 120%. 서리꽃 2.',{ops:[op('guardAlly',{all:true}),SH(120),BLOOM(2)]}),
+ E:E5('천지의 수호자','이번 턴 모든 동료를 대신 맞는다. 방어력 기반 보호막 120%. 이번 적 턴에 서리꽃이 터지면 한 번 더 터진다 (피해 50%).',{ops:[op('guardAlly',{all:true}),SH(120),op('burstEcho',{pct:50})]}),
+});
+
+/* ---------------- v0.55 콜레이 — 유틸 서포터 · 균열 · 위축 (§5 · §11) ----------------
+   겹쳐 걸기(패시브): 위축 상태인 적에게 콜레이가 균열을 걸면 균열 1 추가. */
+const CRACK=(n,o={})=>op('crack',{n,...o});
+const WITHER=(o={})=>op('wither',{n:1,...o});
+const THORN=(n=1,o={})=>op('create',{card:'co_thorn',n,...o});
+add(card('collei','co_thorn','가시 화살',0,'attack','enemy',10,'피해 40%. 균열 1.',[D(40,{crack:1,thorn:true})],{keywords:['exhaust'],generated:true}));
+add(card('collei','co_shot','덤불 사격',1,'attack','enemy',1,'피해 100%.',[D(100)]));
+add(card('collei','co_hide','덤불 은신',1,'guard','none',2,'방어력 기반 보호막 125%.',[SH(125)]));
+add(card('collei','co_boomerang','쿠일레인 안바르',1,'attack','enemy',3,'피해 80%. 균열 1.',[D(80,{crack:1})],{keywords:['recall']}),{
+ A:br('쿠일레인 안바르 · 안정','피해 110%. 균열 1.',{ops:[D(110,{crack:1})]}),
+ B:br('쿠일레인 안바르 · 자원','피해 80%. 균열 1. 1장 드로우.',{ops:[D(80,{crack:1}),op('draw',{n:1})]}),
+ C:br('쿠일레인 안바르 · 변형','모든 적에게 피해 50%. 균열 1.',{target:'all',ops:[ALL(50,{crack:1})]}),
+ D:br('쿠일레인 안바르 · 빌드','피해 80%. 균열 1. 대상의 균열 1당 +10%.',{ops:[D(80,{crack:1,perCrack:10})]}),
+ E:E5('쿠일레인 안바르','피해 80%. 균열 1. 회수될 때 「가시 화살」 1장 생성.',{recallThorn:1}),
+});
+add(card('collei','co_vine','덩굴 올가미',1,'skill','enemy',4,'위축. 균열 2.',[WITHER(),CRACK(2)]),{
+ A:br('덩굴 올가미 · 안정','위축. 균열 3.',{ops:[WITHER(),CRACK(3)]}),
+ B:br('덩굴 올가미 · 자원','위축. 균열 2.',{cost:0,keywords:['exhaust']}),
+ C:br('덩굴 올가미 · 변형','위축 2턴. 균열 1.',{ops:[WITHER({n:2}),CRACK(1)]}),
+ D:br('덩굴 올가미 · 빌드','위축. 균열 2. 대상이 이미 위축 상태면 1장 드로우.',{ops:[op('if',{cond:'targetWither',ops:[op('draw',{n:1})]}),WITHER(),CRACK(2)]}),
+ E:E5('덩굴 올가미','위축. 균열 2. 대상이 이번 턴 주는 피해 -15% 추가.',{ops:[WITHER({cut:15}),CRACK(2)]}),
+});
+add(card('collei','co_quiver','가시 화살 다발',0,'skill','none',5,'손패에 「가시 화살」 2장 생성.',[THORN(2)],{keywords:['exhaust']}),{
+ A:br('가시 화살 다발 · 안정','손패에 「가시 화살」 3장 생성.',{ops:[THORN(3)]}),
+ B:br('가시 화살 다발 · 자원','손패에 「가시 화살」 2장 생성. 소멸하지 않는다 (턴당 1회).',{keywords:[],perTurnUse:1}),
+ C:br('가시 화살 다발 · 변형','뽑을 카드 더미에 「가시 화살」 2장을 섞어 넣고 1장 드로우.',{ops:[THORN(2,{to:'draw'}),op('draw',{n:1})]}),
+ D:br('가시 화살 다발 · 빌드','손패에 「가시 화살」 2장 생성. 이번 턴 「가시 화살」 피해 +30%.',{ops:[THORN(2),op('thornUp',{pct:30})]}),
+ E:E5('가시 화살 다발','손패에 「가시 화살」 2장 생성. 이번 턴 「가시 화살」이 균열 2를 건다.',{ops:[THORN(2),op('thornUp',{crack:2})]}),
+});
+add(card('collei','co_mark','숲의 표식',1,'skill','none',6,'지속: 턴 시작 시 체력이 가장 높은 적에게 균열 2.',[op('persist',{ops:[CRACK(2,{pick:'highest',mark:true})]})]),{
+ A:br('숲의 표식 · 안정','지속: 턴 시작 시 체력이 가장 높은 적에게 균열 3.',{ops:[op('persist',{ops:[CRACK(3,{pick:'highest',mark:true})]})]}),
+ B:br('숲의 표식 · 자원','지속: 턴 시작 시 체력이 가장 높은 적에게 균열 2.',{cost:0}),
+ C:br('숲의 표식 · 변형','지속: 턴 시작 시 무작위 적 둘에게 균열 1.',{ops:[op('persist',{ops:[CRACK(1,{pick:'random2'})]})]}),
+ D:br('숲의 표식 · 빌드','지속: 턴 시작 시 균열 2. 위축 상태인 적이 있으면 그 적에게, 없으면 체력이 가장 높은 적에게.',{ops:[op('persist',{ops:[CRACK(2,{pick:'wither',mark:true})]})]}),
+ E:E5('숲의 표식','지속: 턴 시작 시 체력이 가장 높은 적에게 균열 2. 「가시 화살」 1장 생성.',{ops:[op('persist',{ops:[CRACK(2,{pick:'highest',mark:true}),THORN(1)]})]}),
+});
+add(card('collei','co_weak','약점 간파',1,'attack','enemy',7,'피해 120%. 대상의 균열 1당 +15%.',[D(120,{perCrack:15})]),{
+ A:br('약점 간파 · 안정','피해 150%. 대상의 균열 1당 +15%.',{ops:[D(150,{perCrack:15})]}),
+ B:br('약점 간파 · 자원','피해 120%. 대상의 균열 1당 +15%.',{cost:0,keywords:['exhaust']}),
+ C:br('약점 간파 · 변형','피해 120%. 대상의 균열을 모두 소모하고 1당 +40%.',{ops:[D(120,{perCrack:40,useCrack:true})]}),
+ D:br('약점 간파 · 빌드','피해 120%. 대상의 균열 1당 +20%. 처치하면 남은 균열을 다른 적에게 옮긴다 (최대 5).',{ops:[D(120,{perCrack:20,moveCrack:true})]}),
+ E:E5('약점 간파','피해 120%. 대상의 균열 1당 +15%. 위축 상태면 반드시 치명.',{ops:[D(120,{perCrack:15,witherCrit:true})]}),
+});
+add(card('collei','co_volley','숲의 일제사격',2,'attack','all',8,'모든 적에게 피해 100%. 위축 상태인 적에게 +50%.',[ALL(100,{ifWither:50})]),{
+ A:br('숲의 일제사격 · 안정','모든 적에게 피해 130%. 위축 상태인 적에게 +50%.',{ops:[ALL(130,{ifWither:50})]}),
+ B:br('숲의 일제사격 · 자원','모든 적에게 피해 70%. 위축 상태인 적에게 +50%.',{cost:1,ops:[ALL(70,{ifWither:50})]}),
+ C:br('숲의 일제사격 · 변형','적 하나에게 피해 50% × 4회.',{target:'enemy',ops:[D(50,{hits:4})]}),
+ D:br('숲의 일제사격 · 빌드','모든 적에게 피해 100%. 맞힌 적의 균열 1당 +10%.',{ops:[ALL(100,{perCrack:10})]}),
+ E:E5('숲의 일제사격','모든 적에게 피해 100%. 위축 상태인 적에게 +50%. 맞힌 적의 위축 1턴 연장.',{ops:[ALL(100,{ifWither:50,extendWither:1})]}),
+});
+add(card('collei','co_snare','올무 덫',1,'skill','all',9,'모든 적에게 균열 1 · 위축.',[CRACK(1,{all:true}),WITHER({all:true})],{keywords:['unique']}),{
+ A:br('올무 덫 · 안정','모든 적에게 균열 2 · 위축.',{ops:[CRACK(2,{all:true}),WITHER({all:true})]}),
+ B:br('올무 덫 · 자원','모든 적에게 균열 1 · 위축.',{cost:0}),
+ C:br('올무 덫 · 변형','모든 적에게 위축 2턴.',{ops:[WITHER({all:true,n:2})]}),
+ D:br('올무 덫 · 빌드','모든 적에게 균열 1 · 위축. 「가시 화살」 1장 생성.',{ops:[CRACK(1,{all:true}),WITHER({all:true}),THORN(1)]}),
+ E:E5('올무 덫','모든 적에게 균열 1 · 위축. 보존: 모든 적에게 균열 1 더.',{keywords:['unique','retain'],ops:[CRACK(1,{all:true,retainN:1}),WITHER({all:true})]}),
+});
+
 // 기본 공격과 방어 카드는 전술 각성 대상이 아니다. 예전에 붙은 각성은 그대로 남는다(갈래 A~D 유지).
-export const V2_NO_AWAKEN=Object.freeze(['l_strike','l_guard','d_strike','d_guard','j_strike','j_cache','i_strike','i_guard','k_dash','k_dodge','y_arrow','y_hat','c_thrust','c_stance']);
+export const V2_NO_AWAKEN=Object.freeze(['l_strike','l_guard','d_strike','d_guard','j_strike','j_cache','i_strike','i_guard','k_dash','k_dodge','y_arrow','y_hat','c_thrust','c_stance','ct_shard','ct_ward','g_arrow','g_veil','co_shot','co_hide']);
 export const awakenable=key=>!!V2_BRANCHES[key]?.E&&!V2_NO_AWAKEN.includes(key);
 
 /* ---------------- 덱 구성 ---------------- */
@@ -438,8 +609,12 @@ export const V2_STARTERS={
  illuga:['i_strike','i_guard','i_guard','i_counter'], kinich:['k_dash','k_dash','k_dodge','k_loop'],
  lyney:['y_arrow','y_arrow','y_trick','y_hat'],
  cyno:['c_judgment','c_thrust','c_thrust','c_stance'],
+ // v0.55 §1: 기본 공격 2 · 기본 방어 1 · 대표 각성 카드(★) 1
+ citlali:['ct_shard','ct_shard','ct_ward','ct_bless'],
+ ganyu:['g_arrow','g_arrow','g_veil','g_qilin'],
+ collei:['co_shot','co_shot','co_hide','co_boomerang'],
 };
-export const SPECIAL_CARDS=['l_frost','d_resonance','j_spring','k_ajaw','k_shot','k_cannon','y_tophat','c_sin','c_dark','c_rite'];
+export const SPECIAL_CARDS=['l_frost','d_resonance','j_spring','k_ajaw','k_shot','k_cannon','y_tophat','c_sin','c_dark','c_rite','co_thorn'];
 export function v2Pool(owner){const start=new Set(V2_STARTERS[owner]||[]);return Object.values(V2_CARDS).filter(c=>c.owner===owner&&!c.generated&&!c.combined&&!start.has(c.key)).map(c=>c.key);}
 // Battle discoveries: the first four non-starter cards per owner, in table order.
 export const V2_DISCOVERIES=Object.fromEntries(Object.keys(V2_STARTERS).map(id=>[id,v2Pool(id).slice(0,4)]));
@@ -454,6 +629,10 @@ export const V2_PARTNERS={
  mualani:'「추적」 모드: 연타 카드 타수 +1 (턴당 2회). 생성된 특수 카드의 피해 +15%.',
  kachina:'「분쇄」 모드: 키니치가 공격하는 대상의 방어력 -30%, 적 장막에 주는 피해 2배. 기본 공격 카드 피해 +24%, 기본 공격 카드를 쓸 때마다 키니치 치명 피해 +5%(최대 4회).',
  lynette:'리니가 능력으로 카드를 뽑을 때마다 이번 턴 아군 피해 +5%(최대 3회). 「마술 모자」를 3장 만들 때마다 다음 아군 공격 카드 피해 +15%(최대 2중첩). 리니의 카드로 카드를 버리면 턴당 1회 전체 피해 20%.',
+ // v0.55: 신규 파트너(작업지시서 §3 · §4 · §5).
+ ororon:'시틀라리가 회복할 때 넘친 회복량의 50%를 보호막으로 얻는다. 별가루가 소모될 때 무작위 적에게 피해 80%.',
+ keqing:'감우의 반격 피해 +20%. 서리꽃이 터질 때 체력이 가장 높은 적에게 방어력 기반 추가공격 80%.',
+ amber:'콜레이 카드로 균열을 부여하면 이번 턴 아군 치명 확률 +8% (턴당 1회). 아군이 주는 균열 효과 +2%p.',
  tighnari:'사이노가 전투에서 처음 쓰는 공격 카드의 대상에게 조준점(사이노 치명 확률 +30%). 죄·명계의 무작위 피해는 조준점이 붙은 적을 먼저 노린다. 「심판」이 나뉜 턴에는 사이노 치명 확률 +10%, 의식의 판정이 오른 턴에는 사이노 치명 피해 +15%(「심판」은 +30%).',
 };
 export const V2_PASSIVES={
@@ -462,5 +641,8 @@ export const V2_PASSIVES={
  jahoda:'행동력 보충: 0코스트 행동력 카드로 다른 전투원의 카드를 이어 준다.',
  illuga:'턴 종료 시 남은 보호막의 30%를 다음 턴 공격력에 더한다.', kinich:'필살기 카드로 전환한다. 전환할 때 「아쥬의 참견」 생성. 모드에 따라 생성되는 특수 카드가 달라진다. 연타 1타마다 추적흔 1(최대 10).',
  lyney:'손패 10장 규칙 때문에 뽑기만 하면 막힌다. 버리는 카드가 출구다.',
+ citlali:'별가루: 시틀라리 카드로 쌓인다(최대 3). 3이 되면 모두 소모하고 행동력 +1, 방어력 기반 회복 90% (턴당 1회).',
+ ganyu:'반격 · 서리꽃: 감우가 공격을 받을 때마다 그 적에게 방어력 기반 피해 30%(서리꽃 1당 +10%), 서리꽃 1. 서리꽃 3이 되면 모든 적에게 방어력 기반 피해 300% 후 소모.',
+ collei:'겹쳐 걸기: 위축 상태인 적에게 콜레이가 균열을 걸면 균열 1 추가.',
  cyno:'명암: 「심판」은 턴이 시작되면 「죄」·「명계」·「의식」으로 나뉜다. 손에 죄·명계와 사용 불가 카드만 남으면 다시 「심판」으로 결합한다.',
 };

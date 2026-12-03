@@ -13,9 +13,9 @@ function lobby({clears=0,seed=5}={}){const s=createGame(seed,{tutorial:false});s
 
 test('v0.45 awakening: five branches, three offered, and only one starter card per fighter can awaken',()=>{
  assert.deepEqual(INSIGHT_BRANCHES,['A','B','C','D','E']);assert.equal(INSIGHT_OFFERED,3);
- const open={lohen:'l_pierce',durin:'d_wave',illuga:'i_counter',jahoda:'j_wind',kinich:'k_loop',lyney:'y_trick',cyno:'c_judgment'},names={lohen:'서릿발 관통',durin:'흑염의 날개',illuga:'되비추는 빛',jahoda:'태엽 감기',kinich:'고리 선회',lyney:'카드 마술',cyno:'심판'};
+ const open={lohen:'l_pierce',durin:'d_wave',illuga:'i_counter',jahoda:'j_wind',kinich:'k_loop',lyney:'y_trick',cyno:'c_judgment',citlali:'ct_bless',ganyu:'g_qilin',collei:'co_boomerang'},names={lohen:'서릿발 관통',durin:'흑염의 날개',illuga:'되비추는 빛',jahoda:'태엽 감기',kinich:'고리 선회',lyney:'카드 마술',cyno:'심판',citlali:'별빛 축원',ganyu:'기린의 수호',collei:'쿠일레인 안바르'},fresh=['citlali','ganyu','collei'];
  for(const [hero,keys] of Object.entries(V2_STARTERS)){const can=[...new Set(keys)].filter(awakenable);assert.deepEqual(can.map(k=>CARDS[k].name),[names[hero]],hero);assert.equal(can[0],open[hero]);
-  for(const k of new Set(keys))if(k!==open[hero]){assert.ok(V2_NO_AWAKEN.includes(k),k);assert.deepEqual(branchesOf(k),['A','B','C','D']);}}
+  for(const k of new Set(keys))if(k!==open[hero]){assert.ok(V2_NO_AWAKEN.includes(k),k);assert.deepEqual(branchesOf(k),fresh.includes(hero)?[]:['A','B','C','D'],'v0.55 신규 3인의 기본 카드는 옛 각성도 없다');}}
  for(const k of Object.keys(V2_BRANCHES))if(!V2_NO_AWAKEN.includes(k)){assert.deepEqual(branchesOf(k),['A','B','C','D','E'],k);assert.match(V2_BRANCHES[k].E.title,/특화$/);}
  // 제시는 다섯 갈래 가운데 셋. 여러 번 굴리면 다섯 갈래가 모두 나온다.
  const seen=new Set();for(let seed=1;seed<=40;seed++){const s=qaFixture('battle');s.rng=seed*7919;const o=makeEpiphanyOffer(s,'lohen','l_pierce');assert.equal(o.branches.length,3);assert.equal(new Set(o.branches).size,3);o.branches.forEach(b=>seen.add(b));}

@@ -14,8 +14,8 @@ function battle(key,branch=null){
  if(branch)s.heroes[owner].upgrades[key]=branch;return s;
 }
 function play(s,uid='one'){const c=s.battle.hand.find(x=>x.uid===uid),d=cardInfo(s,c);return go(s,{type:'play',uid,target:d.target==='ally'?'lohen':s.battle.enemies[0].id});}
-test('54 deck cards have branches: 40 take five (A 안정 / B 자원 / C 변형 / D 빌드 / E 특화), basic attacks and guards keep their old four',()=>{
- assert.equal(Object.keys(INSIGHTS).length,54);assert.equal(Object.values(CARDS).filter(c=>c.v2).length,64);
+test('75 deck cards have branches (v0.55): 61 take five (A 안정 / B 자원 / C 변형 / D 빌드 / E 특화), basic attacks and guards keep their old four',()=>{
+ assert.equal(Object.keys(INSIGHTS).length,75);assert.equal(Object.values(CARDS).filter(c=>c.v2).length,92);
  for(const [key,paths]of Object.entries(INSIGHTS)){
   const n=awakenable(key)?5:4;assert.deepEqual(Object.keys(paths),INSIGHT_BRANCHES.slice(0,n));assert.equal(new Set(Object.values(paths).map(p=>p.title)).size,n);assert.equal(new Set(Object.values(paths).map(p=>JSON.stringify(p))).size,n);
   for(const [branch,word] of [['A','안정'],['B','자원'],['C','변형'],['D','빌드'],['E','특화']].slice(0,n)){assert.ok(paths[branch].title.endsWith(word),key+branch);const s=battle(key,branch),info=cardInfo(s,s.battle.hand[0]);assert.ok(Number.isFinite(info.cost)&&info.cost>=0);assert.ok(Number.isFinite(info.amount));assert.equal(info.branch,branch);assert.ok(!info.desc.includes('['));assert.ok((info.keywords||[]).length<=3);play(s);assert.ok(s.hp>=0&&s.hp<=s.maxHp);assert.ok(s.battle.ap>=0&&s.battle.ap<=6);const cards=['hand','draw','discard','exhaust'].flatMap(z=>s.battle[z]);assert.equal(new Set(cards.map(c=>c.uid)).size,cards.length);}

@@ -21,7 +21,7 @@ def click(sel): return f"{Q}('{sel}')?.click()"
 def text(t, root='document'): return f"[...{root}.querySelectorAll('button,[role=button]')].find(b=>b.innerText.replace(/\\s+/g,' ').includes('{t}'))?.click()"
 PERSON = [click('[data-action="lobby-personnel"]')]
 def hero(h, tab): return PERSON + [click(f'[data-action="czn-hero"][data-hero="{h}"]'), click(f'[data-tab="{tab}"]')]
-HEROES = ['lohen', 'durin', 'illuga', 'jahoda', 'kinich', 'lyney', 'cyno']
+HEROES = ['lohen', 'durin', 'illuga', 'jahoda', 'kinich', 'lyney', 'cyno', 'citlali', 'ganyu', 'collei']
 
 # (이름, 장면 식, 장면을 고친 뒤 저장하기 전에 돌릴 JS(s = 상태), 화면에서 차례로 돌릴 JS들)
 SHOTS = [

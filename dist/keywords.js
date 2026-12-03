@@ -30,6 +30,12 @@ export const EMBER_TERMS={
  solar:{name:'태양화',kind:'알베도 전용',desc:'협공 발동마다 1. 3이 되면 강화 협공'},
  scar:{name:'상흔',kind:'부상 누적',desc:'개인이 받은 HP 피해 누적. 개인 최대 HP의 절반에 닿으면 부상 룰렛'},
  stress:{name:'정신부담',kind:'기존 유지',desc:'초상화 옆 이름 아래 게이지. 가득 차면 정신 붕괴'},
+ // v0.55 §2: 신규 3인의 용어
+ stardust:{name:'별가루',kind:'시틀라리 전용',desc:'시틀라리 카드로 쌓인다(최대 3). 3이 되면 모두 소모하고 행동력 +1, 방어력 기반 회복 90%(턴당 1회)'},
+ cover:{name:'대신 맞기',kind:'감우 전용',desc:'이번 턴 지정한 동료를 노리는 공격을 감우가 받는다'},
+ counter:{name:'반격',kind:'감우 전용',desc:'감우가 공격을 받을 때마다 그 적에게 방어력 기반 피해 30%. 서리꽃 1당 +10%'},
+ bloom:{name:'서리꽃',kind:'감우 전용',desc:'감우가 공격을 받을 때마다 1(최대 3). 3이 되면 모든 적에게 방어력 기반 피해 300% 후 소모'},
+ overlap:{name:'겹쳐 걸기',kind:'콜레이 전용',desc:'위축 상태인 적에게 콜레이가 균열을 걸면 균열 1 추가'},
 };
 export const CRACK_MAX=5,CRACK_PER_STACK=.08,WITHER_RATE=.25,HAND_LIMIT=10,HAND_WARN=9;
 

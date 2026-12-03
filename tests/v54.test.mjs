@@ -152,7 +152,7 @@ test('v0.54 §5: no line in dist/*.js has code swallowed by a // comment (and th
 import {HEROES,HERO_STATS,ROLE_STATS,heroStats,partyMaxHp} from '../dist/engine.js';
 import {POT_HERO} from '../dist/growth.js';
 test('v0.54 §7-1 · 7-2: every fighter has a stat role and its stats come from the role table (role names stay off the screen)',()=>{
- const want={lohen:'dealer',cyno:'dealer',kinich:'dealer',durin:'subDealer',lyney:'utility',jahoda:'pureSupport',illuga:'shielder'};
+ const want={lohen:'dealer',cyno:'dealer',kinich:'dealer',durin:'subDealer',lyney:'utility',jahoda:'pureSupport',illuga:'shielder',citlali:'pureSupport',ganyu:'shielder',collei:'utility'};
  for(const [id,h] of Object.entries(HEROES)){assert.equal(h.statRole,want[id],id);assert.deepEqual(HERO_STATS[id],ROLE_STATS[h.statRole],id);}
  assert.deepEqual(ROLE_STATS.dealer,{hp:400,atk:115,def:40,cr:.25,cd:1.5});assert.deepEqual(ROLE_STATS.subDealer,{hp:430,atk:100,def:45,cr:.25,cd:1.5});
  assert.deepEqual(ROLE_STATS.utility,{hp:460,atk:85,def:50,cr:.25,cd:1.5});assert.deepEqual(ROLE_STATS.pureSupport,{hp:520,atk:75,def:60,cr:.25,cd:1.5});assert.deepEqual(ROLE_STATS.shielder,{hp:500,atk:65,def:80,cr:.25,cd:1.5});
@@ -168,7 +168,7 @@ test('v0.54 §7-2: the role order holds for every fighter (adding a fighter keep
 test('v0.54 §7-4: potential thresholds are base × 1.3 rounded up to tens (n5a and n7, every fighter)',()=>{
  const rule=(id,stat)=>Math.ceil(HERO_STATS[id][stat]*1.3/10)*10;
  for(const id of Object.keys(HEROES))for(const k of ['n5a','n7']){const n=POT_HERO[id][k];if(!n?.th)continue;assert.equal(n.th,rule(id,n.stat),`${id} ${k}`);if(n.text)assert.ok(n.text.includes(String(n.th)),`${id} ${k} text shows ${n.th}`);}
- assert.deepEqual(Object.fromEntries(Object.keys(HEROES).map(id=>[id,POT_HERO[id].n7.th])),{lohen:150,durin:130,illuga:110,jahoda:80,kinich:150,lyney:120,cyno:150});
+ assert.deepEqual(Object.fromEntries(Object.keys(HEROES).map(id=>[id,POT_HERO[id].n7.th])),{lohen:150,durin:130,illuga:110,jahoda:80,kinich:150,lyney:120,cyno:150,citlali:80,ganyu:110,collei:120});
 });
 test('v0.54 §7-6: party HP follows the new table (로엔 · 사이노 · 야호다 1,200 → 1,320)',()=>{
  const s=qaFixture('base');s.party=['lohen','cyno','jahoda'];assert.equal(partyMaxHp(s),400+400+520);

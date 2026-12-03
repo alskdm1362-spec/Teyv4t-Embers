@@ -114,7 +114,7 @@ import {HERO_STATS,HERO_CRIT,EVENT_BY_PLACE,rollEventOffer} from '../dist/engine
 import {GUIDE,GUIDE_SHOTS} from '../dist/guide.js';
 test('v0.47 every fighter has a 25% crit rate, and tutorial battles never crit',()=>{
  assert.equal(HERO_CRIT,.25);for(const [id,st] of Object.entries(HERO_STATS))assert.equal(st.cr,.25,id);
- assert.match(src('engine.js'),/!s\.tutorial\?\.active&&\(!!gm\.sure\|\|random\(s\)<st\.cr/);
+ assert.match(src('engine.js'),/!s\.tutorial\?\.active&&\(!!gm\.sure\|\|!!opts\.sure\|\|random\(s\)<st\.cr/);
 });
 test('v0.47 §5 screens: stacked skill card, whole-option awakening pick, no empty loot after camp, place names match their events',()=>{
  const app=src('app.js'),css=src('feedback-v28.css');
