@@ -27,6 +27,8 @@ export const CUTSCENES=Object.freeze({
  lyney:{parts:['lyney'],spot:{at:300,resume:850}},
  cyno:{parts:['cyno-1',{black:300},'cyno-2']},
 });
+// v0.55 §14: 시틀라리 · 감우 · 콜레이는 컷신 없이 필살기 컷인 그림(ultimate.webp) + 필살기 이펙트. 컷신은 이펙트를 본 뒤 다음 차수(CUT-055-01~03).
+export const CUTSCENE_LATER=Object.freeze(['citlali','ganyu','collei']);
 export function cutscenePlan(hero,mode){const c=CUTSCENES[hero];if(!c)return null;const parts=c.modes?c.modes[mode]:c.parts;return parts?.length?{hero,parts,after:c.after||{},spot:c.spot||null}:null;}
 export function cutsceneMs(plan){return plan?plan.parts.reduce((t,p)=>t+(typeof p==='string'?CLIPS[p].ms:p.black||0),0):0;}
 

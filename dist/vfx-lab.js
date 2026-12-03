@@ -10,7 +10,7 @@ import {choreoFor,poseOr} from './choreo.js';
 const $=s=>document.querySelector(s),game=$('#game'),ally=$('#ally img'),enemy=$('#enemy img'),hud=$('#hud');
 const opt={short:false,calm:false,loop:false};
 const vfx=new SuppliedVFX({short:()=>opt.short,glow:()=>.85});
-const CAST=['lohen','illuga','jahoda','durin','kinich','lyney','cyno'];
+const CAST=['lohen','illuga','jahoda','durin','kinich','lyney','cyno','citlali','ganyu','collei'];
 const name=id=>HEROES[id]?.name||id;
 
 // 이펙트 목록: [제목, 설명, 실행 함수(→ 끝나면 풀리는 Promise), 이 이펙트에서 왼쪽에 세울 전투원]
@@ -31,8 +31,11 @@ const CARDS={
  kinich:[['추적 사격 (원)','k_shot'],['정글 질주 (근)','k_dash'],['비늘 포격 (원·분쇄)','k_cannon'],['맹렬한 주먹 (원·분쇄)','k_fist']],
  lyney:[['소품 화살 (원)','y_arrow'],['지팡이 묘기 (근)','y_cane'],['대마술 · 불꽃 쇼 (원)','y_show'],['커튼콜 (원)','y_curtain']],
  cyno:[['창 찌르기 (근)','c_thrust'],['검은 발톱 (근)','c_claw']],
+ citlali:[['흑요석 파편 (원)','ct_shard'],['흑요석 비 (원 · 전체)','ct_rain']],
+ ganyu:[['서리 화살 (원)','g_arrow'],['되갚는 화살 (원)','g_repay'],['서리꽃 개화 (원 · 전체)','g_bloom']],
+ collei:[['덤불 사격 (원)','co_shot'],['가시 화살 (원)','co_thorn'],['쿠일레인 안바르 (원)','co_boomerang'],['숲의 일제사격 (원 · 전체)','co_volley']],
 };
-const PARTNERS={lohen:[['바르카','varka']],illuga:[['플린스','flins']],jahoda:[['네페르','nefer']],durin:[],kinich:[['말라니','mualani'],['카치나','kachina']],lyney:[['리넷','lynette']],cyno:[['타이나리','tighnari']]};
+const PARTNERS={lohen:[['바르카','varka']],illuga:[['플린스','flins']],jahoda:[['네페르','nefer']],durin:[],kinich:[['말라니','mualani'],['카치나','kachina']],lyney:[['리넷','lynette']],cyno:[['타이나리','tighnari']],citlali:[['올로룬','ororon']],ganyu:[['각청','keqing']],collei:[['엠버','amber']]};
 const partnerRun=(id,pid)=>pid==='varka'?hit('wind-cleave',{hero:id}):pid==='lynette'?hit('partner-self',{hero:id,partner:'lynette'},'ally'):hit('partner',{hero:id,partner:pid});
 // 일루가 보호막: 게임과 같은 순서
 const illugaShield=card=>act('illuga',card,async()=>{if(card==='i_watch'){void vfx.play('illuga-light',ally,{hero:'illuga'});await vfx.play('illuga-bird-orbit',ally,{hero:'illuga',span:260});}else{void vfx.play('illuga-light',ally,{hero:'illuga'});await wait(240);}return vfx.play('guard',ally,{hero:'illuga',shield:true,card});});
@@ -44,6 +47,10 @@ const ULT={
  kinich:['필살기 = 모드 전환','분쇄 아쥬 켜기·끄기',act('kinich','ult',()=>kinichMode())],
  lyney:['필살기 (원)','어둠 → 스포트라이트 → 0.2초 뒤 draw → 어둠이 걷히며 펑',act('lyney','ult',async(sp,set)=>{void vfx.play('lyney-spot',ally,{hero:'lyney'});setTimeout(()=>set('draw'),450);await wait(720);return hit('spear',{hero:'lyney',ultimate:true})();})],
  cyno:['필살기 (원)','번개 + 시간차 낙뢰 셋',act('cyno','ult',()=>hit('spear',{hero:'cyno',ultimate:true})())],
+ // v0.55 §14: 컷신 전에 이펙트부터 따로 본다
+ citlali:['필살기 「밤의 수호 주문」','어둠 → 밤하늘 원호에 별이 하나씩 → 별이 내려앉으며 따뜻한 고리 → 별빛 회복',act('citlali','ult',async()=>{await vfx.play('citlali-ult',ally,{hero:'citlali'});return vfx.play('star-heal',ally,{hero:'citlali',big:true});})],
+ ganyu:['필살기 「강림한 기린」','어둠 → 발치 서리 문양 고리 → 큰 얼음 연꽃 → 보호막 → 서리꽃 폭발',act('ganyu','ult',async()=>{await vfx.play('ganyu-ult',ally,{hero:'ganyu'});void vfx.play('guard',ally,{hero:'ganyu',shield:true});return hit('frost-bloom',{hero:'ganyu',big:true})();})],
+ collei:['필살기 「쿠일레인 안바르 · 귀환」','어둠 → 큰 부메랑이 적 쪽을 한 바퀴 → 덩굴 표식 → 퍼지는 고리',act('collei','ult',async()=>{await hit('collei-ult',{hero:'collei'})();return hit('vine-snare',{hero:'collei'})();})],
 };
 for(const id of CAST){const items=[];
  for(const [label,card] of CARDS[id])items.push(atk(id,card,label));
@@ -52,6 +59,9 @@ for(const id of CAST){const items=[];
  items.push([ULT[id][0],ULT[id][1],ULT[id][2]]);
  if(id==='illuga'){items.push(['보호막 · 등불 밝히기','빛(본인) + 보호막 (새 없음)',illugaShield('i_guard')],['보호막 · 꺼지지 않는 등대','금빛 새가 아군 구역을 두 바퀴 → 보호막',illugaShield('i_watch')],['보호막 · 되비추는 빛','막 위를 도는 거울 조각',illugaShield('i_counter')],['필살기 · 되비춤','적이 칠 때 되받아치는 필살기 공격 (일루가 포즈 없음)',hit('spear',{hero:'illuga',ultimate:true,reflect:true})]);}
  else items.push(['보호막',`${name(id)} 보호막`,act(id,'shield',()=>hit('guard',{hero:id,shield:true},'ally')())]);
+ if(id==='citlali')items.push(['회복 · 별빛','회복 카드: 발치에서 별이 떠오름',act(id,'ct_bless',()=>hit('star-heal',{hero:id},'ally')())],['별가루 발동','별가루 3: 더 큰 별 + 고리',act(id,'ct_fest',()=>hit('star-heal',{hero:id,big:true},'ally')())]);
+ if(id==='ganyu')items.push(['반격','감우가 맞을 때 되쏘는 작은 얼음 화살',hit('ganyu-counter',{hero:id})],['서리꽃 폭발','서리꽃 3: 적마다 얼음 연꽃',hit('frost-bloom',{hero:id,big:true})],['대신 맞기','동료 둘레 보호막(감우 색)',act(id,'g_qilin',()=>hit('guard',{hero:id,shield:true},'ally')())]);
+ if(id==='collei')items.push(['위축 · 덩굴 올가미','대상 둘레를 덩굴이 감아 오름',act(id,'co_vine',()=>hit('vine-snare',{hero:id})())],['바론 버니','엠버 지원 · 적의 공격을 대신 받는 토끼 인형',hit('baron-bunny',{hero:id})]);
  if(id==='jahoda')items.push(['버프 · 태엽 감기','행동력 +1: 발밑 톱니',act(id,'j_wind',()=>hit('rally',{hero:id,card:'j_wind'},'ally')())],['버프 · 행동 지원','행동력 +2: 두 겹 톱니 + 물결',act(id,'j_energy',()=>hit('rally',{hero:id,card:'j_energy'},'ally')())],['버프 · 예비 동력','다음 턴 행동력 (draw)',act(id,'j_reserve',()=>hit('focus',{hero:id,card:'j_reserve'},'ally')())],['버프 · 재정비','뽑고 버리기 (draw)',act(id,'j_draw',()=>hit('focus',{hero:id,card:'j_draw'},'ally')())]);
  for(const [pn,pid] of PARTNERS[id])items.push([`파트너 · ${pn}`,`${pn}의 지원`,partnerRun(id,pid)]);
  if(id==='cyno')items.push(

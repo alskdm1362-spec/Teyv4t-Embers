@@ -9,10 +9,10 @@ import {installTimeWarp} from './time-warp.js';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const PARTNER={lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari'};
+const PARTNER={lohen:'varka',durin:'albedo',illuga:'flins',jahoda:'nefer',kinich:'mualani',lyney:'lynette',cyno:'tighnari',citlali:'ororon',ganyu:'keqing',collei:'amber'};
 const CARD_KIND={lohen:'spear',durin:'arcane-wave',illuga:'counter',jahoda:'feint'};
-const ULT_KIND={lohen:'frost-finisher',durin:'arcane-wave',illuga:'counter',jahoda:'feint',kinich:'spear',lyney:'arcane-wave',cyno:'frost-finisher'};
-const SUPPORT_KIND={lohen:'wind-cleave',durin:'veil',illuga:'night-thrust',jahoda:'venom-mark',kinich:'wind-cleave',lyney:'veil',cyno:'venom-mark'};
+const ULT_KIND={lohen:'frost-finisher',durin:'arcane-wave',illuga:'counter',jahoda:'feint',kinich:'spear',lyney:'arcane-wave',cyno:'frost-finisher',citlali:'citlali-ult',ganyu:'ganyu-ult',collei:'collei-ult'};
+const SUPPORT_KIND={lohen:'wind-cleave',durin:'veil',illuga:'night-thrust',jahoda:'venom-mark',kinich:'wind-cleave',lyney:'veil',cyno:'venom-mark',citlali:'partner',ganyu:'partner',collei:'partner'};
 const fxLabel=key=>key.endsWith('_ult')?'필살기':key.endsWith('_support')?'지원':key;
 
 export function createShowEditor(x){
@@ -61,7 +61,10 @@ export function createShowEditor(x){
   const ult=fk.endsWith('_ult'),sup=fk.endsWith('_support'),card=ult||sup?null:fk;
   if(fk==='illuga_ult')return {kind:'illuga-ult',anchor:caster,opts:{hero,fxKey:fk}};
   if(fk==='kinich_ult')return {kind:'kinich-mode',anchor:caster,opts:{hero,mode:'chase',fxKey:fk}};
-  const partner=sup?PARTNER[hero]:null,kind=ult?ULT_KIND[hero]:sup?(['flins','nefer','mualani','kachina','lynette','tighnari'].includes(partner)?'partner':SUPPORT_KIND[hero]):(CARD_KIND[hero]||'spear');
+  // v0.55 §14: 신규 3인 필살기 이펙트(컷신 전) — 시틀라리 · 감우는 몸 쪽, 콜레이는 적 쪽
+  if(fk==='citlali_ult'||fk==='ganyu_ult')return {kind:hero+'-ult',anchor:caster,opts:{hero,fxKey:fk}};
+  if(fk==='collei_ult')return {kind:'collei-ult',anchor:enemy,opts:{hero,fxKey:fk}};
+  const partner=sup?PARTNER[hero]:null,kind=ult?ULT_KIND[hero]:sup?(['flins','nefer','mualani','kachina','lynette','tighnari','ororon','keqing','amber'].includes(partner)?'partner':SUPPORT_KIND[hero]):(CARD_KIND[hero]||'spear');
   return {kind,anchor:enemy,opts:{from:caster,hero,card,partner,ultimate:ult,index:0,scale:ult?1.3:1,strength:ult?2:1,fxKey:fk}};}
  /** ✛ 이펙트 시작점(화면 좌표): 계획의 기준점 + dx · dy */
  function fxPoint(fk=st.fxKey){if(!fk)return null;const s=fxSetup(fk);if(!s.anchor)return null;const cel=x.app.motion.vfx.cel,t=fxTune(fk),box=gameBox();let p;

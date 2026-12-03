@@ -18,7 +18,7 @@ export const CARD_FX=Object.freeze({
 const RANGED={lohen:['arrow'],jahoda:['dart'],kinich:['shot','loop','dash','cannon','fist'],durin:['claw','wave','cinder','comet','ember'],lyney:['arrow','cane','show','curtain'],illuga:[],cyno:[]};
 export const cardStyle=(hero,card)=>CARD_FX[hero]?.[card]||null;
 /** 카드를 쓸 때 적에게 달려드는가 */
-export function isMeleeCard(hero,card){const st=cardStyle(hero,card);if(['durin','lyney','kinich'].includes(hero))return false;return !RANGED[hero]?.includes(st);}
+export function isMeleeCard(hero,card){const st=cardStyle(hero,card);if(['durin','lyney','kinich','citlali','ganyu','collei'].includes(hero))return false;return !RANGED[hero]?.includes(st);}
 
 // 색
 export const CAST_COLORS=Object.freeze({

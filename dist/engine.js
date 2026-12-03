@@ -1160,10 +1160,10 @@ function endTurn(s,events){
  for(const e of [...livingEnemies(s)]){
   if(s.phase!=='battle')break;const it={...e.intent};if(e.hp<=0)continue;if(e.stun){e.stun--;e.turn++;continue;}
   // v0.55 엠버 「바론 버니」: 그 적의 다음 공격을 바론 버니가 받는다(1회). 빙련 변형: 감우가 받는 피해 -30%.
-  if(e.decoy&&(it.damage||0)>0){delete e.decoy;emit(events,'decoy',`바론 버니 · ${e.name}의 「${it.name}」을 대신 받습니다.`,{enemy:e.id,hero:'collei'});e.turn++;if(e.wither)e.wither--;continue;}
   if(it.target==='ganyu'&&b.ganyuCut&&it.damage>0)it.damage=Math.max(1,Math.round(it.damage*(1-b.ganyuCut/100)));
   if(it.restore&&e.echo){e.echo=false;e.hp=Math.ceil(e.maxHp*.35);emit(events,'echoRestore','잔향이 육체를 복원합니다.',{enemy:e.id});}
   emit(events,'enemyAction',`${e.name} · ${it.name}`,{enemy:e.id,hero:it.target,name:it.name,damage:it.damage||0,stress:it.stress||0});
+  if(e.decoy&&(it.damage||0)>0){delete e.decoy;emit(events,'decoy',`바론 버니 · ${e.name}의 「${it.name}」을 대신 받습니다.`,{enemy:e.id,hero:'collei'});e.turn++;if(e.wither)e.wither--;continue;}
   const th=s.heroes[it.target],blocked=Math.min(s.shield||0,it.damage||0);s.shield=(s.shield||0)-blocked;if(blocked>0&&!b.forecast){const by=b.shieldBy||{},sum=Object.values(by).reduce((n,v)=>n+v,0);if(sum>0)for(const [id,v] of Object.entries(by)){const st=runStat(s,id);if(st)st.block+=Math.round(blocked*v/sum);}}const taken=Math.max(0,(it.damage||0)-blocked);s.hp=Math.max(0,s.hp-taken);if(th&&taken){th.lost=Math.min(heroStats(it.target,s).hp,(th.lost||0)+taken);th.scar=(th.scar||0)+taken;}
   if(it.damage)emit(events,'enemyAttack',`${e.name} · ${it.name}: 피해 ${taken}`,{enemy:e.id,hero:it.target,amount:taken,blocked});
   if(blocked>0){b.gearTurn??={};for(const id of active(s)){const fx=gfx(s,id);if(fx.blockDraw&&taken===0&&!b.gearTurn['bd:'+id]){b.gearTurn['bd:'+id]=true;b.drawNext=(b.drawNext||0)+fx.blockDraw;emit(events,'gear','장비 · 다음 턴 1장 더 뽑는다',{hero:id});}if(fx.breakCounter&&(s.shield||0)===0&&e.hp>0&&!b.gearTurn['bc:'+id]){b.gearTurn['bc:'+id]=true;emit(events,'gear','장비 · 보호막 반격',{hero:id,enemy:e.id});damageEnemy(s,e,fx.breakCounter*PT,id,events,0,{stat:'def',kind:'gear'});}}if(e.hp<=0)continue;}

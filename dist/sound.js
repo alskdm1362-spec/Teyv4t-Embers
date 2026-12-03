@@ -28,9 +28,13 @@ export const CARD_SOUNDS={
  k_dash:['kinich_attack','strike'],k_loop:['kinich_attack','slash'],k_shot:['kinich_attack','stab'],k_cannon:['swing_heavy','heavy_hit'],k_fist:['kinich_attack','heavy_hit'],
  y_arrow:['lyney_throw','strike'],y_cane:['lyney_throw','slash'],y_show:['lyney_throw','burn_impact'],y_curtain:['lyney_throw','burn_impact'],
  c_thrust:['polearm_swing','stab'],c_claw:['polearm_swing','slash'],
+ // v0.55 신규 3인: 주문한 효과음(SFX-055-02 · 03 · 06)이 오기 전까지 있는 녹음으로 임시(활 · 투척은 lyney_throw, 반격은 ice_chip, 광역은 heavy_hit)
+ ct_shard:['lyney_throw','stab'],ct_rain:['lyney_throw','heavy_hit'],
+ g_arrow:['lyney_throw','ice_chip'],g_repay:['lyney_throw','stab','ice_chip'],g_bloom:['swing_heavy','heavy_hit','ice_chip'],
+ co_shot:['lyney_throw','stab'],co_thorn:['lyney_throw','stab'],co_weak:['lyney_throw','strike'],co_boomerang:['lyney_throw','slash'],co_volley:['lyney_throw','heavy_hit'],
 };
 // 파트너 지원 · 필살기 가운데 표가 비어 기본음이 나던 것들. 키: 파트너 id 또는 '전투원:ultimate'.
-export const PARTNER_SOUNDS={flins:['swing_heavy','slash'],nefer:['swing_light','slash','spark'],mualani:['swing_heavy','heavy_hit'],kachina:['swing_heavy','ward_break'],albedo:['shield_cast','shield_cast'],lynette:['card_flip','slash']};
+export const PARTNER_SOUNDS={ororon:['lyney_throw','stab'],keqing:['swing_heavy','thunder'],amber:['lyney_throw','burn_impact'],'ganyu:ultimate':['shield_cast','heavy_hit','ice_chip'],'collei:ultimate':['lyney_throw','slash'],'citlali:ultimate':['recover','recover'],flins:['swing_heavy','slash'],nefer:['swing_light','slash','spark'],mualani:['swing_heavy','heavy_hit'],kachina:['swing_heavy','ward_break'],albedo:['shield_cast','shield_cast'],lynette:['card_flip','slash']};
 export function attackCue({owner,type,card,partner,kind,repeat}){
  if(!repeat){if(type==='play'&&CARD_SOUNDS[card])return CARD_SOUNDS[card];if(type==='support'&&PARTNER_SOUNDS[partner])return PARTNER_SOUNDS[partner];if(OWNER_SOUNDS[owner+':'+type])return OWNER_SOUNDS[owner+':'+type];}
  return (type==='ultimate'&&ATTACK_SOUNDS[kind+':ult'])||ATTACK_SOUNDS[kind]||ATTACK_SOUNDS.spear;}
