@@ -56,6 +56,10 @@ export const GEAR=Object.freeze({
  dawnSeal:g('여명의 인장','accessory','elite',10,'전투 시작 시 보호막 (방어력 기반 200%). 받는 정신부담 15% 감소.',{startShield:200,stressCut:.15}),
  starWatch:g('별시계','accessory','elite',5,'전투 첫 턴 행동력 +1. 전투 시작 시 파트너 지원 게이지 +1.',{firstAp:1,supportStart:1}),
  maskBall:g('가면무도회의 가면','accessory','elite',8,'치명 확률 +8%, 치명 피해 +15%.',{cr:.08,cd:.15}),
+ // v0.55 §12: 신규 전투원 전용 장비(각 1개, 희귀). 아이콘은 기존 것에서 임시로 골랐다.
+ itzpapaDoll:g('이츠파파 인형','accessory','rare',6,'별가루가 발동할 때 보호막 (방어력 기반 60%).',{starShield:60},'citlali'),
+ frostCoat:g('상서로운 서리 외투','armor','rare',13,'반격 피해 +40%.',{counterPct:40},'ganyu'),
+ thicketBow:g('덤불숲 사냥 활','weapon','rare',24,'「쿠일레인 안바르」가 회수될 때 대상에게 균열 1.',{boomerangCrack:1},'collei'),
 });
 export const GEAR_KEYS=Object.freeze(Object.keys(GEAR));
 export const gearIcon=key=>GEAR[key]?`./assets/gear/${GEAR[key].icon}.webp`:'';
@@ -164,6 +168,10 @@ export const POT_HERO=Object.freeze({
  kinich:{n4:{card:'k_fist',text:'「맹렬한 주먹」: 추적흔 5 이상이면 2회 타격.'},n5:'cd',n6:'atk',n5a:{card:'k_loop',stat:'atk',th:150,text:'「고리 선회」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'연타 카드 피해'}},
  lyney:{n4:{card:'y_cane',text:'「지팡이 묘기」: 「마술 모자」를 1장 → 2장 생성.'},n5:'atk',n6:'hp',n5a:{card:'y_trick',stat:'atk',th:120,text:'「카드 마술」: 공격력이 120을 넘으면 1장 더 드로우.'},n7:{stat:'atk',th:120,what:'생성 카드 피해'}},
  cyno:{n4:{card:'c_claw',text:'「검은 발톱」: 의식의 판정 +1.'},n5:'atk',n6:'hp',n5a:{card:'c_judgment',stat:'atk',th:150,text:'「심판」 피해 +5%. 공격력이 150을 넘으면 +5% 더.'},n7:{stat:'atk',th:150,what:'「심판」 피해'}},
+ // v0.55 §10: 기준값은 v0.54 규칙(기본값 × 1.3을 10 단위로 올림) — 같은 역할의 야호다 · 일루가 · 리니와 같은 값.
+ citlali:{n4:{card:'ct_rain',text:'「흑요석 비」: 맞힌 적 1명당 회복 25% → 50%.'},n5:'def',n6:'hp',n5a:{card:'ct_bless',stat:'def',th:80,text:'「별빛 축원」 회복 +5%. 방어력이 80을 넘으면 +5% 더.'},n7:{stat:'def',th:80,what:'별가루가 발동할 때의 회복량'}},
+ ganyu:{n4:{card:'g_bloom',text:'「서리꽃 개화」: 쓴 뒤 서리꽃 1을 남긴다.'},n5:'def',n6:'hp',n5a:{card:'g_qilin',stat:'def',th:110,text:'「기린의 수호」 보호막 +5%. 방어력이 110을 넘으면 +5% 더.'},n7:{stat:'def',th:110,what:'반격 피해'}},
+ collei:{n4:{card:'co_mark',text:'「숲의 표식」: 턴 시작 균열 2 → 3.'},n5:'atk',n6:'hp',n5a:{card:'co_boomerang',stat:'atk',th:120,text:'「쿠일레인 안바르」 피해 +5%. 공격력이 120을 넘으면 +5% 더.'},n7:{stat:'atk',th:120,what:'위축 상태인 적에게 주는 피해'}},
 });
 const STAT_WORD={atk:'공격력',def:'방어력',hp:'체력',cr:'치명 확률',cd:'치명 피해'};
 export function potStatPer(k){return k==='cr'?POT_RULES.crPer:k==='cd'?POT_RULES.cdPer:POT_RULES.statPer;}

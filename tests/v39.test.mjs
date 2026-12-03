@@ -5,6 +5,7 @@ import {CAST_SPRITES,CAST_FEET,CAST_NUDGE,spriteFrame,castArt} from '../dist/cas
 import {isMeleeCard,cardStyle,CARD_FX} from '../dist/cast-vfx.js';
 import {AJAW_CRUSH_ART} from '../dist/cast36.js';
 import {V2_CARDS} from '../dist/cards-v2.js';
+import {PSD_GAME_SCALE} from '../dist/layout-tuning.js';
 
 const dist=p=>new URL('../dist/'+p,import.meta.url);
 // webp 그림의 너비 (VP8 / VP8L / VP8X 머리만 읽는다)
@@ -12,7 +13,7 @@ function webpWidth(file){const b=fs.readFileSync(file),kind=b.toString('ascii',1
  if(kind==='VP8X')return 1+b.readUIntLE(24,3);if(kind==='VP8L'){const bits=b.readUInt32LE(21);return (bits&0x3fff)+1;}if(kind==='VP8 ')return b.readUInt16LE(26)&0x3fff;throw Error('unknown webp '+kind);}
 
 test('v0.39 전투 배치: 대기 그림 배율은 캔버스 너비/446 — 나모 님이 맞춘 픽셀 크기를 그대로 살린다',()=>{
- for(const id of Object.keys(CAST_SPRITES)){const w=webpWidth(dist(castArt(id,'battle')));assert.ok(Math.abs(CAST_SPRITES[id].base-w/446)<.002,id+' '+w);}
+ for(const id of Object.keys(CAST_SPRITES)){const w=webpWidth(dist(castArt(id,'battle')));assert.ok(Math.abs(CAST_SPRITES[id].base-w/446*(PSD_GAME_SCALE[id]||1))<.002,id+' '+w);} // v0.55: PSD로 받은 전투원은 PSD → 게임 배율을 곱한다
 });
 test('v0.39 전투 배치: 그림마다 발 위치가 있고, 포즈를 바꿔도 발 위치를 따라간다',()=>{
  for(const [id,sp] of Object.entries(CAST_SPRITES)){assert.ok(CAST_FEET[id]?.idle>.3&&CAST_FEET[id].idle<.75,id);for(const pose of Object.keys(sp.poses)){const f=spriteFrame(id,pose);assert.ok(f.foot>.3&&f.foot<.8,id+'/'+pose);assert.ok(Math.abs(f.scale-sp.base*sp.poses[pose])<.001);}}

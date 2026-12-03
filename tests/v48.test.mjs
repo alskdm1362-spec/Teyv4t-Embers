@@ -57,9 +57,9 @@ test('v0.48 §1-3 · §1-4 일루가 follows the 100% DEF per AP baseline; ATK-b
  const one=id=>Math.round((id==='jahoda'||id==='lyney'?HERO_STATS[id].def*1.25:HERO_STATS[id].atk*.6));for(const id of ['lohen','durin','kinich','cyno','jahoda','lyney'])assert.ok(one(id)<80&&one(id)>=51,id+' '+one(id));
 });
 
-test('v0.48 §2 원정 장비: 36 pieces in three slots and three grades, none tied to basic cards, old saves move to three slots',()=>{
- assert.equal(GEAR_KEYS.length,36);assert.equal(EQUIPMENT,GEAR);
- for(const slot of GEAR_SLOTS){const list=GEAR_KEYS.filter(k=>GEAR[k].slot===slot);assert.equal(list.length,12,slot);assert.deepEqual(['common','rare','elite'].map(g=>list.filter(k=>GEAR[k].grade===g).length),[5,4,3],slot);}
+test('v0.48 §2 원정 장비: 39 pieces (v0.55) in three slots and three grades, none tied to basic cards, old saves move to three slots',()=>{
+ assert.equal(GEAR_KEYS.length,39);assert.equal(EQUIPMENT,GEAR);
+ for(const slot of GEAR_SLOTS){const list=GEAR_KEYS.filter(k=>GEAR[k].slot===slot);assert.equal(list.length,13,slot);assert.deepEqual(['common','rare','elite'].map(g=>list.filter(k=>GEAR[k].grade===g).length),[5,5,3],slot);}
  for(const k of GEAR_KEYS){const e=GEAR[k];assert.ok(e.main>0&&e.desc&&Object.keys(e.fx).length,k);assert.doesNotMatch(e.desc,/기본 카드|기본 공격/,k);assert.ok(fs.existsSync(new URL(`../dist/assets/gear/${e.icon}.webp`,import.meta.url)),k+' icon');assert.equal(e.main,GEAR_GRADES[e.grade][{weapon:'atk',armor:'def',accessory:'hp'}[e.slot]]);}
  assert.deepEqual(new Set(GEAR_KEYS.filter(k=>GEAR[k].hero).map(k=>GEAR[k].hero)),new Set(Object.keys(HEROES)),'every fighter has one exclusive piece');
  for(const k of ['emberLance','dawnSeal','plainSpear','frostEdge','wardCharm','calmRibbon'])assert.ok(GEAR[k],'old key '+k);

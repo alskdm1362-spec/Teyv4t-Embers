@@ -1,7 +1,7 @@
 /* v0.36 stage 4: art paths for the new fighters (키니치·리니·사이노), their partners and the extra cards.
    Everything new lives under assets/cast36/ (own manifest); the older folders and manifests are unchanged. */
-export const NEW_CAST=Object.freeze(['kinich','lyney','cyno']);
-export const NEW_PARTNERS=Object.freeze({mualani:'kinich',kachina:'kinich',lynette:'lyney',tighnari:'cyno'});
+export const NEW_CAST=Object.freeze(['kinich','lyney','cyno','citlali','ganyu','collei']);
+export const NEW_PARTNERS=Object.freeze({mualani:'kinich',kachina:'kinich',lynette:'lyney',tighnari:'cyno',ororon:'citlali',keqing:'ganyu',amber:'collei'});
 const D='assets/cast36/',OLD='assets/illustrations3/';
 export const isNewCast=id=>NEW_CAST.includes(id);
 // Works for a fighter id or a partner id.

@@ -1,5 +1,5 @@
 {
- "note": "v0.36 new cast (kinich, lyney, cyno), partners, loss art and extra cards for lohen/durin/jahoda. Converted from the supplied PNGs.",
+ "note": "v0.36 new cast (kinich, lyney, cyno), partners, loss art and extra cards for lohen/durin/jahoda. Converted from the supplied PNGs. v0.55: citlali · ganyu · collei (+ ororon · keqing · amber) from 신규캐릭터.zip, faces · banners zips and the PSD sprite layers (600×600 canvas, ground line at the bottom).",
  "sprites": {
   "kinich": {
    "base": 1.0023,
@@ -31,7 +31,7 @@
    }
   }
  },
- "total_files": 113,
+ "total_files": 218,
  "assets": [
   {
    "path": "assets/cast36/cyno/arm-cutin.webp",
@@ -597,6 +597,531 @@
    "path": "assets/cast36/lyney/ultimate.webp",
    "bytes": 255100,
    "sha256": "381e9c59b3d5e046b69b9f29b5cfa3f4aae6d9cb2ea4ef4b1c33cf110b4b9918"
+  },
+  {
+   "path": "assets/cast36/citlali/arm-cutin.webp",
+   "bytes": 195300,
+   "sha256": "0122b72c076160f79ec25f95aedab40d3ce85943c335153907e422f4dcbd03c2"
+  },
+  {
+   "path": "assets/cast36/citlali/banner-ororon.webp",
+   "bytes": 39980,
+   "sha256": "610166fc597ef2cbac53279e949e70c826473c1979f4464ae4cdf0db7c8c1a58"
+  },
+  {
+   "path": "assets/cast36/citlali/banner.webp",
+   "bytes": 42796,
+   "sha256": "b6fe78b6a3eca42d6a5b4a96fae1de784eab8cabebbf1d19f21cf0d16dcf6ea4"
+  },
+  {
+   "path": "assets/cast36/citlali/battle.webp",
+   "bytes": 83840,
+   "sha256": "df2133631785c25f329db38980ed2bbb5faa8735a8ae6885a3d4cfc028a425b3"
+  },
+  {
+   "path": "assets/cast36/citlali/breakdown-1.webp",
+   "bytes": 237060,
+   "sha256": "a29946f9759021e938465ea5bca441a8e1a649c8b12f3a0eb80380e064d2ba64"
+  },
+  {
+   "path": "assets/cast36/citlali/breakdown-2.webp",
+   "bytes": 220214,
+   "sha256": "e82f542fa9826b1c3941b054fe519b7059c772bc85ca0c30b8593f57c76f14c1"
+  },
+  {
+   "path": "assets/cast36/citlali/collapse-1.webp",
+   "bytes": 64932,
+   "sha256": "04aed510db0ec9153127e2114e1418e6b42c49458f8bf140bf85f3818ebe7b76"
+  },
+  {
+   "path": "assets/cast36/citlali/collapse-2.webp",
+   "bytes": 74600,
+   "sha256": "fd61eecc0e32d231983cbd15a7e943a885d5d83d4b26c113b6e415a87813db34"
+  },
+  {
+   "path": "assets/cast36/citlali/collapse-sprite.webp",
+   "bytes": 55854,
+   "sha256": "ff1b434f89f2c3825974adf7a48aee8df48f99a01c2962e7aeac27b8b78a5208"
+  },
+  {
+   "path": "assets/cast36/citlali/eye-card.webp",
+   "bytes": 46734,
+   "sha256": "5d63b9bfd13e5c7f9e41c04bb11531d464ea3be8171fe56cfdd2077ab96a33dc"
+  },
+  {
+   "path": "assets/cast36/citlali/eye-cutin.webp",
+   "bytes": 142990,
+   "sha256": "0d11f0d81945c9e5464149accc3f6998044470278a73543c733e687104317407"
+  },
+  {
+   "path": "assets/cast36/citlali/face-collapse.webp",
+   "bytes": 25692,
+   "sha256": "04eec8be4074978fb5ed9a48e0dfbe13ad4b1b80c6053a044eb5cef4f5e62759"
+  },
+  {
+   "path": "assets/cast36/citlali/face.webp",
+   "bytes": 24146,
+   "sha256": "5df08fa7003b53f689be1cd3f3338e647a806d98bb2c89e5ef25b55cf4c519bd"
+  },
+  {
+   "path": "assets/cast36/citlali/leg-cutin.webp",
+   "bytes": 148950,
+   "sha256": "8a7b0677d467cd6026b18c2513448c5c7ff7c9d7beda73bd3a8dc342b0a3a94e"
+  },
+  {
+   "path": "assets/cast36/citlali/partner-card-ororon.webp",
+   "bytes": 62256,
+   "sha256": "b9cc6702240d93fc70eb8ca0217c437ad5d3f18ffa98ca049916e08d21485253"
+  },
+  {
+   "path": "assets/cast36/citlali/partner-ororon.webp",
+   "bytes": 112918,
+   "sha256": "3626c75390b5a3b2d1a40c6bed959cb56678f0115c381527f68d0769d8616feb"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-attack1.webp",
+   "bytes": 82740,
+   "sha256": "e180ebef59d666a15bc22b8d0f413b8aa4923b605cfa970dd2a1342e7baf9457"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-buff.webp",
+   "bytes": 127262,
+   "sha256": "83a13cae3694ad4b3c40c8321f2db7a1b42c963503b7226880654f853af965fc"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-buff2.webp",
+   "bytes": 105498,
+   "sha256": "f25507c46dc948abda6c817d19a5f1c4f4cb32c381830fbe6edb87cdaf6377f0"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-buff3.webp",
+   "bytes": 105050,
+   "sha256": "673ca57828cd25841be628addd47fa5d1ce2263291b793041d297430d61b439f"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-guard.webp",
+   "bytes": 124110,
+   "sha256": "d65f3be25cdfce177b58a7ef925b7c56db9e53f72e2a7b0e0a39943d0b553bd2"
+  },
+  {
+   "path": "assets/cast36/citlali/pose-guard2.webp",
+   "bytes": 93490,
+   "sha256": "fd3cd25fe03ee5305ff66d8fe7a01fac4ea90a93e629f6d235beb3b3f290acaa"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-1.webp",
+   "bytes": 44116,
+   "sha256": "ae9d8e6bdf10d45486125074d74f53b841f4ca03c577c4a98a31e4ed7b5eda89"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-2.webp",
+   "bytes": 39986,
+   "sha256": "5097688a4b397a66d0d7b7fba6f52ddaf54c7844ab5a1f08e9fcf9fee79b0cd3"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-3.webp",
+   "bytes": 64336,
+   "sha256": "0fe94ffb8ab56145faf6647494d8b7435f3ceb685f2dfb7cf9399da660f7875a"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-4.webp",
+   "bytes": 51530,
+   "sha256": "d0c34614ce4144a401f278fc32d70a452922a7b50cdc25df16a07bea774f0e35"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-5.webp",
+   "bytes": 45202,
+   "sha256": "e43ec8264330ef65ac435e745711f4eff13d0367110961caea4af5aa36f3c1dd"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-6.webp",
+   "bytes": 51972,
+   "sha256": "56d2e19df867c25e3bd3053e78a531271f73610d1b8e73c236178e7771eb31f2"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-7.webp",
+   "bytes": 60260,
+   "sha256": "7eac85c27d9e0370361860e7252d1d0848367a902ba6991fe1c5e8b412a96e88"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-8.webp",
+   "bytes": 65972,
+   "sha256": "b5b00ed44ba334f3a3320e28c4c3c85326b286ce1ee44dd6fabe133a3d9c1c3a"
+  },
+  {
+   "path": "assets/cast36/citlali/skill-9.webp",
+   "bytes": 63254,
+   "sha256": "a4cf7374d884606930a884e7b047c82eb93fa92781791cd5a79f06bd498629ad"
+  },
+  {
+   "path": "assets/cast36/citlali/standing-collapse.webp",
+   "bytes": 92252,
+   "sha256": "2bdd8895ddd10a247f49a3b42512e2b2a8e0a736c917d9ff8b02b7afdb93ad4a"
+  },
+  {
+   "path": "assets/cast36/citlali/standing.webp",
+   "bytes": 95334,
+   "sha256": "781fe5b0d0f0774846877305b6d16a8979befad46aa8e256c76e6ac5fd1563c8"
+  },
+  {
+   "path": "assets/cast36/citlali/support-ororon.webp",
+   "bytes": 197762,
+   "sha256": "e20657d9fce517369c08c13c98d7ff3c6b800adb8c94386ba448be84c4512087"
+  },
+  {
+   "path": "assets/cast36/citlali/ultimate.webp",
+   "bytes": 277792,
+   "sha256": "0500e952e84a1030fdbccc37b1957ef1c2c6ec05d8183d07d42c1d66b56bffe1"
+  },
+  {
+   "path": "assets/cast36/ganyu/arm-cutin.webp",
+   "bytes": 126326,
+   "sha256": "c1c0bc8399503da8126f9c59a896b8e4236f385e7c7105aefd7db9ef538f9525"
+  },
+  {
+   "path": "assets/cast36/ganyu/banner-keqing.webp",
+   "bytes": 35600,
+   "sha256": "abaa37abf1c7f48193ac76898a339ce7d4359606c852ef223bb4f25be0f9b370"
+  },
+  {
+   "path": "assets/cast36/ganyu/banner.webp",
+   "bytes": 39136,
+   "sha256": "88a65a7e80a7773da05497ad4c919402bcc75d43869b3696b6ce49a2db6b164e"
+  },
+  {
+   "path": "assets/cast36/ganyu/battle.webp",
+   "bytes": 67768,
+   "sha256": "11a5c178ea34bf259bb53fb897a160cef350af48f85f514b22884a1d0b4e9188"
+  },
+  {
+   "path": "assets/cast36/ganyu/breakdown-1.webp",
+   "bytes": 201740,
+   "sha256": "8337360bd0118ce3c4dc2eecd61c82e86b9e204ca5daadff0d5bb62b0a5d4513"
+  },
+  {
+   "path": "assets/cast36/ganyu/breakdown-2.webp",
+   "bytes": 210396,
+   "sha256": "aa3c490cbccf027adfd02593b5a9f587897365e898941ed9fcc27bdd13f6e051"
+  },
+  {
+   "path": "assets/cast36/ganyu/collapse-1.webp",
+   "bytes": 61030,
+   "sha256": "a3cd14913dc9b7d9260543ad395d2f183836985f29284e3a6f992b9fec9c0157"
+  },
+  {
+   "path": "assets/cast36/ganyu/collapse-2.webp",
+   "bytes": 58466,
+   "sha256": "b9a124f949ee8009331592be0f3d8c8d35eab1eeab9e2028b45d7ab37c24dfaa"
+  },
+  {
+   "path": "assets/cast36/ganyu/collapse-sprite.webp",
+   "bytes": 52386,
+   "sha256": "aac34ec523a097174b55f8526d994b7230a9cc3b1b7e7409e0c076c1b69bc0c0"
+  },
+  {
+   "path": "assets/cast36/ganyu/eye-card.webp",
+   "bytes": 40154,
+   "sha256": "8f2260b34c59c9131e9ec67c5d1982c44023fe9aac23318d32da93554a5741c4"
+  },
+  {
+   "path": "assets/cast36/ganyu/eye-cutin.webp",
+   "bytes": 129828,
+   "sha256": "efef5265c3225ece074e7c3cee61aa9263f81973238b9098e939cc128a52136c"
+  },
+  {
+   "path": "assets/cast36/ganyu/face-collapse.webp",
+   "bytes": 23338,
+   "sha256": "b5662996df76b21862c3b900f37b0e26dbc0e5d51fbcdae0a0c3e11769faf436"
+  },
+  {
+   "path": "assets/cast36/ganyu/face.webp",
+   "bytes": 25824,
+   "sha256": "4177d55cd09658e6c0b25ed9096b0481de1c219d8d7542d3b5203069b61f4e53"
+  },
+  {
+   "path": "assets/cast36/ganyu/leg-cutin.webp",
+   "bytes": 102776,
+   "sha256": "c1d7fc3fb8930c1f002ebc163b5354bdb870c43434d6bc8ffaf1878a1af3a25b"
+  },
+  {
+   "path": "assets/cast36/ganyu/partner-card-keqing.webp",
+   "bytes": 61660,
+   "sha256": "ce90f9627f921aaab618c8ab6f32a69b71126182cb58e325b9d92a5ab2367500"
+  },
+  {
+   "path": "assets/cast36/ganyu/partner-keqing.webp",
+   "bytes": 95748,
+   "sha256": "a8ea66c254ae344eda57b236c91dc3f6c755e9c4002ba91e2b427b1db89c1ee7"
+  },
+  {
+   "path": "assets/cast36/ganyu/pose-attack1.webp",
+   "bytes": 112326,
+   "sha256": "e04d8729d6f211062018fa130247d31b85eaf4c9b68f0e8fbb58363670293cd6"
+  },
+  {
+   "path": "assets/cast36/ganyu/pose-attack2.webp",
+   "bytes": 106424,
+   "sha256": "0942846b2f7553a529e75c57383ec0ddf3ebb906700feca3306ba0b2c1270765"
+  },
+  {
+   "path": "assets/cast36/ganyu/pose-buff.webp",
+   "bytes": 116542,
+   "sha256": "fcd6959c5694e792e6438ddb7da43d9d73359088c84653df758c2b3b6997831a"
+  },
+  {
+   "path": "assets/cast36/ganyu/pose-buff2.webp",
+   "bytes": 133238,
+   "sha256": "80fb41666828af39d806535fa2d89ba2b7bc8e1db2646ec3e3a9e4556d4567a1"
+  },
+  {
+   "path": "assets/cast36/ganyu/pose-guard.webp",
+   "bytes": 60996,
+   "sha256": "420157d03c1eba686f310c8970a8f52fcdcb171b376893a0ae46b0677d510bfe"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-1.webp",
+   "bytes": 80548,
+   "sha256": "5d0c4baa7f8a6dd899ef9add71c79004dda8c0539273380de8052bfcec3f03de"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-10.webp",
+   "bytes": 52514,
+   "sha256": "ee61c3125ba3cc2526fe1f70208329d6e8611cfbdf580a39d8e6d13f1bd6b120"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-2.webp",
+   "bytes": 52234,
+   "sha256": "64a3341a66fed34a42160b4426b258a14db8a387509465b39832e4cf2ab804d1"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-3.webp",
+   "bytes": 61852,
+   "sha256": "48d930e463463be0ad3f689ba1457578224e5c657d5fc3218c03ce7b5d2a72f1"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-4.webp",
+   "bytes": 50312,
+   "sha256": "75e03ec57797023c2d74a311c281982033bd91bc58f967533188e516b0468d3e"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-5.webp",
+   "bytes": 73730,
+   "sha256": "42f35fc7f2fc6a8ffdd975fd9a2d39f1b56c783c911aa1f2465f956892c763d8"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-6.webp",
+   "bytes": 62350,
+   "sha256": "0edc7c9c57a5a7855191d2b2559ef25d969ea02cb3e0a15263964f766a5fdb76"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-7.webp",
+   "bytes": 37692,
+   "sha256": "6edfc9dd03ff11051caf317c9fc2e2babe09a66c396b48210d618e007ebc981e"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-8.webp",
+   "bytes": 76660,
+   "sha256": "cb6716d5b633c671480f5de5be3ff1ce2cb478a013463be7d92b9effb84af458"
+  },
+  {
+   "path": "assets/cast36/ganyu/skill-9.webp",
+   "bytes": 61178,
+   "sha256": "227997c2963b0374b7f8f34655b7c2c41eccfe390bfae0bdb3051b3b7944cad3"
+  },
+  {
+   "path": "assets/cast36/ganyu/standing-collapse.webp",
+   "bytes": 86016,
+   "sha256": "2fe7eff44373f5f2929be2f5e696769a19a36b15647611ef61f597481ec45113"
+  },
+  {
+   "path": "assets/cast36/ganyu/standing.webp",
+   "bytes": 92216,
+   "sha256": "0605ed5ee9cee4310e83ab3feabf0177bfa40c81fa5e166fd0e5030a05a8ce71"
+  },
+  {
+   "path": "assets/cast36/ganyu/support-keqing.webp",
+   "bytes": 164870,
+   "sha256": "6c2fb7c2126fa58784d9d41f9dea91b2f8800a84bc30197c354da76934931bb6"
+  },
+  {
+   "path": "assets/cast36/ganyu/ultimate.webp",
+   "bytes": 299408,
+   "sha256": "e5fd6c7efa522dea5e7d8fe20586b731ac63609a37303b3645547d349678319a"
+  },
+  {
+   "path": "assets/cast36/collei/arm-cutin.webp",
+   "bytes": 99150,
+   "sha256": "472937c82098ac7b13dd75700324dba26252aa9db6672df1eb180f5bcdc78164"
+  },
+  {
+   "path": "assets/cast36/collei/banner-amber.webp",
+   "bytes": 28732,
+   "sha256": "ebb20b75b95d83b0ddcd1955df082ae701decab8a91efb09625c30fb3aff98e8"
+  },
+  {
+   "path": "assets/cast36/collei/banner.webp",
+   "bytes": 33590,
+   "sha256": "8f1df45e247894d7a8292321d14dba542b91ad155cd79abd7d0296ee90ea373d"
+  },
+  {
+   "path": "assets/cast36/collei/battle.webp",
+   "bytes": 63638,
+   "sha256": "be3162e322ed3fe0da2a55804bdf4608e6cd5c682f595c81227de388b2a37fe6"
+  },
+  {
+   "path": "assets/cast36/collei/breakdown-1.webp",
+   "bytes": 159854,
+   "sha256": "8e959269979a8b249aa149c03522f036bdc137c4d1922183807a4bfdc2e31356"
+  },
+  {
+   "path": "assets/cast36/collei/breakdown-2.webp",
+   "bytes": 177616,
+   "sha256": "07728f030bf5cf63a6352036c5c0a1a4839be1ef1f38069c00a3ec8b2be619ef"
+  },
+  {
+   "path": "assets/cast36/collei/collapse-1.webp",
+   "bytes": 63738,
+   "sha256": "60fabe51d132e00591348a974b7a24a2a35e390f7de0d8ca15ffca3eb1d43e8e"
+  },
+  {
+   "path": "assets/cast36/collei/collapse-2.webp",
+   "bytes": 63606,
+   "sha256": "5adabc343610b9dee6a61c59ac37d2a1543924abff9b1901dcc36b2683e1f5e8"
+  },
+  {
+   "path": "assets/cast36/collei/collapse-sprite.webp",
+   "bytes": 50138,
+   "sha256": "93148d2a2937a78ce84d42897c335596449964710b9847d020ecab78c95f53cd"
+  },
+  {
+   "path": "assets/cast36/collei/eye-card.webp",
+   "bytes": 50568,
+   "sha256": "70af84e4c83fbed10f81eeab6f2f8bd63c3cb4d3cd0d29622a8ffa137dd848a4"
+  },
+  {
+   "path": "assets/cast36/collei/eye-cutin.webp",
+   "bytes": 134888,
+   "sha256": "7e22b8d674b0b0371410714467b0c25166e51c046d2b201a6cb5b05b7cfd7a15"
+  },
+  {
+   "path": "assets/cast36/collei/face-collapse.webp",
+   "bytes": 23356,
+   "sha256": "210df7397af8bc21649e0f3cfe3e170430e0c09d95754bec99e5bfb1826e8425"
+  },
+  {
+   "path": "assets/cast36/collei/face.webp",
+   "bytes": 22946,
+   "sha256": "90344ec71f8a423df80f04c5739adb5ab137b6c8a40a7072fbb940d11964e8c2"
+  },
+  {
+   "path": "assets/cast36/collei/leg-cutin.webp",
+   "bytes": 136436,
+   "sha256": "277be837871d458da735e5faaeff455d0bfaa1e344a45234e7db8d1df7578e01"
+  },
+  {
+   "path": "assets/cast36/collei/partner-amber.webp",
+   "bytes": 85278,
+   "sha256": "f319a6f4bbcf20620d7a6d58b29acbdee546603ad54ca2872679fda073b92997"
+  },
+  {
+   "path": "assets/cast36/collei/partner-card-amber.webp",
+   "bytes": 50196,
+   "sha256": "b728b63464cc21f4cd1180b1d40924d50be67484539881ee0c73eca5435077a1"
+  },
+  {
+   "path": "assets/cast36/collei/pose-attack1.webp",
+   "bytes": 82902,
+   "sha256": "ff69df936e5339b1f6646503e6f3f831b357c404c96848637e450a745fcd45c2"
+  },
+  {
+   "path": "assets/cast36/collei/pose-attack2.webp",
+   "bytes": 108152,
+   "sha256": "16e5008c760dfc4dc778be13e4e1ff4926714fbc52ed8848bb5dc1bd4506ce91"
+  },
+  {
+   "path": "assets/cast36/collei/pose-buff.webp",
+   "bytes": 103300,
+   "sha256": "219091bf6409737e3abe1ce1b8100b0e8a82c2b9fc25fa9fa15b528ae9c93690"
+  },
+  {
+   "path": "assets/cast36/collei/pose-buff2.webp",
+   "bytes": 115470,
+   "sha256": "abe42645633cc41c682582ba5f3980203d1c3871db4c79f1062fb50555763f83"
+  },
+  {
+   "path": "assets/cast36/collei/pose-guard.webp",
+   "bytes": 62712,
+   "sha256": "46078a8a78793b06b1ccae3ec6defaba909d01765b4519ba0ef8f8ff084d23c6"
+  },
+  {
+   "path": "assets/cast36/collei/skill-1.webp",
+   "bytes": 28160,
+   "sha256": "d68402b850f95aa1063dbd059e0e1d29d54e4f80214920fdca0abc267f4fbd96"
+  },
+  {
+   "path": "assets/cast36/collei/skill-10.webp",
+   "bytes": 50806,
+   "sha256": "31bee25cd967905e8bcd126cebc3c8f72187b4706207f6291ab2146c61441f21"
+  },
+  {
+   "path": "assets/cast36/collei/skill-2.webp",
+   "bytes": 51158,
+   "sha256": "a710f4684fef7a2a5c5a377b478fdf0d1d099e43a17b8d272dac71d0acffa4fb"
+  },
+  {
+   "path": "assets/cast36/collei/skill-3.webp",
+   "bytes": 66918,
+   "sha256": "2ccd2ef0295c85ad8e309c6fc25d81f951d6764cd183e9a05f098cad082237ab"
+  },
+  {
+   "path": "assets/cast36/collei/skill-4.webp",
+   "bytes": 50726,
+   "sha256": "a7c2419cf6da2c492eba894a455de533505c11c5449dbf8632fe70b43a864da1"
+  },
+  {
+   "path": "assets/cast36/collei/skill-5.webp",
+   "bytes": 59488,
+   "sha256": "2c402086aeb941142a2cd80ed60ed317a72ec2e1d6ab591bcc123f2a2683cb97"
+  },
+  {
+   "path": "assets/cast36/collei/skill-6.webp",
+   "bytes": 63818,
+   "sha256": "02d1c95f264bd2190ee406ccc2edf6c3cec2c723b50c5578e212850c1f1e4b82"
+  },
+  {
+   "path": "assets/cast36/collei/skill-7.webp",
+   "bytes": 54816,
+   "sha256": "5fb7858eba484cd5e7cd75b26caa50ca4d584b878db050d88f96b5263a59f46b"
+  },
+  {
+   "path": "assets/cast36/collei/skill-8.webp",
+   "bytes": 55722,
+   "sha256": "811cd87eb2c05877666fd678c9a02455046b3e6c6f591cc28556fc6b631b690c"
+  },
+  {
+   "path": "assets/cast36/collei/skill-9.webp",
+   "bytes": 65934,
+   "sha256": "2d1263568a2599be5bcb5e2acdfb1a32345c341a55225becab228376bfad30a0"
+  },
+  {
+   "path": "assets/cast36/collei/standing-collapse.webp",
+   "bytes": 68548,
+   "sha256": "407dde899915e2e3fda533e4978a53989041525bb2a3ca9b9348ed647a8ffdce"
+  },
+  {
+   "path": "assets/cast36/collei/standing.webp",
+   "bytes": 72316,
+   "sha256": "26ef92117d6e27f3c1a16e09f63aeaadd6f05d48b71beeb1f64fc71be16f852f"
+  },
+  {
+   "path": "assets/cast36/collei/support-amber.webp",
+   "bytes": 150064,
+   "sha256": "1c51eb1cc107a9972ebd6eed23c5737c4925e815f4d212c0026cba80698356e3"
+  },
+  {
+   "path": "assets/cast36/collei/ultimate.webp",
+   "bytes": 246164,
+   "sha256": "470cf1d24d1c65a39de356fc814c8697b944f8e4ab5ca5a199470111275198bc"
   }
  ]
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createGame,act,serialize,hydrate,HEROES,ROUTE,formationError,defaultFormation,lohenFixed,expeditionCleared,partyMaxHp,PARTY_SIZE,heroStats} from '../dist/engine.js';
+import {RECRUIT_HEROES,createGame,act,serialize,hydrate,HEROES,ROUTE,formationError,defaultFormation,lohenFixed,expeditionCleared,partyMaxHp,PARTY_SIZE,heroStats} from '../dist/engine.js';
 import {qaFixture,QA_SCENARIOS} from '../dist/qa-fixtures.js';
 import {botTurn,botExpedition} from './flow-helpers.mjs';
 
@@ -11,7 +11,7 @@ const read=p=>fs.readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
 function lobby({cleared=false,seed=5}={}){const s=createGame(seed,{tutorial:false});s.collection.tutorialDone=true;s.collection.endings=cleared?['first-front']:[];go(s,{type:'newGame',seed});return s;}
 
 test('v0.36 stage 6: all seven combatants are open and the party is three distinct picks',()=>{
- assert.equal(Object.keys(HEROES).length,7);assert.equal(PARTY_SIZE,3);const s=lobby();
+ assert.equal(Object.keys(HEROES).length,10);assert.equal(PARTY_SIZE,3);const s=lobby();
  assert.equal(s.phase,'lobby');assert.equal(s.runActive,false);
  for(const bad of [undefined,[],['lohen','durin'],['lohen','durin','durin'],['lohen','durin','mitya'],['lohen','durin','illuga','jahoda']])assert.ok(formationError(s,bad),JSON.stringify(bad));
  for(const a of Object.keys(HEROES))for(const b of Object.keys(HEROES))if(a<b&&a!=='lohen'&&b!=='lohen')assert.equal(formationError(s,['lohen',a,b]),'');
@@ -54,7 +54,7 @@ test('v0.36 stage 6: swapping at a base follows the same Lohen rule and keeps pa
 test('v0.36 stage 6: the tutorial still meets two companions on the road, chosen from the other six',()=>{
  const s=createGame(9);go(s,{type:'start'});assert.deepEqual(s.party,['lohen']);assert.equal(s.tutorial.active,true);no(s,{type:'newExpedition',party:['lohen','durin','illuga']});
  go(s,{type:'skipTutorial'});assert.equal(s.phase,'recruit');go(s,{type:'skipRecruitDialogue'});
- const app=read('app.js');assert.ok(app.includes("options=Object.keys(HEROES).filter(id=>!state.party.includes(id))"));assert.equal(Object.keys(HEROES).filter(id=>!s.party.includes(id)).length,6);
+ const app=read('app.js');assert.ok(app.includes("options=RECRUIT_HEROES.filter(id=>!state.party.includes(id))"));assert.equal(RECRUIT_HEROES.filter(id=>!s.party.includes(id)).length,6,'v0.55 §14: 신규 3인은 튜토리얼 지원 요청에 없다');no(s,{type:'recruit',hero:'citlali'});
  go(s,{type:'recruit',hero:'cyno'});assert.deepEqual(s.party,['lohen','cyno']);
 });
 

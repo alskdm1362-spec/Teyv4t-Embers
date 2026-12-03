@@ -49,10 +49,35 @@ export const SPRITE_TUNE={
   attack1:{"foot":0.566,"scale":1.713,"y":0},
   attack2:{"foot":0.561,"scale":1.8072,"y":0},
   guard:{"foot":0.735,"scale":1.3902,"y":0},
-  collapse:{"foot":0.525,"scale":1.1077,"y":0}}
+  collapse:{"foot":0.525,"scale":1.1077,"y":0}},
+ citlali:{
+  idle:{"foot":0.422,"scale":1.6786,"y":0},
+  attack1:{"foot":0.422,"scale":1.6786,"y":0},
+  guard:{"foot":0.422,"scale":1.6786,"y":0},
+  guard2:{"foot":0.422,"scale":1.6786,"y":0},
+  buff:{"foot":0.422,"scale":1.6786,"y":0},
+  buff2:{"foot":0.422,"scale":1.6786,"y":0},
+  buff3:{"foot":0.422,"scale":1.6786,"y":0},
+  collapse:{"foot":0.422,"scale":1.6786,"y":0}},
+ ganyu:{
+  idle:{"foot":0.421,"scale":1.6786,"y":0},
+  attack1:{"foot":0.421,"scale":1.6786,"y":0},
+  attack2:{"foot":0.421,"scale":1.6786,"y":0},
+  guard:{"foot":0.421,"scale":1.6786,"y":0},
+  buff:{"foot":0.421,"scale":1.6786,"y":0},
+  buff2:{"foot":0.421,"scale":1.6786,"y":0},
+  collapse:{"foot":0.421,"scale":1.6786,"y":0}},
+ collei:{
+  idle:{"foot":0.394,"scale":1.6786,"y":0},
+  attack1:{"foot":0.394,"scale":1.6786,"y":0},
+  attack2:{"foot":0.394,"scale":1.6786,"y":0},
+  guard:{"foot":0.394,"scale":1.6786,"y":0},
+  buff:{"foot":0.394,"scale":1.6786,"y":0},
+  buff2:{"foot":0.394,"scale":1.6786,"y":0},
+  collapse:{"foot":0.394,"scale":1.6786,"y":0}}
 };
 // 자리 좌우 보정(전투원 칸 너비 대비). 나모 님 지시(2026-11-28): 야호다 오른쪽, 리니 · 사이노 왼쪽.
-export const SPRITE_NUDGE={"lohen":0,"durin":0,"illuga":0,"jahoda":0.07,"kinich":0,"lyney":-0.07,"cyno":-0.07};
+export const SPRITE_NUDGE={"lohen":0,"durin":0,"illuga":0,"jahoda":0.07,"kinich":0,"lyney":-0.07,"cyno":-0.07,"citlali":0,"ganyu":0,"collei":0};
 // 결손 표현: [전투원][자세][부위]. x · y는 사각형 중심, 모두 "그려진 그림" 기준 %, r은 회전(도).
 //  눈 = 글리치 패치 {x,y,w,h,r}. 팔다리 = 마스크로 비우는 사각형 + 절단면 띠 {x,y,w,h,r, joint, alpha, feather, band, gap, frags}
 //  (joint: 몸과 이어지는 짧은 변 — a 위쪽 / b 아래쪽(회전 전 기준) · alpha 0~0.5 · feather/band/gap은 % · frags 0~3개).
@@ -113,7 +138,10 @@ export const CUTIN_ART={
  jahoda:{},
  kinich:{},
  lyney:{},
- cyno:{}
+ cyno:{},
+ citlali:{},
+ ganyu:{},
+ collei:{}
 };
 // v0.50 §1 필살기 카메라 트랙: [전투원] = {curve, keys:[{at, ms, zoom, focus, dx, dy, ease, follow}]} (ult-camera.js 참고). 통째로 한 값이다.
 export const CAMERA_TRACKS={
@@ -182,6 +210,9 @@ export const CAMERA_TRACKS={
 // v0.50 §3-4 이펙트 시작 위치: [카드키 | 전투원_ult | 전투원_support] = {at?, dx?, dy?}. 비어 있으면 원래 자리. dx · dy는 게임 px(카메라 이전).
 export const FX_TUNE={};
 /* </layout-data> */
+// v0.55: 나모 님 PSD(2026-12-04, 600×533)로 받은 전투 스프라이트는 캔버스를 바꾸지 않았다. 같은 PSD 안의 기존 6명은 게임 그림이 PSD보다
+// 평균 1.2477배 크므로(대기 그림 높이 비, 표준편차 0.04), 새 전투원은 캔버스 너비/446에 이 배율을 곱해 같은 크기로 보인다.
+export const PSD_GAME_SCALE=Object.freeze({citlali:1.2477,ganyu:1.2477,collei:1.2477});
 
 import {DEFAULT_TRACK,copyTrack,roundTrack,trackProblems,trackChangeLine} from './ult-camera.js';
 for(const id of Object.keys(CAMERA_TRACKS))if(!CAMERA_TRACKS[id])CAMERA_TRACKS[id]=copyTrack(DEFAULT_TRACK);
