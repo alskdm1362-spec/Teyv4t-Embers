@@ -1,8 +1,9 @@
 // v0.55 신규 전투원 이펙트 — 시틀라리 · 감우 · 콜레이와 파트너(올로룬 · 각청 · 엠버).
 // cast-vfx.js · cast-vfx2.js와 같은 붓 규칙(docs/VFX-STYLE.md): 끝은 날카롭거나 흐릿하게, 픽셀 금지, 가장 밝은 순간도 화면의 일부만.
+// 화면 전체를 어둡게 칠하지 않는다: 블룸(lighter 겹침)이 어두운 막을 불투명하게 만든다(v0.55 확인). 어둠은 필살기 컷인 · 카메라 쪽에 맡긴다.
 // 필살기 세 개는 QA 「이펙트 시험장」과 연출 타임라인에서 따로 재생된다(작업지시서 §14 — 컷신은 이 이펙트를 보고 정한다).
 import {brushStroke,brushRing,spikeStar,crescent,arcPoints,quadPoints,fleck} from './fx-brush.js';
-import {crystal,rgba,hash,TAU,clamp,out3,out5,in2,bell,sm,dim} from './cast-vfx.js';
+import {crystal,rgba,hash,TAU,clamp,out3,out5,in2,bell,sm} from './cast-vfx.js';
 
 export const CAST55_COLORS=Object.freeze({
  obsidian:{core:'#fbf4ff',main:'#c79bf2',deep:'#3a1f78',spark:'#ffe6a6'},
@@ -52,12 +53,12 @@ export function castFX3(H){const {Particle,burst,motes,flash,ring,streak,rays}=H
  starHeal(cols,{big}={}){let n=0;const N=big?22:12;return {dur:1.1,spawn(sys,t,R,s){while(n<Math.min(N,t*40)){n++;const x=(R()-.5)*(big?120:70)*s;sys.add(P({x,y:30*s,vx:(R()-.5)*20*s,vy:-(70+R()*80)*s,drag:.9,life:.8+R()*.5,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
   draw(c,t,s){flash(c,0,10*s,(big?110:70)*s,cols.main,.35*bell(t/1));ring(c,0,34*s,16*s+(big?120:70)*s*out3(t/.7),5*s,cols.main,(1-t/.7)*.7,.3);if(big)star4(c,0,-20*s,(40*bell(t/.6))*s,cols,bell(t/.6),t*1.4);}};},
  // 필살기 「밤의 수호 주문」: 어두워짐 → 파티 위 밤하늘 원호에 별이 하나씩 켜짐 → 별이 동료에게 내려앉고 따뜻한 고리
- citlaliUlt(cols){const S=[];for(let i=0;i<11;i++){const g=Math.PI*(1.12+.76*i/10);S.push({x:Math.cos(g)*260,y:Math.sin(g)*150-40,on:.25+i*.045,r:10+hash(i,3)*10});}
+ citlaliUlt(cols){const S=[];for(let i=0;i<11;i++){const g=Math.PI*(1.12+.76*i/10);S.push({x:Math.cos(g)*150,y:Math.sin(g)*72-60,on:.25+i*.045,r:10+hash(i,3)*10});}
   return {dur:2.3,spawn(sys,t,R,s){for(const st of S)if(!st.fell&&t>=1.05+st.on*.4){st.fell=true;for(let k=0;k<3;k++)sys.add(P({x:st.x*s,y:st.y*s,vx:(R()-.5)*40*s,vy:(90+R()*80)*s,ay:60*s,drag:.5,life:.9+R()*.4,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
-   draw(c,t,s){dim(c,.55*sm(0,.25,t)*(1-sm(1.6,2.3,t)),'#0a0620');
-    const arc=sm(.15,.6,t)*(1-sm(1.5,2.1,t));if(arc>0)crescent(c,0,-40*s,270*s,160*s,Math.PI*1.08,Math.PI*1.08+Math.PI*.84*sm(.15,.7,t),{w:7*s,alpha:arc*.7,cols:{...cols,main:cols.deep}});
-    for(const st of S){const a=sm(st.on,st.on+.12,t)*(1-sm(1.05+st.on*.4,1.25+st.on*.4,t));star4(c,st.x*s,st.y*s,st.r*s*(1+.15*Math.sin(t*9+st.x)),cols,a,t*.6+st.x,st.on*20);}
-    const land=sm(1.15,1.5,t)*(1-sm(1.8,2.3,t));if(land>0){flash(c,0,20*s,180*s,cols.main,.3*land);ring(c,0,60*s,40*s+220*s*out3((t-1.15)/.8),7*s,cols.main,land*.8,.28);ring(c,0,60*s,30*s+150*s*out3((t-1.25)/.8),5*s,cols.core,land*.6,.28);}}};},
+   draw(c,t,s){
+    const arc=sm(.15,.6,t)*(1-sm(1.5,2.1,t));if(arc>0)crescent(c,0,-60*s,155*s,76*s,Math.PI*1.08,Math.PI*1.08+Math.PI*.84*sm(.15,.7,t),{w:7*s,alpha:arc*.7,cols:{...cols,main:cols.deep}});
+    for(const st of S){const a=sm(st.on,st.on+.12,t)*(1-sm(1.05+st.on*.4,1.25+st.on*.4,t));star4(c,st.x*s,st.y*s,st.r*s*(1+.15*Math.sin(t*9+st.x)),cols,a,.12*Math.sin(t*2+st.x),st.on*20);}
+    const land=sm(1.15,1.5,t)*(1-sm(1.8,2.3,t));if(land>0){flash(c,0,20*s,180*s,cols.main,.3*land);ring(c,0,60*s,24*s+110*s*out3((t-1.15)/.8),5*s,cols.main,land*.75,.28);ring(c,0,60*s,20*s+75*s*out3((t-1.25)/.8),4*s,cols.core,land*.55,.28);}}};},
  // 올로룬 「영혼의 화살」: 보랏빛 긴 화살 한 대 → 꽂힌 자리에 날개 모양 두 획
  soulArrow(cols,{from}){const T=.2,f=from||{x:-460,y:-60};return {dur:.9,spawn(sys,t,R,s){if(!this.h&&t>=T){this.h=1;burst(sys,0,0,cols,R,{n:14,speed:420*s,size:5*s,spread:1.4,dir:Math.atan2(-f.y,-f.x)});}},
   draw(c,t,s){const ang=Math.atan2(-f.y,-f.x),k=out3(t/T);if(t<T+.02){const x=f.x*(1-k),y=f.y*(1-k);brushStroke(c,[[x-Math.cos(ang)*170*s,y-Math.sin(ang)*170*s],[x,y]],{w:6*s,alpha:1,cols,tail:'soft',head:'sharp',belly:.25,glow:2.4});}
@@ -74,10 +75,10 @@ export function castFX3(H){const {Particle,burst,motes,flash,ring,streak,rays}=H
  frostBloom(cols,{big}={}){const R0=big?78:58;return {dur:1,spawn(sys,t,R,s){if(!this.h&&t>=.08){this.h=1;burst(sys,0,0,cols,R,{n:16,speed:420*s,size:5*s});burst(sys,0,0,cols,R,{n:10,speed:300*s,size:7*s,shard:true,up:80*s});sparkle(sys,0,-10*s,cols,R,8,160,s,30);}},
   draw(c,t,s){const o=out3(t/.22),fade=1-sm(.35,.9,t);flash(c,0,0,R0*1.6*s,cols.main,.55*bell(t/.5));lotus(c,0,0,R0*s,cols,fade,o,6,t*.3);snowflake(c,0,0,R0*.45*s*o,{...cols,main:cols.core},fade*.9,-t*.5);ring(c,0,0,R0*.6*s+R0*1.4*s*out3(t/.5),5*s,cols.main,(1-t/.5)*.8,.45);}};},
  // 필살기 「강림한 기린」: 어두워짐 → 발치에 서리 문양 고리 둘이 엇갈려 돎 → 큰 연꽃이 파티 위에 피고 눈송이가 내림
- ganyuUlt(cols){return {dur:2.1,spawn(sys,t,R,s){if(t>.5&&t<1.8&&R()<.6)sys.add(P({x:(R()-.5)*420*s,y:-240*s,vx:(R()-.5)*20*s,vy:(60+R()*60)*s,drag:.2,life:1.4,size:(2+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));},
-  draw(c,t,s){dim(c,.5*sm(0,.25,t)*(1-sm(1.5,2.1,t)),'#04101e');const g=sm(.1,.45,t)*(1-sm(1.4,2,t));
-   if(g>0){brushRing(c,0,70*s,200*s*out3(sm(.1,.5,t)),.28,{w:8*s,alpha:g,cols,pieces:6,seed:3,rot:t*.9,glow:2});brushRing(c,0,70*s,140*s*out3(sm(.15,.55,t)),.28,{w:6*s,alpha:g*.8,cols,pieces:4,seed:7,rot:-t*1.2,glow:2});for(let i=0;i<6;i++){const a=i/6*TAU+t*.9;snowflake(c,Math.cos(a)*200*s,70*s+Math.sin(a)*56*s,10*s,cols,g*.7,t);}}
-   const bl=sm(.55,.95,t)*(1-sm(1.5,2.1,t));if(bl>0){flash(c,0,-30*s,200*s,cols.main,.3*bl);lotus(c,0,-30*s,150*s,cols,bl,out3(sm(.55,1,t)),8,.2);snowflake(c,0,-30*s,60*s*out3(sm(.6,1,t)),cols,bl,t*.4);}}};},
+ ganyuUlt(cols){return {dur:2.1,spawn(sys,t,R,s){if(t>.5&&t<1.8&&R()<.6)sys.add(P({x:(R()-.5)*300*s,y:-200*s,vx:(R()-.5)*20*s,vy:(60+R()*60)*s,drag:.2,life:1.4,size:(2+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));},
+  draw(c,t,s){const g=sm(.1,.45,t)*(1-sm(1.4,2,t));
+   if(g>0){brushRing(c,0,60*s,130*s*out3(sm(.1,.5,t)),.3,{w:8*s,alpha:g,cols,pieces:6,seed:3,rot:t*.9,glow:2});brushRing(c,0,60*s,90*s*out3(sm(.15,.55,t)),.3,{w:6*s,alpha:g*.8,cols,pieces:4,seed:7,rot:-t*1.2,glow:2});for(let i=0;i<6;i++){const a=i/6*TAU+t*.9;snowflake(c,Math.cos(a)*130*s,60*s+Math.sin(a)*39*s,8*s,cols,g*.7,t);}}
+   const bl=sm(.55,.95,t)*(1-sm(1.5,2.1,t));if(bl>0){flash(c,0,-30*s,150*s,cols.main,.25*bl);lotus(c,0,-30*s,100*s,cols,bl*.8,out3(sm(.55,1,t)),8,.2);snowflake(c,0,-30*s,46*s*out3(sm(.6,1,t)),cols,bl,t*.4);}}};},
  // 각청 「성검 낙뢰」: 하늘에서 보랏빛 검 한 자루가 내리꽂히고 번개 가지가 퍼진다
  keqingBlade(cols){const T=.22;return {dur:.95,spawn(sys,t,R,s){if(!this.h&&t>=T){this.h=1;burst(sys,0,0,cols,R,{n:18,speed:460*s,size:5*s});sparkle(sys,0,0,cols,R,8,220,s);}},
   draw(c,t,s){const k=out5(t/T),y=-420*s*(1-k);if(t<T+.04){brushStroke(c,[[0,y-200*s],[0,y]],{w:12*s,alpha:1,cols,tail:'soft',head:'sharp',belly:.3,glow:2.4});spikeStar(c,0,y,18*s,{alpha:1,cols,seed:2,thick:.2});}
@@ -100,10 +101,10 @@ export function castFX3(H){const {Particle,burst,motes,flash,ring,streak,rays}=H
  arrowVolley(cols){const D=[];for(let i=0;i<5;i++)D.push({x:(i-2)*26+(hash(i,4)-.5)*14,at:i*.035});return {dur:.8,spawn(sys,t,R,s){for(const d of D)if(!d.hit&&t>=d.at+.15){d.hit=true;burst(sys,d.x*s,0,cols,R,{n:5,speed:220*s,size:4*s,spread:1.6,dir:-Math.PI/2});}},
   draw(c,t,s){for(const d of D){const u=(t-d.at)/.15;if(u<0)continue;if(u<1){const x=(d.x-90*(1-u))*s,y=-240*(1-out3(u))*s,ang=Math.atan2(240,90);brushStroke(c,[[x-Math.cos(ang)*80*s,y-Math.sin(ang)*80*s],[x,y]],{w:3.5*s,alpha:1,cols,tail:'soft',head:'sharp',belly:.25,glow:1.8});}else{const v=t-d.at-.15;spikeStar(c,d.x*s,0,22*s*(1-v/.35),{alpha:1-v/.35,cols,rot:.3+d.x,seed:7,thick:.14});}}}};},
  // 필살기 「쿠일레인 안바르 · 귀환」: 큰 부메랑이 적 쪽을 크게 한 바퀴 돌고, 지나간 자리마다 덩굴 표식이 핀다
- colleiUlt(cols){return {dur:2,spawn(sys,t,R,s){if(t>.3&&t<1.3&&R()<.7){const u=sm(.3,1.3,t),g=Math.PI*(1-2*u);sys.add(P({x:Math.cos(g)*240*s,y:Math.sin(g)*70*s,vx:(R()-.5)*30*s,vy:-(20+R()*40)*s,drag:1,life:.7,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
-  draw(c,t,s){dim(c,.42*sm(0,.25,t)*(1-sm(1.4,2,t)),'#06140a');const u=sm(.3,1.3,t),fade=1-sm(1.35,1.8,t);
-   if(t>.25&&u<1){const trail=[];for(let i=0;i<=16;i++){const v=Math.max(0,u-.3+i*.019),g=Math.PI*(1-2*v);trail.push([Math.cos(g)*240*s,Math.sin(g)*70*s]);}brushStroke(c,trail,{w:12*s,alpha:.8,cols,tail:'soft',head:'sharp',belly:.4,glow:2.2});const g=Math.PI*(1-2*u);boomerangShape(c,Math.cos(g)*240*s,Math.sin(g)*70*s,46*s,t*24,cols,1);}
-   for(let i=0;i<5;i++){const at=.45+i*.17,k=out3(sm(at,at+.35,t));if(k<=0)continue;const x=(i-2)*110*s;c.save();c.translate(x,20*s);for(let j=0;j<2;j++)vineCoil(c,30*s,80*s,1.1,k,cols,fade,j*3+i);c.restore();}
+ colleiUlt(cols){return {dur:2,spawn(sys,t,R,s){if(t>.3&&t<1.3&&R()<.7){const u=sm(.3,1.3,t),g=Math.PI*(1-2*u);sys.add(P({x:Math.cos(g)*190*s,y:Math.sin(g)*60*s,vx:(R()-.5)*30*s,vy:-(20+R()*40)*s,drag:1,life:.7,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
+  draw(c,t,s){const u=sm(.3,1.3,t),fade=1-sm(1.35,1.8,t);
+   if(t>.25&&u<1){const trail=[];for(let i=0;i<=16;i++){const v=Math.max(0,u-.3+i*.019),g=Math.PI*(1-2*v);trail.push([Math.cos(g)*190*s,Math.sin(g)*60*s]);}brushStroke(c,trail,{w:12*s,alpha:.8,cols,tail:'soft',head:'sharp',belly:.4,glow:2.2});const g=Math.PI*(1-2*u);boomerangShape(c,Math.cos(g)*190*s,Math.sin(g)*60*s,46*s,t*24,cols,1);}
+   for(let i=0;i<5;i++){const at=.45+i*.17,k=out3(sm(at,at+.35,t));if(k<=0)continue;const x=(i-2)*80*s;c.save();c.translate(x,20*s);for(let j=0;j<2;j++)vineCoil(c,30*s,80*s,1.1,k,cols,fade,j*3+i);c.restore();}
    if(t>1.1){const w=t-1.1;flash(c,0,0,220*s,cols.main,.25*bell(w/.6));ring(c,0,30*s,60*s+260*s*out3(w/.6),6*s,cols.main,(1-w/.6)*.7,.3);}}};},
  // 엠버 「바론 버니」: 토끼 인형이 튀어 올랐다 떨어지며 펑
  baronBunny(cols){const T=.42;return {dur:1.1,spawn(sys,t,R,s){if(!this.h&&t>=T){this.h=1;burst(sys,0,0,cols,R,{n:22,speed:480*s,size:6*s,up:60*s});for(let i=0;i<6;i++)sys.add(P({x:(R()-.5)*30*s,y:0,vx:(R()-.5)*120*s,vy:-(60+R()*80)*s,drag:1.2,life:.8,size:(16+R()*10)*s,color:'#2a1a18',kind:'smoke',blend:'source-over',alpha:.5,rot:R()}));}},

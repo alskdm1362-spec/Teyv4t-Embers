@@ -128,7 +128,7 @@ export class BattleMotion{
    else await wait(this.ms(720));void spot;}
   // v0.55 신규 3인 필살기 이펙트(컷신 전 단계, §14): 시틀라리는 파티 쪽, 감우는 몸 둘레, 콜레이는 적 쪽
   if(action.type==='ultimate'&&['citlali','ganyu','collei'].includes(owner)&&source){const foes=$$('[data-enemy]').filter(x=>x.style.opacity!=='0'),mid=foes[Math.floor(foes.length/2)];
-   const at=owner==='collei'?(mid?this.unit(mid):null):owner==='citlali'?this.unit($$('[data-ally]')[1]||actor):source;if(at)await this.effect(owner+'-ult',at,{hero:owner,fxKey:owner+'_ult',skip:cut?.skip||0});}
+   const at=owner==='collei'?(mid?this.unit(mid):null):owner==='citlali'?this.unit($(`[data-ally="${state.party[Math.min(1,state.party.length-1)]}"]`)||actor):source;if(at)await this.effect(owner+'-ult',at,{hero:owner,fxKey:owner+'_ult',skip:cut?.skip||0});}
   // 고리 선회: 먼저 멀리서 쏘고(attack1) → 다가가며 막는 자세(guard) → attack2로 두 번 터뜨린다
   if(spec.melee==='late'&&hits.length&&source){const first=$(`[data-enemy="${hits[0].enemy}"]`);if(first)await this.effect('spear',this.unit(first),{from:source,hero:owner,card:playedKey,stage:'far'});}
   let dashDist=null,dashHold=null;
