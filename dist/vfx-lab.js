@@ -48,9 +48,9 @@ const ULT={
  lyney:['필살기 (원)','어둠 → 스포트라이트 → 0.2초 뒤 draw → 어둠이 걷히며 펑',act('lyney','ult',async(sp,set)=>{void vfx.play('lyney-spot',ally,{hero:'lyney'});setTimeout(()=>set('draw'),450);await wait(720);return hit('spear',{hero:'lyney',ultimate:true})();})],
  cyno:['필살기 (원)','번개 + 시간차 낙뢰 셋',act('cyno','ult',()=>hit('spear',{hero:'cyno',ultimate:true})())],
  // v0.55 §14: 컷신 전에 이펙트부터 따로 본다
- citlali:['필살기 「밤의 수호 주문」','어둠 → 밤하늘 원호에 별이 하나씩 → 별이 내려앉으며 따뜻한 고리 → 별빛 회복',act('citlali','ult',async()=>{await vfx.play('citlali-ult',ally,{hero:'citlali'});return vfx.play('star-heal',ally,{hero:'citlali',big:true});})],
- ganyu:['필살기 「강림한 기린」','어둠 → 발치 서리 문양 고리 → 큰 얼음 연꽃 → 보호막 → 서리꽃 폭발',act('ganyu','ult',async()=>{await vfx.play('ganyu-ult',ally,{hero:'ganyu'});void vfx.play('guard',ally,{hero:'ganyu',shield:true});return hit('frost-bloom',{hero:'ganyu',big:true})();})],
- collei:['필살기 「쿠일레인 안바르 · 귀환」','어둠 → 큰 부메랑이 적 쪽을 한 바퀴 → 덩굴 표식 → 퍼지는 고리',act('collei','ult',async()=>{await hit('collei-ult',{hero:'collei'})();return hit('vine-snare',{hero:'collei'})();})],
+ citlali:['필살기 「밤의 수호 주문」','밤하늘 원호에 별이 하나씩 → 별이 내려앉으며 따뜻한 고리 → 별빛 회복',act('citlali','ult',async()=>{await vfx.play('citlali-ult',ally,{hero:'citlali'});return vfx.play('star-heal',ally,{hero:'citlali',big:true});})],
+ ganyu:['필살기 「강림한 기린」','발치 서리 문양 고리 → 큰 얼음 연꽃 → 보호막 → 서리꽃 폭발',act('ganyu','ult',async()=>{await vfx.play('ganyu-ult',ally,{hero:'ganyu'});void vfx.play('guard',ally,{hero:'ganyu',shield:true});return hit('frost-bloom',{hero:'ganyu',big:true})();})],
+ collei:['필살기 「쿠일레인 안바르 · 귀환」','큰 부메랑이 적 쪽을 한 바퀴 → 덩굴 표식 → 퍼지는 고리',act('collei','ult',async()=>{await hit('collei-ult',{hero:'collei'})();return hit('vine-snare',{hero:'collei'})();})],
 };
 for(const id of CAST){const items=[];
  for(const [label,card] of CARDS[id])items.push(atk(id,card,label));

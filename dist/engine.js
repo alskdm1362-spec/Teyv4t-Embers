@@ -685,6 +685,7 @@ function play(s,a,events){
  if(info.target==='enemy'){target=livingEnemies(s).find(e=>e.id===a.target);if(!target&&view.blind)target=choose(s,livingEnemies(s));if(!target)reject('공격할 적을 선택하세요.');}
  if(info.target==='ally'&&view.blind&&!s.party.includes(a.target))a={...a,target:choose(s,active(s))};
  if(info.target==='ally'&&(!s.party.includes(a.target)||s.heroes[a.target].retired))reject('엄호할 동료를 선택하세요.');
+ if(info.target==='ally'&&!view.blind&&a.target==='ganyu'&&(info.ops||[]).some(o=>o.op==='guardAlly'))reject('감우가 대신 맞을 다른 동료를 고르세요.'); // v0.55
  if(b.pickDraw)reject('먼저 가져올 카드를 고르세요.');
  if(!info.breakdown&&(info.keywords||[]).includes('unplayable'))reject('직접 사용할 수 없는 카드입니다.');
  if(!info.breakdown&&info.perTurnUse&&(b.turnUses?.[key]||0)>=info.perTurnUse)reject('이 카드는 이번 턴에 더 쓸 수 없습니다.');

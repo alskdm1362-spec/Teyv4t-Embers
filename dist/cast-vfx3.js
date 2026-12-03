@@ -52,7 +52,7 @@ export function castFX3(H){const {Particle,burst,motes,flash,ring,streak,rays}=H
  // 별빛 회복: 발치에서 작은 별들이 떠오르고, 얇은 고리가 한 번 퍼진다(카드 회복 · 별가루 발동)
  starHeal(cols,{big}={}){let n=0;const N=big?22:12;return {dur:1.1,spawn(sys,t,R,s){while(n<Math.min(N,t*40)){n++;const x=(R()-.5)*(big?120:70)*s;sys.add(P({x,y:30*s,vx:(R()-.5)*20*s,vy:-(70+R()*80)*s,drag:.9,life:.8+R()*.5,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
   draw(c,t,s){flash(c,0,10*s,(big?110:70)*s,cols.main,.35*bell(t/1));ring(c,0,34*s,16*s+(big?120:70)*s*out3(t/.7),5*s,cols.main,(1-t/.7)*.7,.3);if(big)star4(c,0,-20*s,(40*bell(t/.6))*s,cols,bell(t/.6),t*1.4);}};},
- // 필살기 「밤의 수호 주문」: 어두워짐 → 파티 위 밤하늘 원호에 별이 하나씩 켜짐 → 별이 동료에게 내려앉고 따뜻한 고리
+ // 필살기 「밤의 수호 주문」: 파티 위 밤하늘 원호에 별이 하나씩 켜짐 → 별이 동료에게 내려앉고 따뜻한 고리
  citlaliUlt(cols){const S=[];for(let i=0;i<11;i++){const g=Math.PI*(1.12+.76*i/10);S.push({x:Math.cos(g)*150,y:Math.sin(g)*72-60,on:.25+i*.045,r:10+hash(i,3)*10});}
   return {dur:2.3,spawn(sys,t,R,s){for(const st of S)if(!st.fell&&t>=1.05+st.on*.4){st.fell=true;for(let k=0;k<3;k++)sys.add(P({x:st.x*s,y:st.y*s,vx:(R()-.5)*40*s,vy:(90+R()*80)*s,ay:60*s,drag:.5,life:.9+R()*.4,size:(3+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));}},
    draw(c,t,s){
@@ -74,7 +74,7 @@ export function castFX3(H){const {Particle,burst,motes,flash,ring,streak,rays}=H
  // 서리꽃 개화 · 서리꽃 폭발: 적 하나하나에 얼음 연꽃이 피고 결정이 사방으로 튄다
  frostBloom(cols,{big}={}){const R0=big?78:58;return {dur:1,spawn(sys,t,R,s){if(!this.h&&t>=.08){this.h=1;burst(sys,0,0,cols,R,{n:16,speed:420*s,size:5*s});burst(sys,0,0,cols,R,{n:10,speed:300*s,size:7*s,shard:true,up:80*s});sparkle(sys,0,-10*s,cols,R,8,160,s,30);}},
   draw(c,t,s){const o=out3(t/.22),fade=1-sm(.35,.9,t);flash(c,0,0,R0*1.6*s,cols.main,.55*bell(t/.5));lotus(c,0,0,R0*s,cols,fade,o,6,t*.3);snowflake(c,0,0,R0*.45*s*o,{...cols,main:cols.core},fade*.9,-t*.5);ring(c,0,0,R0*.6*s+R0*1.4*s*out3(t/.5),5*s,cols.main,(1-t/.5)*.8,.45);}};},
- // 필살기 「강림한 기린」: 어두워짐 → 발치에 서리 문양 고리 둘이 엇갈려 돎 → 큰 연꽃이 파티 위에 피고 눈송이가 내림
+ // 필살기 「강림한 기린」: 발치에 서리 문양 고리 둘이 엇갈려 돎 → 큰 연꽃이 파티 위에 피고 눈송이가 내림
  ganyuUlt(cols){return {dur:2.1,spawn(sys,t,R,s){if(t>.5&&t<1.8&&R()<.6)sys.add(P({x:(R()-.5)*300*s,y:-200*s,vx:(R()-.5)*20*s,vy:(60+R()*60)*s,drag:.2,life:1.4,size:(2+R()*3)*s,color:R()<.5?cols.core:cols.main,kind:'glint',rot:R()}));},
   draw(c,t,s){const g=sm(.1,.45,t)*(1-sm(1.4,2,t));
    if(g>0){brushRing(c,0,60*s,130*s*out3(sm(.1,.5,t)),.3,{w:8*s,alpha:g,cols,pieces:6,seed:3,rot:t*.9,glow:2});brushRing(c,0,60*s,90*s*out3(sm(.15,.55,t)),.3,{w:6*s,alpha:g*.8,cols,pieces:4,seed:7,rot:-t*1.2,glow:2});for(let i=0;i<6;i++){const a=i/6*TAU+t*.9;snowflake(c,Math.cos(a)*130*s,60*s+Math.sin(a)*39*s,8*s,cols,g*.7,t);}}
