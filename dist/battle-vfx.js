@@ -101,6 +101,8 @@ import {castFX,castPlan} from './cast-vfx.js';
 import {durinFX} from './toon-fire.js';
 import {castFX2} from './cast-vfx2.js';
 import {castFX3,castPlan3} from './cast-vfx3.js';
+import {demoRegistry,demoPlan,shareFire} from './vfx-demo.js';
+import {domePath,DOME_Y} from './vfx-kit.js';
 const FX={
  // Lohen: a spear thrust — a long tapered streak that snaps to the target, then a frost flash and ice shards.
  thrust(cols,{from,len=180}){let hit=false;return {dur:.7,spawn(sys,t,R,s){if(!hit&&t>=.09){hit=true;burst(sys,0,0,cols,R,{n:16,speed:560*s,size:6*s,spread:1.6,dir:0});burst(sys,0,0,cols,R,{n:8,speed:320*s,size:9*s,shard:true});motes(sys,0,0,{...cols,main:'#dff6ff'},R,{n:8,r:30*s,rise:30*s,life:.9,size:12*s,kind:'smoke'});}},
@@ -144,9 +146,10 @@ const FX={
  sparkle(cols,{r=46}){let n=0;return {dur:1,spawn(sys,t,R,s){while(n<Math.min(14,t*40)){n++;const a=R()*TAU,d=r*s*Math.sqrt(R());sys.add(new Particle({x:Math.cos(a)*d,y:Math.sin(a)*d-20*s,vy:-40*s,drag:2,life:.45+R()*.35,size:(10+R()*16)*s,size1:1,color:R()<.5?cols.main:cols.deep,kind:'glint',rot:R()*.6}));}},
   draw(c,t,s){flash(c,0,-10*s,r*1.6*s,cols.main,.35*bell(t/.8));drawGlint(c,0,-28*s,64*s*bell(t/.35),cols.main,.2);ring(c,0,30*s,10*s+r*1.3*s*out3(t/.5),5*s,cols.main,(1-t/.5)*.8,.3);}};},
  // A clear shield bubble for everyone but Illuga.
- shield(cols,{r=56}){return {dur:.9,spawn(sys,t,R,s){if(!this.s&&t>.05){this.s=1;motes(sys,0,0,cols,R,{n:10,r:r*s,rise:40*s,life:.8,size:4*s,kind:'glint'});}},
-  draw(c,t,s){const o=out3(t/.2),f=1-in2((t-.5)/.4),rr=r*s*(.85+.15*o);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(-rr*.3,-rr*.4,rr*.1,0,0,rr);g.addColorStop(0,rgba(cols.core,.06*f));g.addColorStop(.8,rgba(cols.main,.16*f));g.addColorStop(1,rgba(cols.core,.6*f*o));c.fillStyle=g;c.beginPath();c.ellipse(0,0,rr,rr*1.1,0,0,TAU);c.fill();
-   c.restore();crescent(c,0,0,rr*.94,rr*1.03,-2.7,-1.25,{w:4.5*s,alpha:.85*f,cols,glow:1.8});ring(c,0,0,rr*(1+.4*out3((t-.05)/.4)),6*s,cols.main,(1-t/.45)*.7,1.1);}};},
+ // v0.56 §2-16: 보호막은 몸 전체(머리 포함) — 옆면 세로 + 반원 지붕(domePath, 높이 = 반폭 × DOME_Y). 발밑(at:'feet')에 놓는다.
+ shield(cols,{r=56}){return {dur:.9,spawn(sys,t,R,s){if(!this.s&&t>.05){this.s=1;motes(sys,0,-r*s,cols,R,{n:10,r:r*s,rise:40*s,life:.8,size:4*s,kind:'glint'});}},
+  draw(c,t,s){const o=out3(t/.2),f=1-in2((t-.5)/.4),rr=r*s*(.85+.15*o),cy=-4*s,top=cy-rr*DOME_Y,cap=cy-rr*(DOME_Y-1);c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(0,top,0,cy);g.addColorStop(0,rgba(cols.core,.5*f*o));g.addColorStop(.35,rgba(cols.main,.16*f));g.addColorStop(1,rgba(cols.main,.05*f));c.fillStyle=g;domePath(c,cy,rr);c.fill();c.lineWidth=2*s;c.strokeStyle=rgba(cols.core,.55*f*o);c.stroke();
+   c.restore();crescent(c,0,cap,rr*.94,rr*1.03,-2.7,-1.25,{w:4.5*s,alpha:.85*f,cols,glow:1.8});ring(c,0,cy,rr*(1+.4*out3((t-.05)/.4)),6*s,cols.main,(1-t/.45)*.7,.3);}};},
  block(cols){return {dur:.5,spawn(sys,t,R,s){if(!this.s){this.s=1;burst(sys,30*s,0,cols,R,{n:12,speed:420*s,size:5*s,spread:2.2,dir:0});}},
   draw(c,t,s){c.save();c.translate(30*s,0);c.scale(.45,1);ring(c,0,0,56*s,14*s*(1-t/.4),cols.main,1-t/.4,1);c.restore();flash(c,30*s,0,60*s,cols.core,1-t/.2);}};},
  // Enemy blows on allies.
@@ -173,11 +176,12 @@ const FX={
   draw(c,t,s){flash(c,0,0,110*s,'#ff9a3a',.4*bell(t/1.4));ring(c,0,40*s,20*s+80*s*out3(t/.8),8*s,'#ffd27a',(1-t/.8)*.8,.3);}};},
 };
 
-{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));Object.assign(FX,castFX2(H));Object.assign(FX,castFX3(H));}
+{const H={brushStroke,Particle,burst,motes,flash,ring,arcTrail,streak,drawGlint,rays,glow,bolt,boltPath,rnd,rgba,clamp,lerp,out3,out5,in2,bell,TAU,impact,COLORS:VFX_COLORS};Object.assign(FX,castFX(H),durinFX(H));Object.assign(FX,castFX2(H));Object.assign(FX,castFX3(H));Object.assign(FX,demoRegistry());}
 export const FX_NAMES=()=>Object.keys(FX);
 /** Steps for a game effect kind, or null when this module does not draw it. */
 export function vfxPlan(kind,o={}){
- const C=VFX_COLORS,ult=!!o.ultimate;{const p=castPlan3(kind,o)||castPlan(kind,o,C);if(p)return p;} // v0.55 신규 3인 먼저
+ const C=VFX_COLORS,ult=!!o.ultimate;{const d=demoPlan(kind,o);if(d)return d;} // v0.56 이펙트 데모(28판) 먼저 — 키니치 본인 · 표에 없는 것은 아래 예전 이펙트
+ {const p=castPlan3(kind,o)||castPlan(kind,o,C);if(p)return p;} // v0.55 신규 3인
  if(['spear','counter','feint','arcane-wave','frost-finisher'].includes(kind)){
   if(o.hero==='durin')return [{fx:'hellfire',at:'center',cols:C.hellfire,opts:{big:ult}}];
   if(o.hero==='illuga')return [{fx:'slash',at:'center',cols:C.lantern,opts:ult?{r:92,w:34,big:true}:{}}];
@@ -191,9 +195,9 @@ export function vfxPlan(kind,o={}){
  if(kind==='wind-cleave')return [{fx:'greatsword',at:'center',cols:C.gale}];
  if(kind==='night-thrust')return [{fx:'thunder',at:'center',cols:C.storm}];
  if(kind==='venom-mark')return [{fx:'kick',at:'center',cols:C.venom,opts:{rise:true}},{fx:'mist',at:'center',cols:C.venom,delay:120}];
- if((kind==='guard'||kind==='veil')&&o.shield){if(o.enemy)return [{fx:'shield',at:'body',cols:o.celestial?C.holy:C.abyss,opts:{r:64},hold:300}];
+ if((kind==='guard'||kind==='veil')&&o.shield){if(o.enemy)return [{fx:'shield',at:'feet',fit:true,cols:o.celestial?C.holy:C.abyss,opts:{r:64},hold:300}];
   if(o.hero==='illuga')return [{fx:'lantern',at:'body',cols:C.lantern,hold:300}];
-  return [{fx:'shield',at:'body',cols:kind==='veil'?C.hellfire:o.hero==='durin'?{...C.hellfire,core:'#ffd9b0'}:o.hero==='jahoda'?C.kick:o.hero==='kinich'?C.jungle:o.hero==='lyney'?C.show:o.hero==='cyno'?C.judge:C.ice,hold:300}];}
+  return [{fx:'shield',at:'feet',cols:kind==='veil'?C.hellfire:o.hero==='durin'?{...C.hellfire,core:'#ffd9b0'}:o.hero==='jahoda'?C.kick:o.hero==='kinich'?C.jungle:o.hero==='lyney'?C.show:o.hero==='cyno'?C.judge:C.ice,hold:300}];}
  if(kind==='guard-hit')return [{fx:'block',at:'body',flip:!!o.enemy,cols:o.enemy?(o.celestial?C.holy:C.abyss):C.ice}];
  if(kind==='abyss-hit'||kind==='celestial-hit')return [{fx:'enemyHit',at:'center',flip:true,cols:kind==='abyss-hit'?C.abyss:C.holy}];
  if(kind==='abyss-charge'||kind==='celestial-charge')return [{fx:'charge',at:'center',cols:kind==='abyss-charge'?C.abyss:C.holy}];
@@ -218,14 +222,19 @@ export class BattleVFX{
  point(el,at){const r=el.getBoundingClientRect();if(el.classList?.contains('sprite')&&el.closest?.('[data-ally]')){const cs=getComputedStyle(el),fx=parseFloat(cs.getPropertyValue('--foot-x'))||.5,cp=parseFloat(cs.getPropertyValue('--cast-px'))||Math.min(r.width,r.height),nudge=parseFloat(cs.getPropertyValue('--nudge'))||0,sc=parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1,H=cp*sc;
    const x=r.left+r.width*fx-nudge*cp*sc;if(at==='from')at='body';return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-H*.48:r.bottom-H*.55};}
   if(at==='from')at='center';const x=r.left+r.width/2;return {x,y:at==='feet'?r.bottom-6:at==='body'?r.bottom-Math.min(r.height,r.width)*.45:r.top+r.height*.55};}
+ // v0.56: 여럿을 동시에 맞히는 이펙트는 적(또는 아군) 무리 가운데 발밑에서 한 번. 데모의 불규칙 표가 그 둘레로 퍼진다.
+ groupPoint(group,at){const els=group==='allies'?[...document.querySelectorAll('.fighter[data-ally]:not(.retired) .sprite')]:[...document.querySelectorAll('[data-enemy] .sprite')].filter(n=>n.closest('[data-enemy]').style.opacity!=='0');if(!els.length)return null;
+  const ps=els.map(el=>this.point(el,at));return {x:ps.reduce((n,p)=>n+p.x,0)/ps.length,y:ps.reduce((n,p)=>n+p.y,0)/ps.length};}
+ // v0.56: 데모 과녁(키 약 145)보다 큰 적(보스)은 그만큼 조금 키운다 — 아군 과녁은 그대로
+ fit(anchor){if(!anchor?.closest?.('[data-enemy]'))return 1;const r=anchor.getBoundingClientRect(),sc=parseFloat(document.querySelector('#game')?.style.getPropertyValue('--scale'))||1;return Math.max(.9,Math.min(1.5,r.height/sc/150));}
  /** Plays a kind on an element; resolves at the moment of contact, the rest plays on. */
  async play(kind,anchor,options={}){
   const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan||!anchor?.isConnected||document.hidden)return;
   const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),speed=this.short()?1.8:1,s=this.unit()*(kind==='victory'?1:1)*(options.scale>1.15?1.12:1);let hold=0;
   // v0.50: 전장 안의 요소에 붙는 이펙트는 「카메라 이전」 좌표로 두고, 그릴 때 카메라를 건다(줌하면 이펙트도 같이 커진다). §3-4 위치 보정(fx.<키>.at · dx · dy)도 여기서.
   const onField=!top&&!!anchor.closest?.('.battle-field'),box=gameBox(),tune=fxTune(fxKeyOf(options)),pre=q=>onField?unproject(q.x,q.y,box):q;
-  for(const step of plan){const at=tune.at||step.at,p0=this.point(anchor,at),p=pre(p0);p.x+=tune.dx*box.k;p.y+=tune.dy*box.k;const srcScreen=options.from?.isConnected?this.point(options.from,'from'):null,src=srcScreen&&pre(srcScreen);const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
-   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,name:step.fx,bloom:bloomFactor(step.fx),cam:onField,x:p.x,y:p.y,tune:onField?{dx:tune.dx,dy:tune.dy}:null,follow:step.follow?{el:anchor,at}:null,flip,s:s*(step.scale||1),speed,born:performance.now()+((step.delay||0)-(options.skip||0))/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
+  for(const step of plan){const at=tune.at||step.at,p0=step.group?this.groupPoint(step.group,at)||this.point(anchor,at):this.point(anchor,at),p=pre(p0);p.x+=tune.dx*box.k;p.y+=tune.dy*box.k;const srcScreen=options.from?.isConnected?this.point(options.from,'from'):null,src=srcScreen&&pre(srcScreen);const opts={...(step.opts||{})};if(step.from&&src)opts.from={x:src.x-p.x,y:src.y-p.y};
+   const fx=FX[step.fx](step.cols,opts),flip=!!step.flip;L.fx.push({fx,name:step.fx,bloom:bloomFactor(step.fx),cam:onField,x:p.x,y:p.y,tune:onField?{dx:tune.dx,dy:tune.dy}:null,follow:step.follow?{el:anchor,at}:null,flip,s:s*(step.scale||1)*(step.fit?this.fit(anchor):1),speed,born:performance.now()+((step.delay||0)-(options.skip||0))/speed,R:rnd(this.seed=this.seed*1103515245+12345>>>0),sys:new System()});
    hold=Math.max(hold,(step.delay||0)+(step.hold??Math.min(380,fx.dur*1000*.35))-(options.skip||0));}
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
@@ -239,6 +248,7 @@ export class BattleVFX{
     // 이펙트 하나가 오류를 내도 같은 층의 다른 이펙트와 다음 프레임은 계속 그린다 (v0.39)
     try{e.fx.spawn?.(e.sys,t,e.R,e.s);e.sys.step(dt*e.speed);cx.save();e.sys.under(cx);cx.restore();cx.save();e.fx.draw(cx,t,e.s);cx.restore();cx.save();e.sys.over(cx);cx.restore();}catch(err){e.t=1e9;e.sys.list=[];console.error('[vfx]',err);}cx.globalAlpha=1;cx.globalCompositeOperation='source-over';return true;};
    // v0.50 §2-1 블룸: 블룸할 이펙트 → (절반 세기: 두린 셀 불꽃은 따로 그려 절반만) → 블룸 계산 → 블룸하지 않을 이펙트(키니치 픽셀)
+   shareFire(L.fx.map(e=>e.fx)); // §10 불 8개 상한: 새 이펙트부터
    const strength=Math.max(0,+this.bloom?.()||0),full=[],half=[],none=[];for(const e of L.fx)(strength?(e.bloom>=1?full:e.bloom>0?half:none):full).push(e);
    let drawn=0;for(const e of full)drawn+=drawOne(c,e);
    if(half.length){const aux=bloomBufs(L).aux;if(aux.c.width!==W||aux.c.height!==H){aux.c.width=W;aux.c.height=H;}aux.x.setTransform(1,0,0,1,0,0);aux.x.clearRect(0,0,W,H);let n=0;for(const e of half)n+=drawOne(aux.x,e);drawn+=n;

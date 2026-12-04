@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이펙트 데모 (전투원)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 원화가의 검수대 — 같은 시계로 흐르는 컷을 나란히 놓고 프레임을 넘긴다
+   IDEA: 애니메이션 라이트박스. 위는 매 턴 보는 베기, 아래는 결정적 한 순간
+   PICTURE: 지금 베기 / 새 베기 두 컷, 그 아래 넓은 결정타 컷
+   COLOUR and TYPE: 잔불의 먹빛 바탕 + 불씨 주황 하나. 제목 Noto Serif KR, 본문 Noto Sans KR
+   LAYOUT: 제목 → 캐릭터 탭 → 조작줄 → 카드별 컷 */
+:root{color-scheme:light dark;--bg:light-dark(#f3eee6,#0e0a12);--card:light-dark(#fffaf2,#17111d);--ink:light-dark(#1b1420,#efe7f2);--mute:light-dark(#6a5f70,#a597ad);--line:light-dark(#ddd2c6,#2c2333);--ember:light-dark(#c2410c,#ff8a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(18px,4vw,44px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:900 clamp(28px,5vw,44px)/1.08 "Noto Serif KR",serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 22px/1.2 "Noto Serif KR",serif;margin:0 0 10px}
+p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+button,select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+ <h1>전투원 이펙트 데모 — 아홉 명</h1>
+ <p>확정된 이펙트 정체성 표대로 전투원 아홉 명(키니치 제외)의 카드를 새 붓 체계로 다시 그렸어요. 칸마다 카드 효과(단일 · 전체, 균열, 생성, 회복)를 적어 두었어요. 필살기는 탭마다 「필살기 (시안)」 칸에 있어요. 결정타 연출은 이 뒤에 이어 붙여요.</p>
+ <p class="mute">어두운 형체는 위치를 보기 위한 임시 과녁이에요. 공격자는 왼쪽 화면 밖에 있다고 보면 돼요.</p>
+</section>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.grp{display:flex;gap:4px;flex-wrap:wrap}
+.scrub{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.scrub input{flex:1;accent-color:var(--ember);min-height:44px}
+.tc{font:600 15px ui-monospace,monospace;white-space:nowrap;min-width:7em;text-align:right}
+.pair,.tri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.pair,.tri{grid-template-columns:minmax(0,1fr)}}
+.cut{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0}
+.cut header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px;font-weight:800}
+.cut header span{font-weight:400;font-size:13px;color:var(--mute)}
+.fig{position:relative;aspect-ratio:4/3}.fig.wide{aspect-ratio:16/9}.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.beats{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;font-size:13px;color:var(--mute)}
+.beats span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}.beats span.on{border-color:var(--ember);color:var(--ember);font-weight:600}
+</style>
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="tabs" role="group" aria-label="캐릭터" id="tabs"></div>
+ <div class="bar">
+  <button id="play" aria-pressed="true">▶ 재생 중</button>
+  <div class="grp" role="group" aria-label="속도"><button data-sp="1" aria-pressed="true">1×</button><button data-sp=".5">0.5×</button><button data-sp=".25">0.25×</button></div>
+  <div class="grp" role="group" aria-label="배경"><button data-bg="abyss" aria-pressed="true">심연</button><button data-bg="sky">천공</button></div>
+ </div>
+ <div class="bar">
+  <div class="scrub"><label for="t" class="mute">시간</label><input id="t" type="range" min="0" max="1600" step="1" value="0"><span class="tc" id="tc">0 ms</span></div>
+  <button id="prev" aria-label="한 프레임 뒤로">◀ 1f</button><button id="next" aria-label="한 프레임 앞으로">1f ▶</button>
+ </div>
+ <div class="cards" id="cards"></div>
+ <p class="mute" style="margin-top:8px">시간 막대를 끌거나 1f 버튼을 누르면 멈춘 채로 한 장씩 볼 수 있어요(1f = 1/60초).</p>
+</section>
+<script>
+{
+/*BASE*/
+/*NEW*/
+/*VAR*/
+/*FX2*/
+/*FX3*/
+/*FX4*/
+/*FX5*/
+/*B1*/
+/*FX6*/
+/*FX7*/
+const state={t:0,play:true,speed:1,bg:'abyss',who:0,hold:0};const LOOP=1.6;
+function dummy(c,s,bg,tint){c.save();c.globalCompositeOperation='source-over';c.fillStyle=bg==='sky'?'#3a3150':'#2b2236';silTarget(c,s);c.fill();if(tint){silTarget(c,s);c.fillStyle=tint;c.fill();}
+ c.beginPath();c.ellipse(0,72*s,46*s,9*s,0,0,TAU);c.fillStyle=bg==='sky'?'rgba(40,30,60,.18)':'rgba(0,0,0,.5)';c.fill();c.restore();}
+function background(c,W,H,bg){let g;if(bg==='sky'){g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#bcdcff');g.addColorStop(.62,'#f4ecdc');g.addColorStop(1,'#d9cbb3');}
+ else{g=c.createRadialGradient(W*.55,H*.55,10,W*.55,H*.55,W*.8);g.addColorStop(0,'#2a1834');g.addColorStop(.6,'#140c1c');g.addColorStop(1,'#07040a');}c.fillStyle=g;c.fillRect(0,0,W,H);}
+
+function prep(cv){const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return null;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';return {c,W,H};}
+const pre=document.createElement('canvas').getContext('2d');
+let cvs=[];
+function build(){const g=B1[state.who];document.getElementById('cards').innerHTML=g.items.map((it,i)=>`<figure class="cut"><header>${it[0]}<span>${it[1]}</span></header><div class="fig"><canvas id="k${i}"></canvas></div></figure>`).join('');cvs=g.items.map((it,i)=>document.getElementById('k'+i));
+ document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',i===state.who));}
+document.getElementById('tabs').innerHTML=B1.map((g,i)=>`<button data-w="${i}">${g.who}</button>`).join('');
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{state.who=Number(b.dataset.w);state.t=0;build();}));
+function render(){const T=state.t,g=B1[state.who],cols=COLORS[g.col];
+ g.items.forEach((it,i)=>{const P=prep(cvs[i]);if(!P)return;const {c,W,H}=P,s=W/400*1.1;background(c,W,H,state.bg);c.save();c.translate(W*.55,H*.55);
+  const r0=it[2](pre,T,s,cols)||{};pre.setTransform(1,0,0,1,0,0);pre.globalAlpha=1;pre.globalCompositeOperation='source-over';
+  if(r0.shake)c.translate(...r0.shake);c.save();const q=r0.sq||0;c.translate(r0.push||0,72*s);c.scale(1+q*.7,1-q);c.translate(0,-72*s);dummy(c,s,state.bg);c.restore();
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';it[2](c,T,s,cols);c.restore();c.globalAlpha=1;c.globalCompositeOperation='source-over';});
+ const ms=Math.round(T*1000);document.getElementById('tc').textContent=`${ms} ms · ${Math.round(T*60)}f`;document.getElementById('t').value=Math.min(1600,ms);}
+let last=performance.now();function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state.play){if(state.hold>0)state.hold-=dt;else{state.t+=dt*state.speed;if(state.t>=LOOP){state.t=0;state.hold=.4;}}}render();requestAnimationFrame(loop);}
+build();requestAnimationFrame(loop);
+const playBtn=document.getElementById('play');const setPlay=v=>{state.play=v;playBtn.setAttribute('aria-pressed',v);playBtn.textContent=v?'▶ 재생 중':'❚❚ 멈춤';};
+playBtn.addEventListener('click',()=>setPlay(!state.play));
+const radio=(attr,key,parse=x=>x)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));state[key]=parse(b.dataset[attr]);}));
+radio('sp','speed',Number);radio('bg','bg');
+document.getElementById('t').addEventListener('input',e=>{setPlay(false);state.hold=0;state.t=Number(e.target.value)/1000;});
+document.getElementById('prev').addEventListener('click',()=>{setPlay(false);state.t=Math.max(0,state.t-1/60);});
+document.getElementById('next').addEventListener('click',()=>{setPlay(false);state.t=Math.min(LOOP,state.t+1/60);});
+}
+</script>
+</body>
+</html>

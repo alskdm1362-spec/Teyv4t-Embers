@@ -91,3 +91,6 @@
 .sh-frame b{position:absolute;left:4px;top:2px;color:#ffe08a;font:600 12px SUIT,system-ui,sans-serif;text-shadow:0 1px 2px #000}
 .sh-corner{position:absolute;width:12px;height:12px;background:#ffe08a;border:1px solid #10151d;cursor:nwse-resize}.sh-corner.nw{left:-7px;top:-7px}.sh-corner.ne{right:-7px;top:-7px;cursor:nesw-resize}.sh-corner.se{right:-7px;bottom:-7px}.sh-corner.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
 .sh-fxpoint{width:25px;height:25px;margin:-13px 0 0 -13px;cursor:move}.sh-fxpoint::before,.sh-fxpoint::after{content:'';position:absolute;background:#ff8f6a;box-shadow:0 0 0 1px #10151d}.sh-fxpoint::before{left:12px;top:0;width:2px;height:25px}.sh-fxpoint::after{top:12px;left:0;height:2px;width:25px}
+/* v0.56 화면 확대 — 게임 화면(#game)에만 scale · translate를 건다. 패널과 손잡이는 그대로 화면 좌표. */
+.le-zoom{align-items:center}.le-zoom>span{flex:1 1 100%;color:#93a1b4}.le-zoom>span b{color:#ffe9b8;font-variant-numeric:tabular-nums}
+body.le-zoomed #game{transition:none}body.le-panning,body.le-panning *{cursor:grabbing!important}

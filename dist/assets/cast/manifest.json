@@ -28,11 +28,11 @@
             1024
           ],
           "size": [
-            512,
-            512
+            600,
+            600
           ],
-          "bytes": 145526,
-          "sha256": "0874b6ca7c875eed60816ee7e34753c954806d97a3d720f0f18bcd1bc872d256",
+          "bytes": 56948,
+          "sha256": "abab586dbff8e953a322c3bd665359dbd75e0f7597ed7a27465144df95f29cb8",
           "source_alpha_bbox_16": [
             0,
             0,
@@ -414,11 +414,11 @@
             1024
           ],
           "size": [
-            512,
-            512
+            600,
+            600
           ],
-          "bytes": 157314,
-          "sha256": "ad3fd989a4936117c697afa0c9bab7e256300f5de62dab2243a60ec174044005",
+          "bytes": 78598,
+          "sha256": "5145063029e8f1cef8e5aa31b13701d12215ffc51842c43dffb3bd2e4aa60a69",
           "source_alpha_bbox_16": [
             0,
             0,
@@ -800,11 +800,11 @@
             1024
           ],
           "size": [
-            512,
-            512
+            600,
+            600
           ],
-          "bytes": 150474,
-          "sha256": "0e13e72c737444b7050693d8d334337fee45861d0563b58cad8f7dddd8cb6f1f",
+          "bytes": 63312,
+          "sha256": "99fa2c6f57b53528cc90c7e855440ece06e66b8f8facf60ef05531ecbbfcde42",
           "source_alpha_bbox_16": [
             0,
             0,
@@ -1570,11 +1570,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 27834,
-      "sha256": "4933a4f51c39df8517c749ae5eeba705f171a46f7066eaf5295fcc7ee7223b53",
+      "bytes": 56948,
+      "sha256": "abab586dbff8e953a322c3bd665359dbd75e0f7597ed7a27465144df95f29cb8",
       "source_alpha_bbox_16": [
         0,
         0,
@@ -1846,11 +1846,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 35966,
-      "sha256": "a080063756e92db96010c3ad14cbc643cf605946548160d501ce7240696b6b27",
+      "bytes": 78598,
+      "sha256": "5145063029e8f1cef8e5aa31b13701d12215ffc51842c43dffb3bd2e4aa60a69",
       "source_alpha_bbox_16": [
         0,
         0,
@@ -2122,11 +2122,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 38528,
-      "sha256": "4dcd7dbb5b35f5291f91ddc2cb0339d9ce14e18f7a206e487e164adc9db11db7",
+      "bytes": 63312,
+      "sha256": "99fa2c6f57b53528cc90c7e855440ece06e66b8f8facf60ef05531ecbbfcde42",
       "source_alpha_bbox_16": [
         0,
         0,
@@ -2662,7 +2662,7 @@
     }
   ],
   "total_files": 20,
-  "total_bytes": 12328954,
+  "total_bytes": 11958562,
   "source_total_bytes": 41390988,
   "retired_assets": [
     {
