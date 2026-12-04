@@ -11,7 +11,13 @@ export const CLIPS=Object.freeze({
  lyney:{src:'assets/cutscenes/lyney.mp4',ms:2880,audio:'assets/cutscenes/lyney.m4a'},
  'cyno-1':{src:'assets/cutscenes/cyno-1.mp4',ms:1620,audio:'assets/cutscenes/cyno-1.m4a'},
  'cyno-2':{src:'assets/cutscenes/cyno-2.mp4',ms:800,audio:'assets/cutscenes/cyno-2.m4a'},
+ // v0.57(12-05): 시틀라리 · 감우 · 콜레이 — 받은 GIF(소리 없음)를 같은 방법으로. 소리(m4a)가 오면 audio 칸만 더한다.
+ citlali:{src:'assets/cutscenes/citlali.mp4',ms:2880},
+ ganyu:{src:'assets/cutscenes/ganyu.mp4',ms:1960},
+ collei:{src:'assets/cutscenes/collei.mp4',ms:1820},
 });
+// 소리(m4a)를 아직 받지 않은 컷신 — 소리 없이 튼다. 받으면 CLIPS에 audio를 넣고 여기서 뺀다.
+export const CUTSCENE_AUDIO_PENDING=Object.freeze(['citlali','ganyu','collei']);
 /** 전투원별 컷신과 이어 붙이는 법.
  *  parts  틀 순서(영상 이름 또는 {black:ms} 암전)
  *  modes  키니치: 모드(crush 분쇄 · chase 추적)마다 다른 컷신
@@ -26,16 +32,17 @@ export const CUTSCENES=Object.freeze({
  kinich:{modes:{crush:['kinich-crush'],chase:['kinich-chase']}},
  lyney:{parts:['lyney'],spot:{at:300,resume:850}},
  cyno:{parts:['cyno-1',{black:300},'cyno-2']},
+ citlali:{parts:['citlali']},
+ ganyu:{parts:['ganyu']},
+ collei:{parts:['collei']},
 });
-// v0.55 §14: 시틀라리 · 감우 · 콜레이는 컷신 없이 필살기 컷인 그림(ultimate.webp) + 필살기 이펙트. 컷신은 이펙트를 본 뒤 다음 차수(CUT-055-01~03).
-export const CUTSCENE_LATER=Object.freeze(['citlali','ganyu','collei']);
 export function cutscenePlan(hero,mode){const c=CUTSCENES[hero];if(!c)return null;const parts=c.modes?c.modes[mode]:c.parts;return parts?.length?{hero,parts,after:c.after||{},spot:c.spot||null}:null;}
 export function cutsceneMs(plan){return plan?plan.parts.reduce((t,p)=>t+(typeof p==='string'?CLIPS[p].ms:p.black||0),0):0;}
 
 // 미리 받아 두기: 전투에 나온 전투원의 영상만, 한 번씩
 const cache=new Map();
 function clip(name){let v=cache.get(name);if(v)return v;v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';v.className='ult-cutscene-video';v.src=CLIPS[name].src;try{v.load();}catch{}cache.set(name,v);return v;}
-export function warmCutscenes(heroes,preloadAudio){if(typeof document==='undefined')return;for(const h of heroes||[]){const c=CUTSCENES[h];if(!c)continue;for(const p of c.modes?Object.values(c.modes).flat():c.parts)if(typeof p==='string'){clip(p);try{preloadAudio?.(CLIPS[p].audio);}catch{}}}}
+export function warmCutscenes(heroes,preloadAudio){if(typeof document==='undefined')return;for(const h of heroes||[]){const c=CUTSCENES[h];if(!c)continue;for(const p of c.modes?Object.values(c.modes).flat():c.parts)if(typeof p==='string'){clip(p);if(CLIPS[p].audio)try{preloadAudio?.(CLIPS[p].audio);}catch{}}}}
 const ready=(v,ms)=>v.readyState>=3?Promise.resolve(true):new Promise(r=>{const done=ok=>{clearTimeout(t);v.removeEventListener('canplaythrough',on);v.removeEventListener('canplay',on);r(ok);},on=()=>done(true),t=setTimeout(()=>done(v.readyState>=2),ms);v.addEventListener('canplaythrough',on);v.addEventListener('canplay',on);});
 
 /** 컷신을 화면 전체에 튼다. 눌러서 넘길 수 있다. 영상을 못 틀면 false(부른 쪽이 예전 그림 컷인으로). */

@@ -1,4 +1,4 @@
-import {maskCards} from './vfx-mask.js';
+import {maskCards,fadeBelowHand} from './vfx-mask.js';
 import {CAM,gameBox,screenAffine,unproject} from './ult-camera.js';
 import {fxKeyOf,fxTune} from './layout-tuning.js';
 // v0.50 §2-1 블룸에서 빼거나 줄이는 이펙트: 키니치의 픽셀(격자가 흐려지지 않게) 0, 두린의 셀 불꽃(toon-fire.js) 절반.
@@ -208,6 +208,17 @@ export function vfxPlan(kind,o={}){
  return null;
 }
 
+// v0.57 성능: 이펙트 캔버스의 해상도(화면 CSS 픽셀당 캔버스 픽셀). dpr(최대 1.25)에서 시작하되 캔버스 픽셀 수가 FX_MAX_PIXELS를 넘지 않게 하고,
+// 이펙트가 도는 동안 프레임이 느리면(FX_QUALITY) 단계를 내려 더 낮춘다. 이펙트는 부드러운 빛이라 해상도를 낮춰도 티가 덜 난다.
+export const FX_MAX_PIXELS=1600*900;
+// 주사율이 높은 모니터(120 · 144 · 165Hz)에서도 이펙트는 초당 60장 남짓만 다시 그린다(그 사이 프레임은 앞 장 그대로). 60Hz면 매 프레임.
+// 가상 시계(time-warp, 편집 모드 · 측정 도구)로 느리게 틀 때는 진짜 시간으로 따진다(느린 재생도 매 프레임).
+export const FX_FRAME_MS=1000/60-4;
+export const FX_QUALITY={steps:[1,.85,.72,.6],noBloom:3,level:0,ema:16,slow:0,fast:0,slowMs:24,fastMs:15,down:20,up:240};
+export function fxResolution(w=innerWidth,h=innerHeight,dpr=globalThis.devicePixelRatio||1){const cap=Math.sqrt(FX_MAX_PIXELS/Math.max(1,w*h));return Math.min(1.25,dpr,cap)*FX_QUALITY.steps[FX_QUALITY.level];}
+/** 이펙트가 도는 프레임마다 그 프레임 간격(ms)을 받는다. 평균이 slowMs를 down장 넘게 넘으면 한 단계 내리고, fastMs 아래로 up장 이어지면 한 단계 올린다. */
+export function qualityTick(ms){const Q=FX_QUALITY;if(!(ms>0)||ms>250)return Q.level;Q.ema=Q.ema*.9+ms*.1;if(Q.ema>Q.slowMs){Q.slow++;Q.fast=0;}else if(Q.ema<Q.fastMs){Q.fast++;Q.slow=0;}else Q.slow=Q.fast=0;
+ if(Q.slow>Q.down&&Q.level<Q.steps.length-1){Q.level++;Q.slow=0;Q.ema=(Q.slowMs+Q.fastMs)/2;}else if(Q.fast>Q.up&&Q.level>0){Q.level--;Q.fast=0;}return Q.level;}
 // 연기처럼 빛을 더하지 않는 입자(source-over)는 이펙트 그림보다 먼저(뒤에) 그린다 — 연기가 불꽃을 덮어 흐려 보이지 않게 (v0.39)
 class System{constructor(){this.list=[];}add(p){this.list.push(p);}step(dt){this.list=this.list.filter(p=>p.step(dt));}under(c){for(const p of this.list)if(p.blend==='source-over')p.draw(c);}over(c){for(const p of this.list)if(p.blend!=='source-over')p.draw(c);}draw(c){this.under(c);this.over(c);}}
 export class BattleVFX{
@@ -239,7 +250,7 @@ export class BattleVFX{
   this.run(L);await new Promise(r=>setTimeout(r,hold/speed));
  }
  async run(L){if(L.running)return;L.running=true;let last=performance.now();
-  while(L.fx.length){await new Promise(r=>requestAnimationFrame(r));const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const dpr=Math.min(1.25,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
+  while(L.fx.length){await new Promise(r=>requestAnimationFrame(r));const now=performance.now(),tw=globalThis.__timeWarp,sp=tw?.on&&!tw.paused?tw.speed:1;if(now-last<FX_FRAME_MS*sp)continue;const dt=Math.min(.05,(now-last)/1000);qualityTick((now-last)/sp);last=now;const dpr=fxResolution(),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
    if(L.canvas.width!==W||L.canvas.height!==H){L.canvas.width=W;L.canvas.height=H;}const c=L.ctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
    // v0.50 카메라: 카메라 이전 좌표 → 화면(P' = s·P + B)
    const box=gameBox(),aff=screenAffine(box);
@@ -249,12 +260,12 @@ export class BattleVFX{
     try{e.fx.spawn?.(e.sys,t,e.R,e.s);e.sys.step(dt*e.speed);cx.save();e.sys.under(cx);cx.restore();cx.save();e.fx.draw(cx,t,e.s);cx.restore();cx.save();e.sys.over(cx);cx.restore();}catch(err){e.t=1e9;e.sys.list=[];console.error('[vfx]',err);}cx.globalAlpha=1;cx.globalCompositeOperation='source-over';return true;};
    // v0.50 §2-1 블룸: 블룸할 이펙트 → (절반 세기: 두린 셀 불꽃은 따로 그려 절반만) → 블룸 계산 → 블룸하지 않을 이펙트(키니치 픽셀)
    shareFire(L.fx.map(e=>e.fx)); // §10 불 8개 상한: 새 이펙트부터
-   const strength=Math.max(0,+this.bloom?.()||0),full=[],half=[],none=[];for(const e of L.fx)(strength?(e.bloom>=1?full:e.bloom>0?half:none):full).push(e);
+   const strength=FX_QUALITY.level>=FX_QUALITY.noBloom?0:Math.max(0,+this.bloom?.()||0),full=[],half=[],none=[];for(const e of L.fx)(strength?(e.bloom>=1?full:e.bloom>0?half:none):full).push(e);
    let drawn=0;for(const e of full)drawn+=drawOne(c,e);
    if(half.length){const aux=bloomBufs(L).aux;if(aux.c.width!==W||aux.c.height!==H){aux.c.width=W;aux.c.height=H;}aux.x.setTransform(1,0,0,1,0,0);aux.x.clearRect(0,0,W,H);let n=0;for(const e of half)n+=drawOne(aux.x,e);drawn+=n;
     if(drawn)bloomPass(L,c,strength,n>0);}else if(strength&&drawn)bloomPass(L,c,strength,false);
    for(const e of none)drawOne(c,e);
-   if(!L.top)maskCards(c);L.fx=L.fx.filter(e=>!(e.t>e.fx.dur&&!e.sys.list.length));}
+   if(!L.top){fadeBelowHand(c);maskCards(c);}L.fx=L.fx.filter(e=>!(e.t>e.fx.dur&&!e.sys.list.length));}
   L.ctx.setTransform(1,0,0,1,0,0);L.ctx.clearRect(0,0,L.canvas.width,L.canvas.height);L.running=false;}
  /** QA: run a kind headlessly up to time t and draw that frame. */
  still(kind,anchor,options={},t=.2){const plan=vfxPlan(kind,{...options,sprite:anchor?.classList?.contains('sprite')});if(!plan)return false;const top=!!anchor.closest?.('.cutin-shade'),L=this.layer(top),dpr=Math.min(2,devicePixelRatio||1),c=L.ctx,s=this.unit();L.canvas.width=Math.round(innerWidth*dpr);L.canvas.height=Math.round(innerHeight*dpr);

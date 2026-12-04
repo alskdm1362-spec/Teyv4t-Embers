@@ -3,9 +3,14 @@
 // 게임에서는 과녁의 발밑(at:'feet')에 데모의 땅을 맞춘다: 원점 = 발 − GY(s). 데모 단위 s = 게임 단위(battle-vfx unit()) × DEMO_S.
 // 키니치 본인 카드 · 필살기는 이 표에 없다(픽셀 연출 그대로, 지시서 §1).
 import * as K from './vfx-kit.js';
+import {DEMO_PIVOT} from './vfx-pivots.js';
 K.KIT.noWing=true; // 두린 필살기 날개는 게임 원본 durinWing(choreo wing:'big')이 그린다
 // §2-12: 하늘빛 층(일루가 · 시틀라리 필살기)은 전장(.battle-field) 사각형에 — 위 HUD · 아래 손패는 덮지 않는다. 윗변은 투명에서 차오른다(vfx-kit skyGrad). 시험장은 그 무대(#game).
 K.KIT.sky=(c)=>{if(typeof document==='undefined'||!document.querySelector||typeof innerWidth==='undefined')return null;const el=document.querySelector('.battle-field')||document.querySelector('#stageWrap #game');if(!el||!c.getTransform)return null;const r=el.getBoundingClientRect(),cv=c.canvas,k=cv&&innerWidth?cv.width/innerWidth:1,m=c.getTransform().inverse(),a=m.transformPoint({x:r.left*k,y:r.top*k}),b=m.transformPoint({x:r.right*k,y:r.bottom*k});return [Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y)];};
+// v0.57 §2 낙뢰: 화면 맨 위(전투 이펙트 캔버스의 윗변)를 이펙트 좌표의 높이로. 시험장은 무대(#game)의 윗변.
+// v0.57 §3 시틀라리 필살기: 아군 무리가 선 가로 범위(그림 상자 양 끝, 이펙트 좌표). 「아군 공간 전체」를 별빛이 덮는다.
+K.KIT.allies=(c)=>{if(typeof document==='undefined'||!document.querySelectorAll||typeof innerWidth==='undefined'||!c.getTransform)return null;const els=[...document.querySelectorAll('.fighter[data-ally]:not(.retired) .sprite')];if(!els.length)return null;const cv=c.canvas,k=cv&&innerWidth?cv.width/innerWidth:1,m=c.getTransform().inverse();let l=Infinity,r=-Infinity;for(const el of els){const b=el.getBoundingClientRect();if(!b.width)continue;const a=m.transformPoint({x:b.left*k,y:b.bottom*k}).x,z=m.transformPoint({x:b.right*k,y:b.bottom*k}).x;l=Math.min(l,a,z);r=Math.max(r,a,z);}return r>l?[l,r]:null;};
+K.KIT.top=(c)=>{if(typeof document==='undefined'||!document.querySelector||typeof innerWidth==='undefined'||!c.getTransform)return null;const stage=document.querySelector('.battle-field')?null:document.querySelector('#stageWrap #game'),cv=c.canvas,k=cv&&innerWidth?cv.width/innerWidth:1,y=stage?stage.getBoundingClientRect().top*k:0;return c.getTransform().inverse().transformPoint({x:0,y}).y;};
 export const DEMO_S=.72;      // 데모 과녁(키 145·s)이 전장의 보통 전투원 키(약 160px, 배율 1)와 같아지는 값
 export const DEMO_LOOP=1.6;   // 데모 한 바퀴(초)
 export const FIRE_MAX=8;      // §10 한 화면에 동시에 도는 불(toonFire) 상한
@@ -27,6 +32,12 @@ export const DEMO_COLS=Object.freeze({
  eScan:'holy',eCrescentGaze:'holy',eVerdict:'holy',eDetect:'holy',eFallenStar:'holy',eJudgment:'holy',eTomes:'holy',eRadiant:'holy',eSkyWave:'holy',
  cShield:'party',cBlock:'party',cBreak:'party',cHeal:'party',cCrack:'party',cWard:'holy',cAim:'bloom',cAp:'jah',cBuff:'lantern',cWither:'party',cCard:'lantern',cMind:'abyss'}); // 데모 B1 표의 (c,t,s)=>cMind(c,t,s,COLORS.abyss)
 export const DEMO_NAMES=Object.freeze(Object.keys(DEMO_COLS));
+// v0.57 §1: 이펙트는 데모 크기의 DEMO_GROW배(12-05 나모 님 지시 2.5배 → 보고 나서 그 절반 1.25배). 보호막 이펙트(DEMO_NO_GROW)는 그대로.
+// 키울 중심 높이는 이펙트마다 DEMO_PIVOT(tools/vfx-pivots.py가 잰 그림의 평균 높이) — 몸에 맞는 것은 가슴 높이를, 땅을 훑는 것은 땅 높이를 그대로 두고 둘레가 커진다.
+export const DEMO_GROW=1.25;
+export const DEMO_NO_GROW=Object.freeze(['cShield','cBlock','cBreak','pAlbedo','pLynette']);
+export const DEMO_GROW_OF=Object.freeze({});
+export const growOf=name=>DEMO_NO_GROW.includes(name)?1:DEMO_GROW_OF[name]??DEMO_GROW;
 
 // §6 카드 → 데모 함수. 표에 없던 카드는 같은 전투원의 가장 가까운 동작(★, 구현 기록 표).
 export const CARD_FX=Object.freeze({
@@ -66,11 +77,11 @@ const colsOf=(name,cols)=>cols||C[DEMO_COLS[name]]||C.party;
 /** 데모 함수 하나를 게임 이펙트({dur, draw})로. opts: k(크기 배율) · speed(빠르게) · n(균열 개수) */
 export function demoEffect(name,cols,opts={}){
  const fn=K[name];if(typeof fn!=='function')throw new Error('unknown demo effect: '+name);
- const pal=colsOf(name,cols),k=opts.k||1,sp=opts.speed||1,fire={allow:Infinity,used:0};
+ const pal=colsOf(name,cols),k=opts.k||1,sp=opts.speed||1,g=opts.grow??growOf(name),py=DEMO_PIVOT[name]??-22,fire={allow:Infinity,used:0};
  const call=name==='cCrack'&&opts.n?(c,t,S)=>K.crackMark(c,0,(K.HEAD+4)*S,S,t-.05,{n:Math.max(1,Math.min(3,opts.n||1)),life:1.1,seed:20+(opts.n||1)}):(c,t,S)=>fn(c,t,S,pal);
  return {dur:(opts.dur||DEMO_LOOP)/sp,demo:name,fire,
-  draw(c,t,s){const S=s*DEMO_S*k;c.translate(0,-K.GY(S));K.FIRE_BUDGET.allow=fire.allow;K.FIRE_BUDGET.used=0;
-   try{call(c,t*sp,S);}finally{fire.used=K.FIRE_BUDGET.used;K.FIRE_BUDGET.allow=Infinity;K.FIRE_BUDGET.used=0;}}};
+  draw(c,t,s){const s0=s*DEMO_S*k,S=s0*g;c.translate(0,-K.GY(s0)+py*(s0-S));K.FIRE_BUDGET.allow=fire.allow;K.FIRE_BUDGET.used=0;K.KIT.floor=K.GY(s0)-py*(s0-S);K.KIT.ungrow={dy:-py*(s0-S),k:s0/S};
+   try{call(c,t*sp,S);}finally{fire.used=K.FIRE_BUDGET.used;K.FIRE_BUDGET.allow=Infinity;K.FIRE_BUDGET.used=0;K.KIT.floor=null;K.KIT.ungrow=null;}}};
 }
 /** §10: 새 이펙트부터 불 허용 개수를 나눠 준다(오래된 것이 줄어든다). list = 그리는 순서(오래된 것 → 새것). */
 // 가장 새 이펙트 하나는 늘 다 그린다(데모에서 통과한 한 장면 — 두린 필살기는 혼자 한 순간 11개). 그 뒤 남은 몫을 다음 것부터 나눈다.

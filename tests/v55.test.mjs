@@ -11,7 +11,7 @@ import {GUIDE} from '../dist/guide.js';
 import {EMBER_TERMS} from '../dist/keywords.js';
 import {CARE_SCRIPT} from '../dist/story-scripts.js';
 import {vfxPlan} from '../dist/battle-vfx.js';
-import {CUTSCENE_LATER,cutscenePlan} from '../dist/ult-cutscene.js';
+import {cutscenePlan} from '../dist/ult-cutscene.js';
 
 const NEW=['citlali','ganyu','collei'];
 const go=(s,a)=>{const r=act(s,a);assert.ok(r.ok,r.error);return r;};
@@ -124,7 +124,7 @@ test('v0.55 §3 · §4 · §5 ultimates and supports',()=>{
  {const s=fight('citlali');s.hp=10;s.battle.draw=[{owner:'durin',key:'d_wave',uid:'z1'}];const r=go(s,{type:'support',hero:'citlali',target:foe(s).id});const cost=cardInfo(s,s.battle.hand.find(c=>c.uid==='z1')).cost;
   const heal=r.events.find(e=>e.type==='cardHeal');if(cost)assert.equal(heal.want,Math.round(def(s,'citlali')*.7*cost*lv(s,'citlali')));else assert.equal(heal,undefined);}
  {const a=fight('ganyu');const d1=go(a,{type:'support',hero:'ganyu',target:foe(a).id}).events.find(e=>e.type==='damage').amount;const b=fight('ganyu');go(b,{type:'play',uid:give(b,'ganyu','g_veil').uid});const d2=go(b,{type:'support',hero:'ganyu',target:foe(b).id}).events.find(e=>e.type==='damage').amount;assert.ok(Math.abs(d2/d1-1.4/1.1)<.03,'직전 카드가 감우 카드면 +30% (레벨 +10%에 더한다)');}
- for(const id of NEW){assert.ok(SKILL_COPY.ultimate[id]&&SKILL_COPY.support[id],id);assert.ok(CUTSCENE_LATER.includes(id)&&cutscenePlan(id)===null,'컷신은 다음 차수');assert.ok(vfxPlan(id+'-ult',{hero:id}),'필살기 이펙트');}
+ for(const id of NEW){assert.ok(SKILL_COPY.ultimate[id]&&SKILL_COPY.support[id],id);assert.ok(cutscenePlan(id)?.parts?.length,'v0.57 필살기 컷신');assert.ok(vfxPlan(id+'-ult',{hero:id}),'필살기 이펙트');}
 });
 
 test('v0.55 §10 · §12 · §2: potential nodes, three exclusive rare gear pieces, new glossary terms, guide fighter pages',()=>{
