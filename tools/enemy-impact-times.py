@@ -5,7 +5,7 @@
   python3 tools/enemy-impact-times.py    # dist/impact-times.js의 "enemy:<동작 이름>" · "echo:<추가타>" 칸만 다시 쓴다
 
 적 동작 이펙트(vfx-demo.js ENEMY_FX)를 아군 하나에 0.25배로 틀며, 과녁(아군) 둘레의 이펙트 캔버스 밝기가
-그 이펙트 최대의 절반을 처음 넘는 때를 닿은 순간으로 잰다(tools/impact-times.py와 같은 방법).
+그 이펙트 최대의 절반을 처음 넘는 때를 닿은 순간으로 잰다(tools/impact-times.py와 같은 방법). 40ms 아래로 잡히면(처음부터 과녁에 있는 이펙트) 90ms.
 motion.js enemyStep이 이 값만큼 기다린 뒤 피해 숫자 · 흔들림 · 맞는 자세를 보인다. 추가타(echo)는 적 하나에 틀어 그 적 둘레를 잰다.
 """
 import json, pathlib, importlib.util
@@ -39,7 +39,8 @@ def main():
             for n in lst:
                 ms = page.evaluate(PROBE, [kind, n, .25])
                 print(prefix + n, ms, flush=True)
-                if ms is not None: tab[prefix + n] = {'i': [ms]}
+                # 과녁 둘레가 처음부터 밝은 이펙트(이빨이 맞물림 · 자기 강화 · 발밑 불)는 절반 밝기가 0~수 ms에 잡힌다 — 그때는 기본 90ms(IMPACT_FALLBACK)
+                if ms is not None: tab[prefix + n] = {'i': [ms if ms >= 40 else 90]}
         b.close()
     IT.write(dict(sorted(tab.items()))); print('썼음', len(tab), '칸')
 
