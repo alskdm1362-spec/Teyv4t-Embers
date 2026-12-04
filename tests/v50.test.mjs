@@ -116,9 +116,9 @@ test('v0.50 후속: 타격(데미지 숫자 · 타격음 · 흔들림 · 빛무�
 
 test('12-02 필살기 컷신: 영상으로 바꾸고, 끝나자마자 이어 간다',async()=>{
  const C=await import('../dist/ult-cutscene.js');const {HEROES}=await import('../dist/engine.js');
- for(const h of Object.keys(HEROES))if(C.CUTSCENE_LATER.includes(h)){assert.ok(!C.CUTSCENES[h]&&C.cutscenePlan(h)===null,h+' 컷신은 다음 차수(v0.55 §14) — 컷인 그림으로 대신');}else assert.ok(C.CUTSCENES[h],h+' 컷신 있음');
+ for(const h of Object.keys(HEROES))assert.ok(C.CUTSCENES[h],h+' 컷신 있음 (v0.57: 시틀라리 · 감우 · 콜레이도)');
  for(const [n,c] of Object.entries(C.CLIPS)){const f=new URL('../dist/'+c.src,import.meta.url);assert.ok(fs.existsSync(f),n);const b=fs.readFileSync(f);assert.equal(b.subarray(4,8).toString(),'ftyp',n+' 는 mp4');assert.ok(b.length<5e6,n+' 5MB 미만');}
- assert.deepEqual(Object.fromEntries(Object.entries(C.CLIPS).map(([n,c])=>[n,c.ms])),{lohen:3980,durin:1760,illuga:1040,jahoda:2220,'kinich-crush':1620,'kinich-chase':2180,lyney:2880,'cyno-1':1620,'cyno-2':800},'12-02 소리 넣은 영상의 길이');for(const [n,c] of Object.entries(C.CLIPS))assert.ok(fs.existsSync(new URL('../dist/'+c.audio,import.meta.url)),n+' 소리');
+ assert.deepEqual(Object.fromEntries(Object.entries(C.CLIPS).map(([n,c])=>[n,c.ms])),{lohen:3980,durin:1760,illuga:1040,jahoda:2220,'kinich-crush':1620,'kinich-chase':2180,lyney:2880,'cyno-1':1620,'cyno-2':800,citlali:2880,ganyu:1960,collei:1820},'12-02 소리 넣은 영상의 길이 · v0.57 신규 셋');for(const [n,c] of Object.entries(C.CLIPS)){if(C.CUTSCENE_AUDIO_PENDING.includes(n)){assert.equal(c.audio,undefined,n+' 소리는 받으면 넣는다');continue;}assert.ok(fs.existsSync(new URL('../dist/'+c.audio,import.meta.url)),n+' 소리');}
  assert.deepEqual(C.cutscenePlan('kinich','crush').parts,['kinich-crush']);assert.deepEqual(C.cutscenePlan('kinich','chase').parts,['kinich-chase']);
  assert.deepEqual(C.cutscenePlan('cyno').parts,['cyno-1',{black:300},'cyno-2']);assert.equal(C.cutsceneMs(C.cutscenePlan('cyno')),1620+300+800);
  assert.deepEqual(C.cutscenePlan('lohen').after,{skipDash:true,skip:100});assert.deepEqual(C.cutscenePlan('illuga').after,{skip:240});assert.deepEqual(C.cutscenePlan('lyney').spot,{at:300,resume:850});

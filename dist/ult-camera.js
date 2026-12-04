@@ -43,7 +43,7 @@ export function trackChangeLine(from,to){const a=(from?.keys||[]).map(keyLabel),
 // 기준 순간은 연출이 실제로 닿을 때 정해진다. 아직 닿지 않은 순간은 아래 「예정 시각」으로 잡아 두고,
 // 연출 쪽이 그 시각에 맞춰 기다리게 한다(reach). 그래서 「타격 −80ms」 같은 키도 타격과 어긋나지 않는다.
 // HERO_GAPS: 컷인이 닫힌 뒤 첫 타격까지(전투원마다 연출 길이가 다름, v0.50 측정값). spread: 마지막 타격 − 첫 타격.
-export const HERO_GAPS=Object.freeze({lohen:592,durin:905,illuga:0,jahoda:0,kinich:0,lyney:248,cyno:236,citlali:1700,ganyu:928,collei:0}); // 컷인 닫힘 → 이펙트가 닿는 순간(v0.50 후속: 타격 = 착탄). 이펙트를 바꾸면 다시 잰다. v0.56: 데모 이펙트로 바꾼 뒤 = 타격 전 몸짓(로엔 돌진 27 · 두린 122 · 리니 55 · 사이노 32 · 감우 빙령주 600) + impact-times.js의 <전투원>_ult 첫 값. v0.55: 시틀라리 = 필살기 이펙트(1500) 뒤 올로룬 화살, 감우 = 이펙트(1000) 뒤 서리꽃 폭발, 콜레이 = 피해 없음. // 일루가·야호다·키니치는 피해 타격이 없어 쓰지 않는다(컷인 닫힘+400).
+export const HERO_GAPS=Object.freeze({lohen:594,durin:787,illuga:0,jahoda:0,kinich:0,lyney:262,cyno:637,citlali:1700,ganyu:926,collei:0}); // v0.57: 이펙트 1.25배 · 낙뢰를 화면 위에서로 바꾼 뒤 다시 잼(사이노는 낙뢰가 가장 밝아 그 착탄이 타격). 컷인 닫힘 → 이펙트가 닿는 순간(v0.50 후속: 타격 = 착탄). 이펙트를 바꾸면 다시 잰다. v0.56: 데모 이펙트로 바꾼 뒤 = 타격 전 몸짓(로엔 돌진 27 · 두린 122 · 리니 55 · 사이노 32 · 감우 빙령주 600) + impact-times.js의 <전투원>_ult 첫 값. v0.55: 시틀라리 = 필살기 이펙트(1500) 뒤 올로룬 화살, 감우 = 이펙트(1000) 뒤 서리꽃 폭발, 콜레이 = 피해 없음. // 일루가·야호다·키니치는 피해 타격이 없어 쓰지 않는다(컷인 닫힘+400).
 export const CUTIN_MS=1900;
 /** 예정 시각표. info = {hero, cutin:true/false, hits:타격 수, spread:ms, cutinMs} */
 export function anchorSchedule(track,info={}){const keys=track?.keys||[];const lead=Math.max(0,Math.min(800,Math.max(0,...keys.filter(k=>k.at==='start').map(k=>+k.ms||0)))); // 컷인은 「시작」 키들이 다 지난 뒤에 뜬다(기본 350ms)
