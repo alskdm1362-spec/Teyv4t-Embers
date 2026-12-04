@@ -7,16 +7,17 @@
 
 const R=(o)=>Object.freeze(o);
 export const CHOREO=Object.freeze({
+ // v0.56: 나모 님 PSD 자세(2026-12-04)로 전부 바꿈 — 로엔 attack1 큰 찌르기 · attack2 곧은 찌르기 · attack3/4 단검 · guard/guard2 창 자세
  lohen:{
   l_strike:R({melee:true,start:'attack2'}),l_chase:R({melee:true,start:'attack2'}),
   l_pierce:R({melee:false,start:'attack1',steps:[[0,null,'recoil']]}),
-  l_breach:R({melee:true,start:'guard'}),
-  ult:R({melee:true,start:'attack1',steps:[[500,'guard']]}),
+  l_breach:R({melee:true,start:'attack4'}),
+  ult:R({melee:true,start:'attack1',steps:[[500,'guard2']]}),
  },
  illuga:{
   i_strike:R({melee:true,start:'attack1'}),
   i_riposte:R({melee:true,start:'attack1',prelude:{fx:'illuga-mirror-rev',pose:'buff',ms:520}}),
-  i_guard:R({start:'buff'}),i_watch:R({start:'buff'}),i_counter:R({start:'buff'}),i_cover:R({start:'buff'}),
+  i_guard:R({start:'guard'}),i_watch:R({start:'buff2'}),i_counter:R({start:'guard2'}),i_cover:R({start:'buff3'}),
   ult:R({start:'buff'}),
  },
  jahoda:{
@@ -30,14 +31,14 @@ export const CHOREO=Object.freeze({
   d_wave:R({melee:false,start:'attack2',wing:true,steps:[[0,null,'lift'],[160,'idle'],['hit',null,'home']]}),
   d_cinder:R({melee:false,start:'guard'}),
   d_comet:R({melee:false,start:'attack2',wing:true,steps:[[0,null,'lift'],[240,'guard'],['hit',null,'home']]}),
-  d_resonance:R({melee:false,start:'attack1'}),d_furnace:R({melee:false,start:'attack1'}),d_hand:R({melee:false,start:'attack1'}),
+  d_resonance:R({melee:false,start:'attack3'}),d_furnace:R({melee:false,start:'attack5'}),d_hand:R({melee:false,start:'attack4'}),
   ult:R({melee:false,start:'attack2',wing:'big',steps:[[0,null,'liftHigh'],[560,'guard'],[900,'idle','homeSlow']]}),
  },
  kinich:{
   k_shot:R({melee:false,start:'attack2'}),
   k_loop:R({melee:'late',start:'attack1',steps:[['dash','guard'],['strike','attack2']]}),
   k_dash:R({melee:true,start:'guard'}),
-  k_cannon:R({melee:false,start:'attack2'}),
+  k_cannon:R({melee:false,start:'guard2'}),
   k_fist:R({melee:false,start:'attack1',steps:[[90,'attack2']]}),
   ult:R({start:'attack1'}),
  },
@@ -46,13 +47,13 @@ export const CHOREO=Object.freeze({
   y_cane:R({melee:true,start:'attack1'}),
   y_show:R({melee:false,start:'attack1',steps:[[80,'draw']]}),
   y_curtain:R({melee:false,start:'guard',steps:[[240,'attack2']]}),
-  ult:R({melee:false,start:'idle',spotlight:true,steps:[['spot+200','draw']]}),
+  ult:R({melee:false,start:'idle',spotlight:true,steps:[['spot+200','buff2']]}),
  },
  cyno:{
-  c_thrust:R({melee:true,start:'attack2'}),c_claw:R({melee:true,start:'attack1'}),
-  c_judgment:R({melee:true,start:'attack2',steps:[['pre',  'attack1'],['pre+120','guard']]}),
+  c_thrust:R({melee:true,start:'attack6',steps:[[90,'attack2']]}),c_claw:R({melee:true,start:'attack1',steps:[[120,'attack7']]}),
+  c_judgment:R({melee:true,start:'attack3',steps:[['pre',  'attack4'],['pre+120','guard2']]}),
   ult:R({melee:false,start:'guard'}),
-  sin:R({start:'attack1'}),dark:R({start:'guard'}),
+  sin:R({start:'attack5'}),dark:R({start:'guard2'}),
  },
  // v0.55: 나모 님 PSD 자세(2026-12-04) — 시틀라리 attack1(던지기) · buff(이츠파파 휘두르기) · buff2/guard(큰 이츠파파) · guard2(안기) · buff3(들어 올리기)
  citlali:{

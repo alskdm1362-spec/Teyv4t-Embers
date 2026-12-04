@@ -6,6 +6,7 @@ import {HEROES} from './engine.js';
 import {V2_CARDS} from './cards-v2.js';
 import {AJAW_CRUSH_ART,AJAW_ART} from './cast36.js';
 import {choreoFor,poseOr} from './choreo.js';
+import {demoTabs,DEMO_LOOP} from './vfx-demo.js';
 
 const $=s=>document.querySelector(s),game=$('#game'),ally=$('#ally img'),enemy=$('#enemy img'),hud=$('#hud');
 const opt={short:false,calm:false,loop:false};
@@ -83,13 +84,17 @@ groups.push({title:'공용',hero:'illuga',items:[
 // 키니치 모드 전환: 픽셀 조각 + 분쇄 아쥬가 뒤에 뜬다
 let crushImg=null;
 async function kinichMode(){const on=!crushImg;if(crushImg){crushImg.remove();crushImg=null;}else{crushImg=document.createElement('img');crushImg.src=AJAW_CRUSH_ART;crushImg.className='lab-ajaw';$('#ally').prepend(crushImg);}companion('kinich');return vfx.play('kinich-mode',ally,{hero:'kinich',mode:on?'crush':'chase'});}
+// v0.56 §11: 이펙트 데모(28판) 표의 모든 항목 — 게임과 같은 연결(vfx-demo.js)로 그리고, 시간 막대로 한 장면씩 넘긴다.
+const DEMO_HERO={'일루가':'illuga','사이노':'cyno','감우':'ganyu','로엔':'lohen','리니':'lyney','두린':'durin','야호다':'jahoda','시틀라리':'citlali','콜레이':'collei'};
+const demoGroups=demoTabs().map(g=>({title:'데모 · '+g.who,hero:DEMO_HERO[g.who]||'lohen',demo:true,items:g.items.map(it=>[it.title,it.desc+' · '+it.name,()=>vfx.play('demo-raw',it.self?ally:enemy,{name:it.name,from:ally}),'demo',it])}));
+groups.unshift(...demoGroups);
 // ---------- 목록 그리기 ----------
 let current=null,token=0;
 const list=$('#list');
-groups.forEach((g,gi)=>{const d=document.createElement('details');if(gi===CAST.length-1)d.open=true;d.innerHTML=`<summary>${g.icon?`<img src="${g.icon}" alt="">`:''}${g.title}</summary>`;
- g.items.forEach(([label,desc,run,mode])=>{const b=document.createElement('button');b.className='fx';b.innerHTML=`${label}<small>${desc}</small>`;b.onclick=()=>select({label,desc,run,mode,hero:g.hero,group:g.title},b);d.append(b);});list.append(d);});
+groups.forEach((g,gi)=>{const d=document.createElement('details');if(gi===0)d.open=true;d.innerHTML=`<summary>${g.icon?`<img src="${g.icon}" alt="">`:''}${g.title}</summary>`;
+ g.items.forEach(([label,desc,run,mode,demo])=>{const b=document.createElement('button');b.className='fx';b.innerHTML=`${label}<small>${desc}</small>`;b.onclick=()=>select({label,desc,run,mode,demo,hero:g.hero,group:g.title},b);d.append(b);});list.append(d);});
 
-function select(item,btn){document.querySelectorAll('.fx.on').forEach(n=>n.classList.remove('on'));btn.classList.add('on');current=item;setAlly(item.hero);$('#scrub').classList.toggle('show',item.mode==='judgment');play();}
+function select(item,btn){document.querySelectorAll('.fx.on').forEach(n=>n.classList.remove('on'));btn.classList.add('on');current=item;setAlly(item.hero);$('#scrub').classList.toggle('show',item.mode==='judgment');$('#dscrub').classList.toggle('show',item.mode==='demo');play();}
 // v0.39: 게임과 같은 크기·발 위치로 세운다 (정사각형 그림 한 변 = 146px × 배율, 발이 자리 가운데).
 let allyId='cyno';
 function placeAlly(id,pose='idle'){const f=spriteFrame(id,pose);ally.src=pose==='idle'?castArt(id,'battle'):castPose(id,pose);ally.style.height=`calc(146px*${f.scale}*var(--scale))`;ally.style.translate=`calc((.5 - ${f.foot})*146px*${f.scale}*var(--scale)) 0`;ally.style.setProperty('--foot-x',f.foot);ally.style.setProperty('--cast-px','146px');ally.style.setProperty('--nudge','0');}
@@ -119,6 +124,11 @@ $('#calm').onchange=e=>{opt.calm=e.target.checked;};
 // 심판 장면 고정
 $('#T').oninput=e=>{const T=+e.target.value;$('#Tv').textContent=T.toFixed(2)+'초';token++;clearAll();judgmentScene({target:enemy,calm:opt.calm}).still(T);hud.innerHTML=`<b>심판</b> — ${T.toFixed(2)}초 장면`;};
 addEventListener('resize',()=>{if(current?.mode==='judgment'&&!opt.loop)return;});
+// 데모 이펙트 장면 고정: 그 시각 한 장면만 (데모 페이지의 시간 막대와 같은 ms)
+function demoStill(ms){if(current?.mode!=='demo')return;const it=current.demo;token++;clearAll();$('#Dv').textContent=`${ms} ms · ${Math.round(ms*.06)}f`;const my=token;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(my===token)vfx.cel.still('demo-raw',it.self?ally:enemy,{name:it.name,from:ally},ms/1000);}));hud.innerHTML=`<b>${current.group} · ${current.label}</b> — ${it.name} · ${ms}ms`;}
+$('#D').max=String(Math.round(DEMO_LOOP*1000));$('#D').oninput=e=>demoStill(+e.target.value);
+$('#Dprev').onclick=()=>{const r=$('#D');r.value=String(Math.max(0,+r.value-17));demoStill(+r.value);};$('#Dnext').onclick=()=>{const r=$('#D');r.value=String(Math.min(+r.max,+r.value+17));demoStill(+r.value);};
+window.__demoStill=(group,label,ms)=>{const g=groups.find(x=>x.title===group),i=g?.items.findIndex(x=>x[0]===label);if(i==null||i<0)return false;const btn=[...document.querySelectorAll('details')].find(d=>d.querySelector('summary').textContent.trim()===group).querySelectorAll('.fx')[i];btn.click();token++;clearAll();$('#D').value=String(ms);demoStill(ms);return true;};
 setAlly('cyno');document.querySelector('#bgs button.on').click();
 // 주소에 #이펙트이름 을 붙이면 바로 재생 (예: vfx-lab.html#사이노/심판)
 const want=decodeURIComponent(location.hash.slice(1));if(want){const [g,l]=want.split('/');const btn=[...document.querySelectorAll('details')].find(d=>d.querySelector('summary').textContent.trim()===g)?.querySelectorAll('.fx');const i=groups.find(x=>x.title===g)?.items.findIndex(x=>x[0]===l);if(btn&&i>=0)btn[i].click();}

@@ -3,6 +3,7 @@
 // 그리는 규칙은 v0.37 붓(fx-brush.js)을 그대로 따른다: 선은 양 끝이 뾰족하거나 흐릿하고, 한 이펙트는 한 색 + 흰색.
 // 예외 두 가지: 두린의 불은 「그린 듯한」 셀 불꽃(toon-fire.js), 키니치는 픽셀(격자에 붙은 네모).
 import {brushStroke,brushRing,spikeStar,crescent,fleck,inkStroke,arcPoints,quadPoints} from './fx-brush.js';
+import {domePath,DOME_Y} from './vfx-kit.js';
 
 // ---------- 카드 → 모양 ----------
 // 근접(돌진) 여부도 여기서 정한다: 원거리 카드는 제자리에서 쏜다.
@@ -50,11 +51,11 @@ export function castPlan(kind,o,C0){
  if(kind==='wind-cleave')return [{fx:'chargeUp',at:'center',cols:C0.gale,from:true,hold:0},{fx:'varkaRush',at:'center',cols:C0.gale,from:true,delay:300,scale:1.35,hold:460}];
  if(kind==='partner-self'&&o.partner==='lynette')return [{fx:'lynetteCards',at:'body',cols:K.wind,hold:500}];
  if(kind==='durin-wing')return [{fx:'durinWing',at:'body',cols:K.fire,follow:true,opts:{big:!!o.big,hold:o.big?.85:.25},hold:200}];
- if(kind==='illuga-mirror-rev')return [{fx:'goldDomeRev',at:'body',cols:K.gold,hold:400}];
+ if(kind==='illuga-mirror-rev')return [{fx:'goldDomeRev',at:'feet',cols:K.gold,hold:400}];
  if(kind==='illuga-ult')return [{fx:'illugaUlt',at:'body',cols:K.gold,hold:1000}];
  if(kind==='illuga-bird-orbit')return [{fx:'birdOrbit',at:'body',cols:K.gold,opts:{span:o.span||300},hold:1250}];
  if(kind==='lyney-spot')return [{fx:'lyneySpot',at:'body',cols:K.magic,hold:700}];
- if(kind==='guard'&&o.shield&&h==='durin'&&!o.enemy)return [{fx:'goldDome',at:'body',cols:K.durinShield,opts:{},hold:300}];
+ if(kind==='guard'&&o.shield&&h==='durin'&&!o.enemy)return [{fx:'goldDome',at:'feet',cols:K.durinShield,opts:{},hold:300}];
  if(o.reflect&&h==='illuga')return [{fx:'moonSweep',at:'center',cols:K.gold,opts:{big:true},hold:360}];
  // 파트너 지원
  if(kind==='partner'){const p=o.partner;
@@ -75,7 +76,7 @@ export function castPlan(kind,o,C0){
   if(c==='j_reserve')return [{fx:'reservePulse',at:'body',cols:K.jahoda,hold:320}];
   if(c==='j_draw')return [{fx:'cardSwirl',at:'body',cols:K.teal,hold:280}];
   return [{fx:'clockwork',at:'feet',cols:K.teal,opts:{},hold:260}];}
- if(kind==='guard'&&o.shield&&h==='illuga'&&!o.enemy)return [{fx:'goldDome',at:'body',cols:K.gold,opts:{big:o.strength>1||o.card==='i_watch',mirror:o.card==='i_counter'},hold:300}];
+ if(kind==='guard'&&o.shield&&h==='illuga'&&!o.enemy)return [{fx:'goldDome',at:'feet',cols:K.gold,opts:{big:o.strength>1||o.card==='i_watch',mirror:o.card==='i_counter'},hold:300}];
  if(!['spear','counter','feint','arcane-wave','frost-finisher'].includes(kind))return null;
  // ---- 공격 ----
  if(h==='lohen'){if(ult)return [{fx:'lohenUlt',at:'center',cols:K.frost,from:true,hold:640}];
@@ -206,10 +207,11 @@ export function castFX(H){const {Particle,burst,motes,flash,ring,arcTrail,streak
    const ph=out3(t/.3);brushStroke(c,[[0,40*s],[0,40*s-260*s*ph]],{w:26*s*f,alpha:.5*f,cols,tail:'soft',head:'soft',belly:.4,glow:2,core:.4});}};},
  // 보호막이 둘러진다: 금빛 둥근 막 + 막 위를 도는 초승달 + 오르는 금가루. big: 빛줄기가 더해진다. mirror(되비추는 빛): 거울 조각이 돈다
  goldDome(cols,{big=false,mirror=false}){return {dur:1.3,spawn(sys,t,R,s){if(!this.s&&t>.06){this.s=1;motes(sys,0,0,cols,R,{n:big?18:12,r:58*s,rise:60*s,life:1,size:4*s,kind:'glint'});}},
-  draw(c,t,s){const o=out3(t/.22),f=1-sm(.75,1.3,t),r=48*s*(.8+.2*o)*(big?1.12:1);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(0,-r*.2,r*.1,0,0,r);g.addColorStop(0,rgba(cols.core,.04*f));g.addColorStop(.75,rgba(cols.main,.14*f*o));g.addColorStop(1,rgba(cols.main,.45*f*o));c.fillStyle=g;c.beginPath();c.ellipse(0,0,r*.92,r*1.08,0,0,TAU);c.fill();c.restore();
-   brushRing(c,0,0,r*.95,1.15,{w:6*s*o,alpha:.9*f,cols,pieces:4,front:Math.PI/2,seed:7,gap:.18,glow:2.2,rot:t*.4});
-   for(let i=0;i<2;i++){const a=t*3.2+i*Math.PI;crescent(c,0,0,r*.98,r*1.12,a,a+1.3,{w:4.5*s,alpha:.9*f*o,cols,glow:1.8});}
-   if(mirror)for(let i=0;i<6;i++){const a=t*1.6+i/6*TAU,x=Math.cos(a)*r*1.15,y=Math.sin(a)*r*.5;spikeStar(c,x,y,14*s,{alpha:f*o*(.5+.5*Math.sin(a)),cols,rot:a,seed:i,thick:.2,glow:1.6});}
+  // v0.56 §2-16: 돔 모양(옆면 세로 + 반원 지붕, 높이 = 반폭 × DOME_Y) — 발밑에 놓고 머리까지 감싼다. 장식(고리 · 초승달)은 지붕 가운데.
+  draw(c,t,s){const o=out3(t/.22),f=1-sm(.75,1.3,t),r=56*s*(.8+.2*o)*(big?1.12:1),cy=-4*s,top=cy-r*DOME_Y,cap=cy-r*(DOME_Y-1);c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(0,top,0,cy);g.addColorStop(0,rgba(cols.main,.45*f*o));g.addColorStop(.4,rgba(cols.main,.14*f*o));g.addColorStop(1,rgba(cols.core,.04*f));c.fillStyle=g;domePath(c,cy,r);c.fill();c.restore();
+   c.save();c.translate(0,cap);brushRing(c,0,0,r*.95,1.15,{w:6*s*o,alpha:.9*f,cols,pieces:4,front:Math.PI/2,seed:7,gap:.18,glow:2.2,rot:t*.4});
+   for(let i=0;i<2;i++){const a=t*3.2+i*Math.PI;crescent(c,0,0,r*.98,r*1.12,a,a+1.3,{w:4.5*s,alpha:.9*f*o,cols,glow:1.8});}c.restore();
+   if(mirror)for(let i=0;i<6;i++){const a=t*1.6+i/6*TAU,x=Math.cos(a)*r*1.15,y=cap+Math.sin(a)*r*.5;spikeStar(c,x,y,14*s,{alpha:f*o*(.5+.5*Math.sin(a)),cols,rot:a,seed:i,thick:.2,glow:1.6});}
    if(big)rays(c,0,-r*.2,r*2,10,cols.main,.35*f*o,t*.4,.05);
    if(t<.35)ring(c,0,r*.85,r*.4+r*1.1*out3(t/.35),7*s,cols.main,(1-t/.35),.3);}}},
  // 금빛 새: 일루가에게서 날아올라 파티 위를 가로지른다

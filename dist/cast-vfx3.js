@@ -128,7 +128,7 @@ export function castPlan3(kind,o){const K=CAST55_COLORS,h=o.hero,ult=!!o.ultimat
  if(kind==='baron-bunny')return [{fx:'baronBunny',at:'center',cols:K.bunny,hold:520}];
  if(kind==='partner'){if(o.partner==='ororon')return [{fx:'soulArrow',at:'center',cols:K.soul,from:true,hold:240}];if(o.partner==='keqing')return [{fx:'keqingBlade',at:'center',cols:K.electro,hold:260}];if(o.partner==='amber')return [{fx:'baronBunny',at:'center',cols:K.bunny,hold:480}];return null;}
  if(!CAST55.includes(h))return null;
- if(kind==='guard'&&o.shield&&!o.enemy)return [{fx:'shield',at:'body',cols:h==='citlali'?K.obsidian:h==='ganyu'?K.cryo:K.dendro,hold:300}];
+ if(kind==='guard'&&o.shield&&!o.enemy)return [{fx:'shield',at:'feet',cols:h==='citlali'?K.obsidian:h==='ganyu'?K.cryo:K.dendro,hold:300}];
  if(!['spear','counter','feint','arcane-wave','frost-finisher'].includes(kind))return null;
  if(h==='citlali'){if(st==='rain')return [{fx:'obsidianRain',at:'center',cols:K.obsidian,hold:260,delay:late?60*o.index:0}];return [{fx:'obsidianShard',at:'center',cols:K.obsidian,from:true,hold:240}];}
  if(h==='ganyu'){if(ult||st==='bloom')return [{fx:'frostBloom',at:'center',cols:K.cryo,opts:{big:ult},hold:200,delay:late?70*o.index:0}];return [{fx:'frostArrow',at:'center',cols:K.cryo,from:true,opts:{big:st==='arrowBig'},hold:200}];}

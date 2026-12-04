@@ -1826,11 +1826,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 40758,
-      "sha256": "b8029a9f15ee9740db47dfaf9085df07eb3aef438b51c0ba0bd5fe755b3fd759",
+      "bytes": 73542,
+      "sha256": "4fec2b1edb74ecc716c9d7ccb947d7b1f5b6c294114a615f64d0f0ca209237f3",
       "alpha_extrema": [
         0,
         255
@@ -1872,11 +1872,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 19466,
-      "sha256": "0788525b412da0b690b1650f04ce829feb25e8893cf5358c965bd6cfd81ce4eb",
+      "bytes": 65558,
+      "sha256": "6ca56ac870899e24f620986171d7f2536619fda25eac0619927dd9bc846a846d",
       "alpha_extrema": [
         0,
         255
@@ -1964,11 +1964,11 @@
         1024
       ],
       "size": [
-        512,
-        512
+        600,
+        600
       ],
-      "bytes": 16942,
-      "sha256": "d6200a4250147987226c79afa4432ddc6f95b98a83a07a0b2ba742ae89ad1dc7",
+      "bytes": 47748,
+      "sha256": "6e09554b620f0093d71fbd31fc9c7d9876b99ea83cf07fbd21806a3b56aad93e",
       "alpha_extrema": [
         0,
         255
@@ -2521,7 +2521,7 @@
     }
   ],
   "total_files": 58,
-  "total_bytes": 17645470,
+  "total_bytes": 17232884,
   "source_total_bytes": 61951526,
   "usage_recommendations": {
     "hudFace": "portraits/<hero>.webp and portraits/<hero>-collapse.webp; dedicated 300x300 tight face art",

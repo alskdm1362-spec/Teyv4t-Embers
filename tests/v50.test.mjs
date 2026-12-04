@@ -103,12 +103,12 @@ test('v0.50 판 번호 · 손대지 않은 것',()=>{
 
 test('v0.50 후속: 타격(데미지 숫자 · 타격음 · 흔들림 · 빛무리 · 카메라 「타격」)은 이펙트가 적에게 닿는 순간',async()=>{
  const {IMPACT_MS,IMPACT_FALLBACK,impactMs}=await import('../dist/impact-times.js');const {FX_KEYS}=await import('../dist/layout-tuning.js');
- const all=new Set(Object.values(FX_KEYS).flat());for(const k of Object.keys(IMPACT_MS))assert.ok(all.has(k),k+' 는 FX_KEYS에 있는 키');
+ const all=new Set(Object.values(FX_KEYS).flat());for(const k of Object.keys(IMPACT_MS))assert.ok(all.has(k)||/^(enemy|echo):/.test(k),k+' 는 FX_KEYS에 있는 키(v0.56: 적 동작 enemy: · 추가타 echo: 칸은 따로)');
  for(const k of ['l_strike','l_pierce','lohen_ult','lohen_support','d_comet','durin_ult','i_strike','j_strike','k_shot','kinich_support','y_arrow','lyney_ult','c_thrust','cyno_ult'])assert.ok(IMPACT_MS[k]?.i?.length,k+' 잰 값 있음');
  for(const [k,e] of Object.entries(IMPACT_MS))for(const v of [...(e.i||[]),...(e.r||[])])assert.ok(Number.isInteger(v)&&v>=0&&v<2000,k);
  assert.equal(impactMs('lohen_ult'),IMPACT_MS.lohen_ult.i[0]);assert.equal(impactMs('d_comet',{index:1}),IMPACT_MS.d_comet.i[1]);assert.equal(impactMs('d_comet',{index:7}),IMPACT_MS.d_comet.i.at(-1),'모자라면 마지막 값');
  assert.equal(impactMs('k_shot',{index:2,repeat:true}),IMPACT_MS.k_shot.r[2]);assert.equal(impactMs('no_such'),IMPACT_FALLBACK);
- const motion=src('motion.js');assert.ok(motion.includes("else await wait(this.ms(Math.max(0,impactMs(action.type==='ultimate'?owner+'_ult':action.type==='support'?owner+'_support':playedKey,{index,repeat})-(action.type==='ultimate'&&index===0&&cut?.skip||0))));"),'착탄까지 기다림(컷신 뒤 이펙트 앞부분을 건너뛰면 그만큼 덜)');assert.doesNotMatch(motion,/else await wait\(this\.ms\(90\)\);/);
+ const motion=src('motion.js');assert.ok(motion.includes("else await wait(this.ms(Math.max(0,(e._echo?impactMs('echo:'+e._echo):impactMs(action.type==='ultimate'?owner+'_ult':action.type==='support'?owner+'_support':playedKey,{index,repeat}))-(action.type==='ultimate'&&index===0&&cut?.skip||0))));"),'착탄까지 기다림(컷신 뒤 이펙트 앞부분을 건너뛰면 그만큼 덜)');assert.doesNotMatch(motion,/else await wait\(this\.ms\(90\)\);/);
  // 데미지 숫자 · 카메라 접촉 · 빛무리는 그 기다림 뒤
  const i=motion.indexOf('impactMs(action.type'),j=motion.indexOf("cam.contact();if(action.type==='ultimate')this.flare",i),k=motion.indexOf('const damageText=this.float(enemy,e.amount)',i);assert.ok(i>0&&j>i&&k>j);
  assert.ok(fs.existsSync(new URL('../tools/impact-times.py',import.meta.url))&&fs.existsSync(new URL('../tools/impact-probe.js',import.meta.url)));

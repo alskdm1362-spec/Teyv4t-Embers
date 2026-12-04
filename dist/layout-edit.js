@@ -23,7 +23,7 @@ export function startLayoutEdit(app){
  // 임시값 자세: 팔다리 좌표가 없어 idle 값을 빌려 쓰던 칸(시작할 때 기준). 고치면 그 자세의 값이 되고, 내보낼 때 to를 통째로 적는다.
  const origTemp=new Set([...TUNABLES].filter(([,d])=>d.temp?.()).map(([key])=>key));
  const restoreOrig=key=>{setTunable(key,orig.get(key));if(origTemp.has(key))tunable(key).unset?.();};
- const ui={mode:'loss',scene:FIRST[0],hero:null,pose:{},part:'eyes',cutinKind:'injury-eye',forced:{},motion:false,side:'right',folded:false,before:false,cutinOpen:false,noMask:false};
+ const ui={mode:'loss',scene:FIRST[0],hero:null,pose:{},part:'eyes',cutinKind:'injury-eye',forced:{},motion:false,side:'right',folded:false,before:false,cutinOpen:false,noMask:false,zoom:1,pan:{x:0,y:0}};
  let changes={};                 // key -> {to,scene,note}
  let undo=[],redo=[];            // [{key,from,to}]
  let drag=null,slide=null;
@@ -63,7 +63,7 @@ export function startLayoutEdit(app){
   const p=party();if(!p.includes(ui.hero))ui.hero=p[0]||ui.hero||Object.keys(SPRITE_TUNE)[0];
   pushView();redraw();persist();}
  /** 값이 바뀐 뒤: 전투 화면을 다시 그리고(컷인이 떠 있으면 컷인 그림만), 패널 · 손잡이를 고친다. */
- function redraw(){if(!show.st.playing){app.render();applyCutin();syncLossGlitch();}panel();requestAnimationFrame(handles);if(ui.mode==='show')requestAnimationFrame(()=>show.refresh());}
+ function redraw(){applyZoom();if(!show.st.playing){app.render();applyCutin();syncLossGlitch();}panel();requestAnimationFrame(handles);if(ui.mode==='show')requestAnimationFrame(()=>show.refresh());}
  function applyCutin(){const img=$('.cutin-shade .cutin-art');if(!img||!ui.cutinOpen)return;const t=cutinTune(ui.hero,ui.cutinKind);img.style.setProperty('--cutin-x',t.x);img.style.setProperty('--cutin-y',t.y);img.style.setProperty('--cutin-zoom',t.zoom);}
  function openCutin(){app.closeCutins();const kind=ui.cutinKind,id=ui.hero;if(!id)return;const appKind=kind.startsWith('breakdown')?'breakdown':kind==='injury-eye'?'injury-eyes':kind==='injury-arm'?'injury-rightArm':kind==='injury-leg'?'injury-rightLeg':kind;
   ui.cutinOpen=true;void app.openCutin(id,appKind,kind==='breakdown-2'?2:1);const shade=$('.cutin-shade');if(shade){shade.onclick=null;shade.classList.add('le-held');}requestAnimationFrame(()=>{applyCutin();handles();});panel();}
@@ -73,6 +73,20 @@ export function startLayoutEdit(app){
  {const link=document.createElement('link');link.rel='stylesheet';link.href='layout-edit.css';document.head.append(link);}
  const root=document.createElement('aside');root.id='layout-edit';document.body.append(root);
  const overlay=document.createElement('div');overlay.id='le-overlay';document.body.append(overlay);
+ // ── 화면 확대 (v0.56) — 결손 좌표처럼 작은 칸을 고칠 때 게임 화면만 키운다. 손잡이는 화면 좌표를 다시 읽으므로 확대된 그대로 끌린다. 값의 단위(그림 %)는 바뀌지 않는다.
+ const ZOOM_MIN=1,ZOOM_MAX=6;
+ function applyZoom(){const g=$('#game');if(!g)return;const on=ui.zoom>1.001;g.style.scale=on?String(ui.zoom):'';g.style.translate=on?`${ui.pan.x}px ${ui.pan.y}px`:'';document.body.classList.toggle('le-zoomed',on);}
+ function zoomAt(z,px,py){const g=$('#game');if(!g)return;z=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,+z.toFixed(2)));const r=g.getBoundingClientRect(),cx=r.left+r.width/2-ui.pan.x,cy=r.top+r.height/2-ui.pan.y;
+  if(px==null){px=innerWidth/2;py=innerHeight/2;}const vx=(px-cx-ui.pan.x)/ui.zoom,vy=(py-cy-ui.pan.y)/ui.zoom;ui.zoom=z;ui.pan=z<=1.001?{x:0,y:0}:{x:px-cx-z*vx,y:py-cy-z*vy};applyZoom();requestAnimationFrame(()=>{handles();if(ui.mode==='show')show.refresh?.();});panel();}
+ function zoomToHero(z){const g=$('#game'),hit=ui.hero&&(lossGeo(ui.hero)||spriteGeo(ui.hero));if(!g||!hit){zoomAt(z);return;}const r=hit.r,key=ui.mode==='loss'&&selectedKeys()[0],b=key&&current(key);
+  const px=b?r.left+b.x/100*r.width:r.left+r.width/2,py=b?r.top+b.y/100*r.height:r.top+r.height/2,gr=g.getBoundingClientRect(),cx=gr.left+gr.width/2-ui.pan.x,cy=gr.top+gr.height/2-ui.pan.y;
+  z=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,z));const vx=(px-cx-ui.pan.x)/ui.zoom,vy=(py-cy-ui.pan.y)/ui.zoom;ui.zoom=z;const pr=root.getBoundingClientRect(),free=ui.folded?[0,innerWidth]:ui.side==='right'?[0,pr.left]:[pr.right,innerWidth],mx=(free[0]+free[1])/2;ui.pan={x:mx-cx-z*vx,y:innerHeight/2-cy-z*vy};applyZoom();requestAnimationFrame(handles);panel();}
+ let pan=null,spaceDown=false;
+ addEventListener('wheel',e=>{if(e.target.closest?.('#layout-edit'))return;if(ui.mode==='cutin'&&ui.cutinOpen&&e.target.closest?.('.le-cutin-pad'))return;e.preventDefault();zoomAt(ui.zoom*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);},{passive:false,capture:true});
+ addEventListener('pointerdown',e=>{if(e.target.closest?.('#layout-edit'))return;if(!(e.button===1||(spaceDown&&e.button===0))||ui.zoom<=1.001)return;e.preventDefault();e.stopPropagation();pan={x:e.clientX,y:e.clientY,from:{...ui.pan},id:e.pointerId};document.body.classList.add('le-panning');},true);
+ addEventListener('pointermove',e=>{if(!pan)return;e.stopPropagation();ui.pan={x:pan.from.x+e.clientX-pan.x,y:pan.from.y+e.clientY-pan.y};applyZoom();handles();},true);
+ const endPan=()=>{if(!pan)return;pan=null;document.body.classList.remove('le-panning');handles();};addEventListener('pointerup',endPan,true);addEventListener('pointercancel',endPan,true);
+ addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;});addEventListener('blur',()=>{spaceDown=false;});
  const note=document.createElement('div');note.id='le-toast';document.body.append(note);let noteTimer;
  function toast(text){note.textContent=text;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2200);}
  const fieldRow=(key)=>{const d=tunable(key);if(!d)return '';const v=current(key),o=orig.get(key),label=key.split('.').slice(-1)[0];
@@ -105,6 +119,7 @@ export function startLayoutEdit(app){
    <section class="le-target">${body}</section>
    ${keys.length?`<label class="le-line le-note"><span>메모</span><input type="text" data-le="note" data-key="${noteKey}" maxlength="80" placeholder="예: 앞머리에 가려 눈 패치를 조금 위로" value="${esc(changes[noteKey]?.note||'')}"></label>`:''}
    <div class="le-row"><button type="button" data-le="reset" title="R">원래 값으로 (R)</button><button type="button" data-le="before" class="${ui.before?'on':''}" title="B">전후 비교 (B)</button></div>
+   <div class="le-row le-zoom"><span>화면 확대 <b>${Math.round(ui.zoom*100)}%</b></span><button type="button" data-le="zoom-out" title="-" ${ui.zoom<=1.001?'disabled':''}>−</button><button type="button" data-le="zoom-in" title="+" ${ui.zoom>=6?'disabled':''}>+</button><button type="button" data-le="zoom-hero" title="F" ${ui.hero?'':'disabled'}>고른 칸 확대 (F)</button><button type="button" data-le="zoom-reset" title="0" ${ui.zoom<=1.001?'disabled':''}>1:1 (0)</button></div>
    <div class="le-row"><button type="button" data-le="undo" ${undo.length?'':'disabled'} title="Ctrl+Z">되돌리기</button><button type="button" data-le="redo" ${redo.length?'':'disabled'} title="Ctrl+Shift+Z">다시 하기</button></div>
    <h4>바뀐 목록 <em>${list.length}</em></h4>
    <ul class="le-changes">${list.length?list.map(([key,c])=>`<li><button type="button" data-le-jump="${key}"><b>${key}</b><span>${esc(changeLine(tunable(key),orig.get(key),c.to))}</span>${c.note?`<i>· ${esc(c.note)}</i>`:''}</button></li>`).join(''):'<li class="le-empty">아직 고친 것이 없습니다.</li>'}</ul>
@@ -113,7 +128,7 @@ export function startLayoutEdit(app){
    <div class="le-row"><button type="button" class="le-primary" data-le="copy" ${list.length?'':'disabled'}>복사</button><button type="button" class="le-primary" data-le="file" ${list.length?'':'disabled'}>파일로 저장</button></div>
    <div class="le-row"><button type="button" data-le="clear" ${Object.keys(changes).length?'':'disabled'}>모두 지우기</button></div>
    <label class="le-check"><input type="checkbox" data-le="motion" ${ui.motion?'checked':''}> 움직임 켜기 (숨쉬기 · 글리치 애니메이션)</label>
-   <p class="le-keys">방향키 1 · Shift 10 · Alt 0.1 &nbsp;|&nbsp; Ctrl+Z · Ctrl+Shift+Z &nbsp;|&nbsp; R 원래 값 · B 전후 비교 · M 마스크 숨기기</p>
+   <p class="le-keys">방향키 1 · Shift 10 · Alt 0.1 &nbsp;|&nbsp; Ctrl+Z · Ctrl+Shift+Z &nbsp;|&nbsp; R 원래 값 · B 전후 비교 · M 마스크 숨기기<br>휠 / + − 화면 확대 · F 고른 칸 확대 · 0 원래 크기 · 가운데 버튼이나 Space+끌기로 화면 옮기기</p>
   </div>`;
  }
 
@@ -187,6 +202,10 @@ export function startLayoutEdit(app){
   else if(name==='cutin-open')openCutin();
   else if(name==='cutin-close')closeCutin();
   else if(name==='reset')resetSelected();
+  else if(name==='zoom-in')zoomAt(ui.zoom*1.25);
+  else if(name==='zoom-out')zoomAt(ui.zoom/1.25);
+  else if(name==='zoom-reset')zoomAt(1);
+  else if(name==='zoom-hero')zoomToHero(Math.max(3,ui.zoom));
   else if(name==='flip'){const key=selectedKeys()[0],b=key&&current(key);if(b?.joint){put(key,{...b,joint:b.joint==='a'?'b':'a'});redraw();}}
   else if(name==='before')toggleBefore();
   else if(name==='undo')step(undo,redo,'from');
@@ -245,6 +264,11 @@ export function startLayoutEdit(app){
   if(e.key==='r'||e.key==='R'){e.preventDefault();e.stopPropagation();return resetSelected();}
   if(e.key==='b'||e.key==='B'){e.preventDefault();e.stopPropagation();return toggleBefore();}
   if(e.key==='m'||e.key==='M'){e.preventDefault();e.stopPropagation();return toggleMask();}
+  if(e.code==='Space'){e.preventDefault();spaceDown=true;return;}
+  if(e.key==='+'||e.key==='='){e.preventDefault();e.stopPropagation();return zoomAt(ui.zoom*1.25);}
+  if(e.key==='-'||e.key==='_'){e.preventDefault();e.stopPropagation();return zoomAt(ui.zoom/1.25);}
+  if(e.key==='0'){e.preventDefault();e.stopPropagation();return zoomAt(1);}
+  if(e.key==='f'||e.key==='F'){e.preventDefault();e.stopPropagation();return zoomToHero(Math.max(3,ui.zoom));}
   if(!e.key.startsWith('Arrow')||ui.before||ui.mode==='show')return;const keys=selectedKeys();if(!keys.length)return;e.preventDefault();e.stopPropagation();
   const n=e.shiftKey?10:e.altKey?.1:1,dx=e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0,dy=e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0,id=ui.hero;
   if(ui.mode==='sprite'){const p=poseOf(id),g=spriteGeo(id),scale=current(`sprite.${id}.${p}.scale`),cast=g?.cast||145;if(dx)put(`sprite.${id}.${p}.foot`,current(`sprite.${id}.${p}.foot`)-dx/(cast*scale));if(dy)put(`sprite.${id}.${p}.y`,current(`sprite.${id}.${p}.y`)+dy);}

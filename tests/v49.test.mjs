@@ -8,13 +8,13 @@ import {settingsMarkup} from '../dist/menu-ui.js';
 import {GUIDE,GUIDE_SHOTS} from '../dist/guide.js';
 import {VERSION} from '../dist/version.js';
 const src=name=>fs.readFileSync(new URL('../dist/'+name,import.meta.url),'utf8'),exists=name=>fs.existsSync(new URL('../dist/'+name,import.meta.url));
-const POSES={lohen:5,durin:5,kinich:5,cyno:5,illuga:5,jahoda:7,lyney:7};
+const POSES={lohen:8,durin:9,kinich:6,cyno:11,illuga:9,jahoda:7,lyney:8}; // v0.56: 12-04 PSD 자세로 바꿈(야호다는 PSD에 없어 그대로)
 
 test('v0.49 §2-0 위치값 한곳: sprite numbers live in layout-tuning.js and cast-art.js reads them unchanged',()=>{
  assert.deepEqual(Object.keys(SPRITE_TUNE),Object.keys(HEROES));
  for(const [id,n] of Object.entries(POSES)){assert.equal(Object.keys(SPRITE_TUNE[id]).length,n,id);assert.ok(SPRITE_TUNE[id].idle&&SPRITE_TUNE[id].guard&&SPRITE_TUNE[id].collapse&&SPRITE_TUNE[id].attack1,id);}
- // v0.48까지의 값 그대로(표본): 발 x · 배율(= base × 포즈 비율, 소수 넷째 자리)
- assert.deepEqual(spriteFrame('lohen','guard'),{foot:.343,scale:1.2511,y:0});assert.deepEqual(spriteFrame('cyno'),{foot:.69,scale:1.2646,y:0});assert.equal(spriteFrame('jahoda','draw').scale,+(1.3812*.7062).toFixed(4));
+ // 표본: v0.56 PSD 그림은 한 캔버스라 자세마다 발 x · 배율이 같다. 야호다는 v0.48 값 그대로(배율 = base × 포즈 비율, 소수 넷째 자리)
+ assert.deepEqual(spriteFrame('lohen','guard'),{foot:.431,scale:1.6786,y:0});assert.deepEqual(spriteFrame('cyno'),{foot:.527,scale:1.6786,y:0});assert.equal(spriteFrame('jahoda','draw').scale,+(1.3812*.7062).toFixed(4));
  assert.deepEqual(spriteFrame('lohen','no-such-pose'),spriteFrame('lohen','idle'),'없는 자세는 대기 자세 값');
  for(const [id,poses] of Object.entries(SPRITE_TUNE))for(const [pose,t] of Object.entries(poses)){assert.equal(t.y,0,'세로 보정 기본값은 0');assert.equal(CAST_FEET[id][pose],t.foot);if(pose!=='idle')assert.ok(Math.abs(CAST_SPRITES[id].base*CAST_SPRITES[id].poses[pose]-t.scale)<1e-9);}
  assert.equal(CAST_SPRITES.durin.base,SPRITE_TUNE.durin.idle.scale);assert.equal(CAST_FOOT_X.lyney,SPRITE_TUNE.lyney.idle.foot);assert.equal(CAST_NUDGE,SPRITE_NUDGE);assert.deepEqual(Object.keys(CAST_SPRITES),Object.keys(HEROES));
@@ -27,7 +27,7 @@ test('v0.49 §2-0 위치값 한곳: sprite numbers live in layout-tuning.js and 
 
 test('v0.49 §2-0 등록부: every draggable value has a fixed key, a kind, a unit and a place it applies to',()=>{
  const keys=[...TUNABLES.keys()],count=p=>keys.filter(k=>k.startsWith(p)).length;
- assert.equal(count('sprite.'),61*3+10);assert.equal(count('loss.'),61+61*4,'눈 61 + 팔다리는 모든 자세(2판) — v0.55 신규 3인 22자세 포함');assert.equal(count('cutin.'),10*7);assert.equal(TUNABLES.size-[...TUNABLES.keys()].filter(k=>/^(camera|fx)\./.test(k)).length,568,'칸 수(camera · fx 제외) — v0.49 368 + v0.55 신규 3인 200');
+ assert.equal(count('sprite.'),80*3+10);assert.equal(count('loss.'),80+80*4,'눈 80 + 팔다리는 모든 자세(2판) — v0.56 PSD 자세 80장');assert.equal(count('cutin.'),10*7);assert.equal(TUNABLES.size-[...TUNABLES.keys()].filter(k=>/^(camera|fx)\./.test(k)).length,720,'칸 수(camera · fx 제외) — v0.55 568 + v0.56 PSD 자세 19장 × 8');
  for(const k of ['sprite.lohen.guard.foot','sprite.lohen.guard.y','sprite.lohen.guard.scale','sprite.jahoda.nudge','loss.lyney.idle.eyes','loss.cyno.collapse.leftLeg','cutin.cyno.injury-eye','cutin.kinich.injury-arm','cutin.durin.breakdown-2'])assert.ok(tunable(k),k);
  assert.equal(tunable('loss.lohen.attack1.leftArm').kind,'lossbox','2판: 공격 자세의 팔다리도 등록부에 있다');assert.equal(TUNABLE_KINDS.lossbox,'결손 상자');
  for(const d of TUNABLES.values()){assert.ok(TUNABLE_KINDS[d.kind],d.key);assert.ok(d.unit&&d.applies,d.key);if(['camera','fx'].includes(d.group))continue;assert.ok(['sprite','loss','cutin'].includes(d.group));assert.ok(Object.keys(d.fields).length>=1);const v=d.get();assert.ok(isSingle(d)?typeof v==='number':Object.entries(d.fields).every(([f,spec])=>spec.enum?spec.enum.includes(v[f]):typeof v[f]==='number'),d.key);}
@@ -49,7 +49,7 @@ test('v0.49 §1-5 · §1-6 결손 좌표: eyes and limbs for every pose, limbs c
     limbs++;assert.deepEqual(Object.keys(b),['x','y','w','h','r','joint','alpha','feather','band','gap','frags'],`${id}/${pose}/${part}`);assert.ok(['a','b'].includes(b.joint));
     // 12-01: 나모 님 검수 값이 들어오면서 처음 값(비움 0 · 흐림 2 · 띠 10 · 간격 0 · 파편 0)에서 바뀐 칸이 있다 — 등록부 범위 안인지만 본다
     {const F=tunable(`loss.${id}.${pose}.${part}`).fields;for(const f of ['alpha','feather','band','gap','frags'])assert.ok(typeof b[f]==='number'&&b[f]>=F[f].min&&b[f]<=F[f].max,`${id}/${pose}/${part}.${f}=${b[f]}`);}}}}
- assert.equal(limbs,39*4,'작업 지시서는 148이라 적었지만 자세가 39장이라 156');
+ assert.equal(limbs,58*4,'v0.56: 바꾼 여섯 명은 모든 자세 51장 + 야호다 7장 — 임의 지정, 나모 님 검수 대기');
  assert.deepEqual(lossBox('lohen','idle','eyes'),LOSS_BOXES.lohen.idle.eyes);assert.equal(lossBox('nobody','idle','eyes'),null);assert.ok(isLimb('leftArm')&&!isLimb('eyes'));
  // 좌표가 없는 자세의 팔다리는 idle 값을 임시로 쓴다(눈은 그렇지 않다). 고치면 그 자세의 값이 되고, unset으로 다시 임시값으로.
  const key='loss.cyno.attack1.leftLeg',d=tunable(key),own=LOSS_BOXES.cyno.attack1.leftLeg;assert.equal(d.temp(),false);
@@ -64,14 +64,14 @@ test('v0.49 §1-5 · §1-6 결손 좌표: eyes and limbs for every pose, limbs c
 test('v0.49 §1 결손 표현: only 결손(3) parts show; eyes get a patch, limbs get a mask on the picture and a thin band at the cut',()=>{
  const s=createGame(3,{tutorial:false}),h=s.heroes.lohen;
  assert.equal(lossLayerHTML('lohen',h),'','다친 곳이 없으면 덮개도 없다');assert.equal(lossMaskStyle('lohen',h),'');h.body.eyes=2;h.body.leftArm=1;assert.equal(lossLayerHTML('lohen',h),'','경상 · 중상에는 붙이지 않는다');assert.equal(lossMaskStyle('lohen',h),'');
- h.body.eyes=3;let html=lossLayerHTML('lohen',h);assert.match(html,/^<span class="loss-glitch" data-loss="lohen" aria-hidden="true"><i class="loss-patch" data-part="eyes" style="--x:52;--y:12\.5;--w:11;--h:5;--r:0;--t:\d+ms;--d:-?\d+ms;--o:[\d.]+;--j:-?\d+ms"><\/i><\/span>$/);
+ h.body.eyes=3;let html=lossLayerHTML('lohen',h);assert.match(html,/^<span class="loss-glitch" data-loss="lohen" aria-hidden="true"><i class="loss-patch" data-part="eyes" style="--x:43\.2;--y:49;--w:5\.5;--h:2\.6;--r:0;--t:\d+ms;--d:-?\d+ms;--o:[\d.]+;--j:-?\d+ms"><\/i><\/span>$/);
  assert.equal(lossMaskStyle('lohen',h),'','눈은 마스크로 비우지 않는다(§1-5)');
  for(const part of PARTS)h.body[part]=3;html=lossLayerHTML('lohen',h);assert.deepEqual(lossParts(h),[...PARTS]);
  // 눈 패치 1 + 팔다리마다 절단면 띠 1 · 파편 자리 3(기본 0개라 모두 꺼짐). 팔다리를 통째로 덮는 패치는 없다(1판 방식 폐기).
  assert.equal((html.match(/<i /g)||[]).length,1+4*4);assert.equal((html.match(/class="loss-patch loss-band" data-part="\w+" data-piece="band"/g)||[]).length,4);assert.equal((html.match(/class="loss-patch loss-frag off"/g)||[]).length,12);assert.equal((html.match(/class="loss-patch" /g)||[]).length,1);
  // 2판: 공격 자세에서도 숨기지 않는다 — 띠도 마스크도 그 자세 값으로
  for(const pose of ['attack1','attack2','guard','collapse']){const out=lossLayerHTML('lohen',h,{pose});assert.equal((out.match(/class="loss-patch loss-band"/g)||[]).length,4,pose);assert.doesNotMatch(out,/loss-band off/);assert.match(lossMaskStyle('lohen',h,{pose}),/^--loss-mask:url\('data:image\/svg\+xml,/,pose);assert.notEqual(lossMaskStyle('lohen',h,{pose}),lossMaskStyle('lohen',h),pose+': 자세마다 다른 마스크');}
- assert.match(lossLayerHTML('lohen',h,{pose:'attack1'}),/class="loss-patch" data-part="eyes" style="--x:80;/);assert.match(lossLayerHTML('lohen',h,{pose:'collapse'}),/--x:61\.5;--y:38\.5;/);
+ assert.match(lossLayerHTML('lohen',h,{pose:'attack1'}),/class="loss-patch" data-part="eyes" style="--x:50\.2;/);assert.match(lossLayerHTML('lohen',h,{pose:'collapse'}),/--x:46\.3;--y:50\.3;/);
  // 패치마다 속도(0.9~1.1배)와 시작 칸이 다르다. 다시 그려도 같다.
  html=lossLayerHTML('lohen',h,{pose:'collapse'});const times=[...html.matchAll(/--t:(\d+)ms;--d:(-?\d+)ms/g)].map(m=>[+m[1],+m[2]]);assert.equal(times.length,17);for(const [t,d] of times){assert.ok(t>=Math.floor(1067/1.1)&&t<=Math.ceil(1067/.9),'속도 '+t);assert.ok(d<=0&&-d<t);}assert.ok(new Set(times.map(String)).size>=12);assert.equal(html,lossLayerHTML('lohen',h,{pose:'collapse'}));
  // 띠 · 파편의 자리: 절단면(joint)에서 팔다리 쪽으로. 두께 = 길이의 band%, 폭 = 110%, 간격만큼 떨어지고, 파편은 70 · 50 · 35% 크기로 띠 두께의 1.5배씩
@@ -133,7 +133,7 @@ test('v0.49 §2 배치 편집 모드: only behind ?qa=1&edit=1, registry-only, a
  const from={sprite:getTunable('sprite.cyno.guard.foot'),box:getTunable('loss.lyney.idle.eyes'),cut:getTunable('cutin.kinich.injury-arm')};
  const changes=[{scene:'eyesLoss',key:'loss.lyney.idle.eyes',from:from.box,to:{...from.box,x:43,y:21.8,w:20.5,r:-4},note:'앞머리에 가려 살짝 위로'},{scene:'eyesLoss',key:'sprite.cyno.guard.foot',from:from.sprite,to:.512,note:'방패가 몸보다 앞으로'},{scene:'injury',key:'cutin.kinich.injury-arm',from:from.cut,to:{x:-6,y:0,zoom:1.12},note:''}];
  const text=formatFeedback({version:VERSION,date:'2026-12-01T21:40',changes});
- assert.match(text,/^\[잔불 배치 수정\] 개발판 0\.\d+ · 2026-12-01 21:40 · 기준 해상도 1280×720\n장면 eyesLoss\n- loss\.lyney\.idle\.eyes +x 66\.5→43\.0  y 32\.5→21\.8  w 9\.0→20\.5  r 0→-4  · 앞머리에 가려 살짝 위로\n- sprite\.cyno\.guard\.foot +0\.735→0\.512  · 방패가 몸보다 앞으로\n장면 injury\n- cutin\.kinich\.injury-arm +x 0→-6%  zoom 1\.00→1\.12\n```json\n/);
+ assert.match(text,/^\[잔불 배치 수정\] 개발판 0\.\d+ · 2026-12-01 21:40 · 기준 해상도 1280×720\n장면 eyesLoss\n- loss\.lyney\.idle\.eyes +x 49\.7→43\.0  y 48\.3→21\.8  w 5\.5→20\.5  r 0→-4  · 앞머리에 가려 살짝 위로\n- sprite\.cyno\.guard\.foot +0\.527→0\.512  · 방패가 몸보다 앞으로\n장면 injury\n- cutin\.kinich\.injury-arm +x 0→-6%  zoom 1\.00→1\.12\n```json\n/);
  assert.doesNotMatch(text.split('```')[0],/ h \d/,'바뀌지 않은 칸은 넣지 않는다');
  const data=parseFeedback(text);assert.deepEqual(data.changes,changes);assert.deepEqual(parseFeedback(JSON.stringify(data)).changes,changes,'파일로 저장한 JSON도 같은 내용');
  const r=applyFeedback({changes:[...changes,{key:'loss.lyney.idle.tail',to:{x:1,y:1,w:1,h:1,r:0}},{key:'sprite.cyno.guard.foot'}]});

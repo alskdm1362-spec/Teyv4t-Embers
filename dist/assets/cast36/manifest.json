@@ -1,5 +1,5 @@
 {
- "note": "v0.36 new cast (kinich, lyney, cyno), partners, loss art and extra cards for lohen/durin/jahoda. Converted from the supplied PNGs. v0.55: citlali · ganyu · collei (+ ororon · keqing · amber) from 신규캐릭터.zip, faces · banners zips and the PSD sprite layers (600×600 canvas, ground line at the bottom).",
+ "note": "v0.36 new cast (kinich, lyney, cyno), partners, loss art and extra cards for lohen/durin/jahoda. Converted from the supplied PNGs. v0.55: citlali · ganyu · collei (+ ororon · keqing · amber) from 신규캐릭터.zip, faces · banners zips and the PSD sprite layers (600×600 canvas, ground line at the bottom). v0.56: kinich · lyney · cyno battle sprites replaced with the 2026-12-04 PSD layers (600×600 canvas, ground line at the bottom).",
  "sprites": {
   "kinich": {
    "base": 1.0023,
@@ -31,7 +31,7 @@
    }
   }
  },
- "total_files": 218,
+ "total_files": 226,
  "assets": [
   {
    "path": "assets/cast36/cyno/arm-cutin.webp",
@@ -50,8 +50,8 @@
   },
   {
    "path": "assets/cast36/cyno/battle.webp",
-   "bytes": 63966,
-   "sha256": "996d2488cd4db6ea7557ccf997f395aaf74bfb80de190d138b2a11867a8cef30"
+   "bytes": 71114,
+   "sha256": "9d59c5cb2098f8d87a01580c3725d99473a65f9923c91c8f8e37985f88bb0735"
   },
   {
    "path": "assets/cast36/cyno/breakdown-1.webp",
@@ -75,8 +75,8 @@
   },
   {
    "path": "assets/cast36/cyno/collapse-sprite.webp",
-   "bytes": 24996,
-   "sha256": "cdb6b53bc1f3daa6bfb8b9404f6a49db8de5f6a77f48020614cb492fb898c9fd"
+   "bytes": 63682,
+   "sha256": "6e29987cbe5639a020b5e405a4e84c85ecc47f50199c821fef366619e3668662"
   },
   {
    "path": "assets/cast36/cyno/eye-card.webp",
@@ -115,18 +115,18 @@
   },
   {
    "path": "assets/cast36/cyno/pose-attack1.webp",
-   "bytes": 46984,
-   "sha256": "550c7fb491b5b1cadc636aa5bcd36876480c20d2a3e22c836285b201d4808b7f"
+   "bytes": 92442,
+   "sha256": "dccd15c444674ec597e6690476934fa42dff3d8cb71c688c3d64db5a25c78112"
   },
   {
    "path": "assets/cast36/cyno/pose-attack2.webp",
-   "bytes": 54162,
-   "sha256": "3bc530e708ec34fd35829f864da68fa28d90aefd91bbd6e485f1163729c30a0a"
+   "bytes": 81854,
+   "sha256": "b8fadc48a69ec2e0a06238d705e43de40e9f2d0581adbb496bb735018650b25d"
   },
   {
    "path": "assets/cast36/cyno/pose-guard.webp",
-   "bytes": 54984,
-   "sha256": "8cbddde476b1975d0562e8cee695e4800a8400094a3850e39ce0813b96c9709c"
+   "bytes": 83812,
+   "sha256": "9ca683dc913309128bcb44e183117d1cfa201dddf27026a23d60777af8b4bd71"
   },
   {
    "path": "assets/cast36/cyno/skill-1.webp",
@@ -260,8 +260,8 @@
   },
   {
    "path": "assets/cast36/kinich/battle.webp",
-   "bytes": 35438,
-   "sha256": "b996876dad3e49bd252eb11c97e13f5fff14420252174d58b0ed33e8fab46903"
+   "bytes": 69504,
+   "sha256": "63ebdaeb975b3a0f3c0df7c923c9db29d596771af41d19220bac545d83e0c865"
   },
   {
    "path": "assets/cast36/kinich/breakdown-1.webp",
@@ -285,8 +285,8 @@
   },
   {
    "path": "assets/cast36/kinich/collapse-sprite.webp",
-   "bytes": 33000,
-   "sha256": "af837f745b3a367fbc4257cc5ee62bed690325d364c3f82d3e2266856a67ec4c"
+   "bytes": 66486,
+   "sha256": "af3753ec41b4794a318461ea3ba56e0f7a7fc414d745d569b08aa9efb66165c0"
   },
   {
    "path": "assets/cast36/kinich/eye-card.webp",
@@ -335,18 +335,18 @@
   },
   {
    "path": "assets/cast36/kinich/pose-attack1.webp",
-   "bytes": 46996,
-   "sha256": "6ebea27fdfda5cfce652c22f634b669b00b11f6fdf3e218a5d69cbf4738fee19"
+   "bytes": 101312,
+   "sha256": "345c8432c1135d531382933f5648685d91e28fc8d9e0d755dba4778be399b493"
   },
   {
    "path": "assets/cast36/kinich/pose-attack2.webp",
-   "bytes": 59708,
-   "sha256": "a9e817a9c1c4397751d3f18eaab43014546a32fe923ded0abc0a5315fab11f2d"
+   "bytes": 105028,
+   "sha256": "e823a57b890bd022f417d5dbfaae01819829601726c7e0065fff23217610acf5"
   },
   {
    "path": "assets/cast36/kinich/pose-guard.webp",
-   "bytes": 37150,
-   "sha256": "dc27de1ac544143f4e46e1d9cbcf0cfee3f9f737fdf571768e8c8fa01d7cd88b"
+   "bytes": 87178,
+   "sha256": "0562a80cc1e8d26bfdc034cc35e04d882b9b8bd08287a4d651fd84ef80394333"
   },
   {
    "path": "assets/cast36/kinich/skill-1.webp",
@@ -440,8 +440,8 @@
   },
   {
    "path": "assets/cast36/lyney/battle.webp",
-   "bytes": 33180,
-   "sha256": "b460b2422c46c22a6d610df6399832b2528192de7a9eca1c6f1c62c08e8eef61"
+   "bytes": 44404,
+   "sha256": "3d8549eaf21cd8553783308ecde6a11ab340947b68d6ecf215d6976fe926268c"
   },
   {
    "path": "assets/cast36/lyney/breakdown-1.webp",
@@ -465,8 +465,8 @@
   },
   {
    "path": "assets/cast36/lyney/collapse-sprite.webp",
-   "bytes": 29640,
-   "sha256": "7bf6993ada70954cf8f3c39322a291f4980a31d6972d14b3a7d42f76ac354f6d"
+   "bytes": 36710,
+   "sha256": "3cae9efa93d96c8cd0d1dbd95d5d21b9d69cee80f758c242ceb69cfe13dd33b4"
   },
   {
    "path": "assets/cast36/lyney/eye-card.webp",
@@ -505,28 +505,28 @@
   },
   {
    "path": "assets/cast36/lyney/pose-attack1.webp",
-   "bytes": 29390,
-   "sha256": "9a742d6317bc1973fe987a35caf8833f8564ed0be3e333ea45f1f29cd3cc7e98"
+   "bytes": 55074,
+   "sha256": "7f8e27e7b2d5cd84dd3b7a75aac0dd03257c26313d52e3726ae84bfa8d86cd94"
   },
   {
    "path": "assets/cast36/lyney/pose-attack2.webp",
-   "bytes": 43224,
-   "sha256": "cf55274c277e66039afab650c9c804b142bc44317e66246be03ba3e3c7d94843"
+   "bytes": 55516,
+   "sha256": "31139f18843ab44e68eda0c7cc99c297ef801b3381cdcf2202922125a56cf613"
   },
   {
    "path": "assets/cast36/lyney/pose-buff.webp",
-   "bytes": 38624,
-   "sha256": "d965fa8e49f0f1bc4d4bb5680a52e349a648b739f141862a9627a1e8b703e9cd"
+   "bytes": 59812,
+   "sha256": "65ab0522064f2919fed67bd4f8288e32df5d86c75e09a091557a46a1d9393f1e"
   },
   {
    "path": "assets/cast36/lyney/pose-draw.webp",
-   "bytes": 38164,
-   "sha256": "25c2ee3f2d14ad90736d70202550f416322c429e8ed80772c21a4c13bdf3197e"
+   "bytes": 51046,
+   "sha256": "4502bb6fddb8ffff0761ceceac7b66bfc3038977e50dd775ef0ff410acca9abb"
   },
   {
    "path": "assets/cast36/lyney/pose-guard.webp",
-   "bytes": 41816,
-   "sha256": "a3aaf74d431ba1a75bf027c3abcc88a37a5ab6ecbfe3097f54dde0a2df1cb1f6"
+   "bytes": 57042,
+   "sha256": "7ff36a2b2beac0280185e00a0bd7f3844542d5aeeaa66677b4f7c69a96db3368"
   },
   {
    "path": "assets/cast36/lyney/skill-1.webp",
@@ -1122,6 +1122,46 @@
    "path": "assets/cast36/collei/ultimate.webp",
    "bytes": 246164,
    "sha256": "470cf1d24d1c65a39de356fc814c8697b944f8e4ab5ca5a199470111275198bc"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-attack3.webp",
+   "bytes": 77054,
+   "sha256": "fc178e8a255a311291c4a48d6b9a3951dc1b9cd159f46dfee7aa4e6acfa7da78"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-attack4.webp",
+   "bytes": 92672,
+   "sha256": "1536ca4e46dc07feffac37aac55c4c8286e47ad9f9b303db8ee394804b21e0a6"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-attack5.webp",
+   "bytes": 73176,
+   "sha256": "ce5dd106e103cc30a91b7d40d9910f1c23ea1e805d4e2e6d09e3e71743855f49"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-attack6.webp",
+   "bytes": 73900,
+   "sha256": "1538c90cc7bc97e59542bc40875b33612f38459609ba74c16fc5a422e92cf9c6"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-attack7.webp",
+   "bytes": 80538,
+   "sha256": "00f4259c2dc229678cf9863f7dbaae789dd1d98091cccec8f4eb7f43022fb64a"
+  },
+  {
+   "path": "assets/cast36/cyno/pose-guard2.webp",
+   "bytes": 92938,
+   "sha256": "ce29e1a815fe3a81c481a7960ea6817b61ac576bd9c440d6225eb9f19aa7b783"
+  },
+  {
+   "path": "assets/cast36/kinich/pose-guard2.webp",
+   "bytes": 98776,
+   "sha256": "f8578310cc42179e26ca38c920533c2c9c1d4b916313cfed85eff35cf434fced"
+  },
+  {
+   "path": "assets/cast36/lyney/pose-buff2.webp",
+   "bytes": 55638,
+   "sha256": "32e0d32388e98f0ec472ef611f51753795d768366c81c287cf0703f63ea0bd5c"
   }
  ]
 }
